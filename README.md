@@ -1,5 +1,13 @@
 # ![React + Redux Example App](project-logo.png)
 
+This fork documents an incremental migration of the original React and Redux
+Conduit application to a modern stack. The application behavior is the
+specification: the Playwright suite added in the first milestone must continue
+to pass unchanged throughout the migration.
+
+Migration measurements and phase notes are recorded in
+[`docs/migration-log.md`](docs/migration-log.md).
+
 [![RealWorld Frontend](https://img.shields.io/badge/realworld-frontend-%23783578.svg)](http://realworld.io)
 
 > ### React + Redux codebase containing real world examples (CRUD, auth, advanced patterns, etc) that adheres to the [RealWorld](https://github.com/gothinkster/realworld-example-apps) spec and API.
@@ -20,8 +28,9 @@ You can view a live demo over at https://react-redux.realworld.io/
 To get the frontend running locally:
 
 - Clone this repo
-- `npm install` to install all req'd dependencies
-- `npm start` to start the local server (this project uses create-react-app)
+- `npm ci` to install the locked dependencies
+- `npm start` to start the legacy development server when using a compatible
+  historical Node.js version
 
 Local web server will use port 4100 instead of standard React's port 3000 to prevent conflicts with some backends like Node or Rails. You can configure port in scripts section of `package.json`: we use [cross-env](https://github.com/kentcdodds/cross-env) to set environment variable PORT for React scripts, this is Windows-compatible way of setting environment variables.
  
@@ -29,11 +38,30 @@ Alternatively, you can add `.env` file in the root folder of project to set envi
 
 ### Making requests to the backend API
 
-For convenience, we have a live API server running at https://conduit.productionready.io/api for the application to make requests against. You can view [the API spec here](https://github.com/GoThinkster/productionready/blob/master/api) which contains all routes & responses for the server.
+The default public API is `https://api.realworld.show/api`. Override it at
+build time with `REACT_APP_API_URL`; see `.env.example`.
 
 The source code for the backend server (available for Node, Rails and Django) can be found in the [main RealWorld repo](https://github.com/gothinkster/realworld).
 
-If you want to change the API URL to a local server, simply edit `src/agent.js` and change `API_ROOT` to the local server's URL (i.e. `http://localhost:3000/api`)
+For example:
+
+```dotenv
+REACT_APP_API_URL=http://localhost:3000/api
+```
+
+### Behavior tests
+
+Install Chromium once and run the legacy behavior suite:
+
+```bash
+npx playwright install chromium
+npm run e2e
+```
+
+The command builds the legacy application and serves the production bundle on
+port 4100. This avoids the obsolete Create React App development server, which
+does not start on Node.js 26 because one of its dependencies uses the removed
+`http_parser` binding.
 
 
 ## Functionality overview
@@ -72,3 +100,26 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
 <br />
 
 [![Brought to you by Thinkster](https://raw.githubusercontent.com/gothinkster/realworld/master/media/end.png)](https://thinkster.io)
+
+## Decisions
+
+- **Preserve behavior with end-to-end tests.** Playwright covers registration
+  and login, article creation, favorites, comments, following, and pagination.
+  These tests are the migration contract and are not changed to accommodate a
+  regression.
+- **Keep the original RealWorld CSS untouched.** This project measures a stack
+  migration rather than a redesign.
+- **Keep JWT in `localStorage`.** This follows the RealWorld specification and
+  is a known security limitation of the legacy behavior.
+- **Configure the API through `REACT_APP_API_URL`.** The retired
+  `conduit.productionready.io` host was replaced with
+  `https://api.realworld.show/api`, while preserving a local override.
+- **Test the production build with a native Node.js server.** Updating the
+  obsolete Create React App toolchain only to make its development server run
+  would mix Milestone 1 with the planned Vite migration. A dependency-free
+  static server keeps this milestone focused.
+- **Count Redux explicitly.** The baseline records eight application reducer
+  files and nine store slices when the router reducer is included, plus 36
+  exported action types.
+- **Keep the original license and attribution.** `LICENSE.md` remains the MIT
+  license with the 2020 GoThinkster copyright notice.
