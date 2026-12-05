@@ -35,10 +35,28 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   public `https://api.realworld.show/api` fallback.
 - Added six Playwright tests for authentication, article creation, favorites,
   comments, following, and pagination.
-- Used timestamp-based unique users and ran the suite twice consecutively to
-  verify that public API data does not collide between executions.
+- Initially captured the scenarios against the public RealWorld API, then moved
+  the unchanged test file to a disposable local backend for reproducibility.
+- Pinned the Django Ninja backend to commit
+  `33b88f12b9d1b67bf26c330d5d293478fc97d797` and PostgreSQL 18 to image digest
+  `sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328`.
+- Reset the database for every suite, seeded the fixed `sarahchen` follow target
+  outside the test file, and kept timestamp-based users for all acting accounts.
+- Ran all six scenarios successfully three times against the local backend. The
+  final clean-install validation completed in 11.5 seconds.
 - Preserved the original CSS, MIT license, attribution, Redux implementation,
   and user-facing English copy.
+
+### Local E2E environment
+
+- Requirement: Docker Desktop using Linux containers.
+- Command: `npm run e2e`.
+- API: `http://127.0.0.1:8000/api`.
+- Frontend: production bundle served at `http://127.0.0.1:4100`.
+- Lifecycle: Compose removes the API container, database container, network,
+  and database volume before and after every run.
+- Contract check: `e2e/conduit.spec.ts` has the same Git blob as the originally
+  committed suite (`4ba544eaa8800e57aa00a105eed501880eb638d6`).
 
 ## Legacy constraints
 

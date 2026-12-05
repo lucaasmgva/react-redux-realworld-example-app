@@ -51,16 +51,22 @@ REACT_APP_API_URL=http://localhost:3000/api
 
 ### Behavior tests
 
-Install Chromium once and run the legacy behavior suite:
+The behavior suite runs against a clean local RealWorld backend. It requires
+Docker Desktop with Linux containers. Install Chromium once, then run:
 
 ```bash
 npx playwright install chromium
 npm run e2e
 ```
 
-The command builds the legacy application and serves the production bundle on
-port 4100. This avoids the obsolete Create React App development server, which
-does not start on Node.js 26 because one of its dependencies uses the removed
+The command builds a pinned Django Ninja RealWorld backend, starts it with a
+pinned PostgreSQL 18 image, creates the author required by the follow scenario,
+builds the legacy frontend with `REACT_APP_API_URL=http://127.0.0.1:8000/api`,
+and serves the production bundle on port 4100. It removes the containers and
+database volume after the run, including after a failure.
+
+The production bundle is used because the obsolete Create React App development
+server does not start on Node.js 26: one of its dependencies uses the removed
 `http_parser` binding.
 
 
@@ -106,20 +112,39 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
 - **Preserve behavior with end-to-end tests.** Playwright covers registration
   and login, article creation, favorites, comments, following, and pagination.
   These tests are the migration contract and are not changed to accommodate a
-  regression.
+  regression. **In one sentence:** behavior tests make legacy behavior an
+  executable migration contract.
 - **Keep the original RealWorld CSS untouched.** This project measures a stack
-  migration rather than a redesign.
+  migration rather than a redesign. **In one sentence:** preserving the UI
+  isolates the technical migration from visual changes.
 - **Keep JWT in `localStorage`.** This follows the RealWorld specification and
-  is a known security limitation of the legacy behavior.
+  is a known security limitation of the legacy behavior. **In one sentence:**
+  the migration records known constraints instead of silently changing the
+  product contract.
 - **Configure the API through `REACT_APP_API_URL`.** The retired
   `conduit.productionready.io` host was replaced with
-  `https://api.realworld.show/api`, while preserving a local override.
+  `https://api.realworld.show/api`, while preserving a local override. **In one
+  sentence:** configuration separates the frontend from a single backend host.
 - **Test the production build with a native Node.js server.** Updating the
   obsolete Create React App toolchain only to make its development server run
   would mix Milestone 1 with the planned Vite migration. A dependency-free
-  static server keeps this milestone focused.
+  static server keeps this milestone focused. **In one sentence:** testing the
+  production artifact avoids upgrading unrelated tooling prematurely.
+- **Use a disposable local backend for E2E.** The Django Ninja implementation is
+  pinned to commit `33b88f12b9d1b67bf26c330d5d293478fc97d797`, PostgreSQL is
+  pinned by image digest, and every suite starts with a new database. This
+  removes shared public data and API availability from the migration contract.
+  **In one sentence:** reproducible behavior tests require owning the complete
+  test environment.
+- **Keep behavior scenarios unchanged.** The local runner creates the fixed
+  `sarahchen` profile required by the follow scenario outside the test file, so
+  `e2e/conduit.spec.ts` remains the same contract captured against the legacy
+  application. **In one sentence:** test setup may change, but the observed user
+  behavior must not.
 - **Count Redux explicitly.** The baseline records eight application reducer
   files and nine store slices when the router reducer is included, plus 36
-  exported action types.
+  exported action types. **In one sentence:** explicit counts make later state
+  removal measurable rather than anecdotal.
 - **Keep the original license and attribution.** `LICENSE.md` remains the MIT
-  license with the 2020 GoThinkster copyright notice.
+  license with the 2020 GoThinkster copyright notice. **In one sentence:** a
+  modernization must preserve the legal and historical provenance of the code.
