@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "cross-env": "^5.1.4",
     "react-scripts": "1.1.1"
   },
@@ -26,6 +27,8 @@
     "start": "cross-env PORT=4100 react-scripts start",
     "build": "react-scripts build",
     "test": "cross-env PORT=4100 react-scripts test --env=jsdom",
+    "e2e": "npm run build && playwright test",
+    "e2e:headed": "npm run build && playwright test --headed",
     "eject": "react-scripts eject"
   }
 }
