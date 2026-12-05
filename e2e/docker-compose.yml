@@ -1,0 +1,36 @@
+name: conduit-e2e
+
+services:
+  api:
+    build:
+      context: https://github.com/c4ffein/realworld-django-ninja.git#33b88f12b9d1b67bf26c330d5d293478fc97d797
+    command: >-
+      sh -c "python manage.py migrate --noinput &&
+      python manage.py runserver 0.0.0.0:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      ALLOWED_HOSTS: "*"
+      DATABASE_URL: postgresql://postgres:postgres@database:5432/conduit
+      DEBUG: "true"
+      USE_FAST_HASHER: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  database:
+    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    environment:
+      POSTGRES_DB: conduit
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d conduit"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - database-data:/var/lib/postgresql
+
+volumes:
+  database-data:

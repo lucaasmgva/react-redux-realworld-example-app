@@ -27,8 +27,8 @@
     "start": "cross-env PORT=4100 react-scripts start",
     "build": "react-scripts build",
     "test": "cross-env PORT=4100 react-scripts test --env=jsdom",
-    "e2e": "npm run build && playwright test",
-    "e2e:headed": "npm run build && playwright test --headed",
+    "e2e": "node e2e/run.cjs",
+    "e2e:headed": "node e2e/run.cjs --headed",
     "eject": "react-scripts eject"
   }
 }
