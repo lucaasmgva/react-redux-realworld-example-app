@@ -15,6 +15,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 9: React 18 | 0.139 s | 0.568 s | 263,765 B raw / 79,405 B gzip | 289,403 B raw / 83,590 B gzip | Not rerun | 12 | 107 | 31 files / 1,681 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 17.0.2 to exact 18.3.1, replaced the legacy root with `createRoot`, retained the classic JSX runtime without Strict Mode, and preserved the unchanged E2E contract. |
 | Milestone 10: Query 5 | 0.134 s | 0.539 s | 261,889 B raw / 79,721 B gzip | 287,527 B raw / 83,906 B gzip | Not rerun | 12 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded TanStack Query from exact 4.44.0 to exact 5.108.6, migrated pagination placeholders and mutation pending states, and preserved React 18.3, Router 6.30.3, cache behavior, and the unchanged E2E contract. |
 | Milestone 11: Router 7 | 0.144 s | 0.439 s | 278,409 B raw / 85,360 B gzip | 304,047 B raw / 89,544 B gzip | Not rerun | 11 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 6.30.3 to exact 7.18.7, removed the `react-router-dom` compatibility package, moved all declarative imports to `react-router`, and preserved URLs, navigation, and the unchanged E2E contract. |
+| Milestone 12: automatic JSX | 0.174 s | 0.481 s | 278,410 B raw / 85,479 B gzip | 304,048 B raw / 89,664 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Switched the Vite React plugin and the legacy `.js` Oxc pre-transform from the classic JSX runtime to the automatic runtime, removed 14 JSX-only React imports, and preserved React 18.3 and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -118,7 +119,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
 - The repository still has no unit tests or standalone lint script. TypeScript
   now checks the migrated `.ts` boundary strictly, but `checkJs` remains disabled
-  so the 38 existing JavaScript files can be migrated incrementally.
+  so the existing JavaScript files can be migrated incrementally.
 - The current npm installation reports three known vulnerabilities: one
   moderate, one high, and one critical. They affect the retained
   Marked/SuperAgent chain. No automatic audit fix was applied because those
@@ -355,3 +356,35 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   project Node processes remain.
 - Stopped before the automatic JSX runtime. The next staircase item requires
   separate approval.
+
+## Milestone 12: automatic JSX runtime
+
+- Retained Vite `8.4.1`, `@vitejs/plugin-react@6.3.1`, React and React DOM
+  `18.3.1`, Router `7.18.7`, and TanStack Query `5.108.6`; no dependency version
+  changed in this tooling-only milestone.
+- Removed the explicit `jsxRuntime: 'classic'` opt-out from the React plugin so it
+  uses its documented automatic default. Changed the custom Oxc pre-transform
+  for JSX stored in `.js` files from `runtime: 'classic'` to `runtime:
+  'automatic'`.
+- Verified the exact `transformWithOxc` path emits `react/jsx-runtime` helpers and
+  does not emit `React.createElement` for JSX. The custom pre-transform remains
+  necessary because the legacy source still stores JSX in `.js` files.
+- Reviewed all 26 default React imports. Removed 14 imports that existed only for
+  classic JSX compilation and retained 12 imports with real namespace use through
+  `React.Component`, `React.createContext`, `React.useState`, or
+  `React.useEffect`.
+- Source size fell from 1,686 to 1,672 lines. The main JavaScript artifact changed
+  from 278,409 B raw / 85,360 B gzip to 278,410 B raw / 85,479 B gzip; this
+  one-byte raw / 119-byte gzip increase is recorded as a runtime-output
+  distribution change, not a size improvement.
+- `npm audit` remains at three findings: one moderate, one high, and one critical
+  in `form-data`, `marked`, and `qs`. No package or audit fix was introduced.
+- Ran a disposable Chromium console inspection against the production bundle.
+  It reported no browser warnings, console errors, or page errors, and the
+  preview process was explicitly terminated.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 13.8 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers, volumes, or
+  project Node processes remain.
+- Stopped before React 19. The next staircase item requires separate approval.

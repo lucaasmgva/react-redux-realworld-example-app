@@ -234,3 +234,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   fetchers, and hydration work did not apply. Existing routes, links, parameters,
   and replace redirects remained intact. **Em uma frase:** adopt the new package
   boundary while leaving an already-compatible route model alone.
+- **Modernize JSX output before React 19 without rewriting components.** The
+  React plugin now uses its automatic default and the custom Oxc transform for
+  legacy `.js` JSX emits `react/jsx-runtime` helpers. Fourteen imports used only
+  by the classic transform were removed; twelve namespace imports needed by
+  classes, context, and hooks remain. **Em uma frase:** change compiler semantics
+  first, then upgrade the runtime against already-modern output.

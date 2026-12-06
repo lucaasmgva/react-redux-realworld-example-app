@@ -5,9 +5,9 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
-**Status:** staircase steps 1–7 were completed after separate approvals. The
+**Status:** staircase steps 1–8 were completed after separate approvals. The
 inventory below remains the pre-migration evidence used for those decisions;
-the automatic JSX runtime is the next proposed boundary.
+React 19 is the next proposed boundary.
 
 ## Method
 
@@ -48,7 +48,7 @@ the automatic JSX runtime is the next proposed boundary.
 | Dependency | Installed | Compatibility | Disposition |
 | --- | ---: | --- | --- |
 | `vite` | `8.4.1` | Node `^20.19 || >=22.12`; no React peer | Keep. The current Node `26.14.0` satisfies the engine. |
-| `@vitejs/plugin-react` | `6.3.1` | Vite `^8`; Node `^20.19 || >=22.12`; no React peer | Keep. Change its JSX runtime from classic to automatic immediately before React 19. |
+| `@vitejs/plugin-react` | `6.3.1` | Vite `^8`; Node `^20.19 || >=22.12`; no React peer | Keep. Its automatic JSX runtime is active and validated before React 19. |
 | `typescript` | `7.0.2` | Node `>=16.20`; no React peer | Keep. React component typing will require React type packages only when JSX files are migrated to TypeScript. |
 | `@playwright/test` | `1.65.2` | Node `>=20`; no React peer | Keep as the unchanged behavior contract. |
 
@@ -103,9 +103,9 @@ and all six scenarios.
     mode and move any DOM-only imports to `react-router/dom` if introduced before
     this step. React 19.3.1 and Node 26 satisfy the published minimums.
 
-Steps 1–7 are complete. Step 8, switching Vite and Oxc to the automatic JSX
-runtime, is the next executable milestone only after separate approval. Steps
-9–10 remain gated by the preceding step's unchanged behavior contract.
+Steps 1–8 are complete. Step 9, React and React DOM `18.3.1 → 19.3.1`, is the
+next executable milestone only after separate approval. Step 10 remains gated by
+the preceding step's unchanged behavior contract.
 
 ## Rejected orders
 
