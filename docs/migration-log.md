@@ -965,3 +965,30 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   (passed), `npm run lint` (0 errors).
 - Code splitting verified: separate chunks emitted per route
   (Home, Article, Editor, Login, Register, Settings, Profile, ProfileFavorites).
+
+## Milestone 28: Zod na fronteira da API
+
+- Added `zod` as a dependency for runtime validation of API responses.
+- Created `src/lib/api-schemas.ts` with Zod schemas for all API response types:
+  `UserSchema`, `ProfileSchema`, `CommentSchema`, `ArticleSchema`,
+  `ArticleListResponseSchema`, `TagsResponseSchema`, `ArticleInputSchema`,
+  and `HttpErrorBodySchema`. Types are derived from schemas via `z.infer<>`
+  (`User`, `Profile`, `Comment`, `Article`, `ArticleListResponse`,
+  `TagsResponse`, `ArticleInput`, `HttpErrorBody`).
+- Updated `src/lib/api.ts`: `parseBody()` now accepts a Zod schema and calls
+  `schema.parse(data)` to validate the response body at runtime before
+  returning. Error bodies are validated with `HttpErrorBodySchema.safeParse()`
+  before being attached to `HttpError`. All request helpers (`get`, `post`,
+  `put`, `del`) now require a Zod schema argument.
+- Updated `src/lib/agent.ts`: every API call passes the corresponding Zod
+  schema (`UserSchema`, `ArticleSchema`, `ArticleListResponseSchema`,
+  `CommentSchema`, `ProfileSchema`, `TagsResponseSchema`). Removed manual
+  TypeScript interfaces in favor of types imported with `import type` from
+  `api-schemas.ts` (compatible with `verbatimModuleSyntax`).
+- Updated `src/lib/queries.ts`: `Article` type import now comes from
+  `./api-schemas` instead of `./agent`.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- The next milestones (error boundary with React 19 `onCaughtError`/
+  `onUncaughtError` callbacks, `<title>` per page inside components, Vitest
+  unit tests, axe accessibility audit) remain separately approved.
