@@ -12,7 +12,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 3. **Self-host assets:** remove the remaining runtime dependency on external CSS
    and font CDNs. Completed in Milestone 17.
 4. **Deployment plan:** choose and document the hosting target and production
-   configuration before enabling automated delivery.
+   configuration before enabling automated delivery. Completed in Milestone 18.
 5. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
    the README with the before/after table and the pull request links.
 6. **Optional, separately approved:** React Strict Mode, class-to-function
@@ -629,3 +629,34 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   volumes were terminated.
 - Stopped before the deployment-plan milestone. Hosting selection and production
   configuration remain separately approved work.
+
+## Milestone 18: deployment plan
+
+- Selected Vercel Git integration as the production-hosting design for the static
+  Vite SPA. The future project will build with `npm ci` and `npm run build`,
+  publish `dist/`, and use `master` as its production branch.
+- Preserved the current root-relative assets, public URLs, and declarative
+  `BrowserRouter` architecture. The delivery milestone will add a versioned
+  `vercel.json` rewrite from all request paths to `index.html` so direct client
+  route requests do not return platform 404 responses.
+- Assigned previews to non-production branches and pull requests. GitHub Actions
+  will own typecheck, build, audit, and E2E quality gates; Vercel's Git integration
+  will own preview and production publication, avoiding a persistent deployment
+  token in the repository or CI settings.
+- Defined `VITE_API_URL` as a public build-time setting scoped separately to
+  Production, Preview, and Development. No credential may use the `VITE_` prefix,
+  and API CORS must permit the generated preview and production origins.
+- Chose the generated `*.vercel.app` address for initial production validation.
+  A custom domain remains optional until the generated deployment passes its
+  direct-route, API, local-asset, browser-error, and user-flow smoke tests.
+- Documented release sequencing, branch protection expectations, production
+  smoke tests, source/deployment traceability, Instant Rollback, durable source
+  reverts, environment rollback, and delivery exit criteria in
+  `docs/deployment-plan.md`.
+- Rejected GitHub Pages because this repository project site would require base
+  path, router basename, and deep-link changes. Cloudflare Pages remains a viable
+  alternative but provides no material advantage for this application over
+  Vercel's documented Vite SPA path.
+- No application, dependency, build, test, or remote hosting configuration was
+  changed in this planning milestone. Stopped before GitHub Actions setup,
+  `vercel.json`, Vercel project creation, or deployment.

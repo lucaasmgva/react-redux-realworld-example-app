@@ -277,3 +277,11 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   eight consumed Ionicons glyphs now ship from `public/assets/`, with their
   licenses recorded in `THIRD_PARTY_NOTICES.md`. **Em uma frase:** own the assets
   required to render the product instead of depending on retired CDNs.
+- **Deploy the static SPA to Vercel through Git integration.** The approved
+  production design uses `master` for production, isolated previews for other
+  branches and pull requests, `dist/` as the static output, and a versioned
+  fallback rewrite for every `BrowserRouter` route. GitHub Actions will verify
+  the application while Vercel publishes it, avoiding a long-lived deploy token
+  in CI. The complete rollout, smoke-test, and rollback design is recorded in
+  `docs/deployment-plan.md`. **Em uma frase:** keep quality gates and hosting
+  responsibilities separate while preserving the application's root URLs.
