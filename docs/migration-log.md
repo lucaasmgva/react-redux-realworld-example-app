@@ -14,6 +14,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 8: React 17 | 0.129 s | 0.451 s | 252,627 B raw / 76,059 B gzip | 278,265 B raw / 80,244 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 16.14.0 to exact 17.0.2 as a compatibility step, retaining the legacy root, classic JSX runtime, Router 6.30.3, Query 4.44.0, and the unchanged E2E contract. |
 | Milestone 9: React 18 | 0.139 s | 0.568 s | 263,765 B raw / 79,405 B gzip | 289,403 B raw / 83,590 B gzip | Not rerun | 12 | 107 | 31 files / 1,681 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 17.0.2 to exact 18.3.1, replaced the legacy root with `createRoot`, retained the classic JSX runtime without Strict Mode, and preserved the unchanged E2E contract. |
 | Milestone 10: Query 5 | 0.134 s | 0.539 s | 261,889 B raw / 79,721 B gzip | 287,527 B raw / 83,906 B gzip | Not rerun | 12 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded TanStack Query from exact 4.44.0 to exact 5.108.6, migrated pagination placeholders and mutation pending states, and preserved React 18.3, Router 6.30.3, cache behavior, and the unchanged E2E contract. |
+| Milestone 11: Router 7 | 0.144 s | 0.439 s | 278,409 B raw / 85,360 B gzip | 304,047 B raw / 89,544 B gzip | Not rerun | 11 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 6.30.3 to exact 7.18.7, removed the `react-router-dom` compatibility package, moved all declarative imports to `react-router`, and preserved URLs, navigation, and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -118,10 +119,10 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - The repository still has no unit tests or standalone lint script. TypeScript
   now checks the migrated `.ts` boundary strictly, but `checkJs` remains disabled
   so the 38 existing JavaScript files can be migrated incrementally.
-- The current npm installation reports six known vulnerabilities: three
-  moderate, two high, and one critical. They affect the retained
-  Marked/SuperAgent chain and exact Router 6 milestone. No automatic audit fix
-  was applied because those dependency upgrades belong to separate boundaries.
+- The current npm installation reports three known vulnerabilities: one
+  moderate, one high, and one critical. They affect the retained
+  Marked/SuperAgent chain. No automatic audit fix was applied because those
+  dependency upgrades belong to separate boundaries.
 
 ## Milestone 4: compatibility matrix
 
@@ -321,3 +322,36 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
 - Stopped before React Router 7. The next staircase item requires separate
   approval.
+
+## Milestone 11: React Router 6 to 7
+
+- Upgraded exact `react-router` from `6.30.3` to `7.18.7`, retained React and
+  React DOM `18.3.1` and TanStack Query `5.108.6`, and confirmed the current Node
+  26 runtime satisfies Router 7's Node 20 minimum.
+- Removed `react-router-dom` as recommended by the official v7 migration guide.
+  Updated all 13 imports across 13 source files to use the simplified
+  `react-router` package directly.
+- Preserved the declarative `BrowserRouter`, `Routes`, and `Route` architecture,
+  all nine route patterns, public `@username` URLs, links, parameter reads, and
+  `navigate(..., { replace: true })` redirect semantics.
+- Confirmed the app has no splat routes, data router, loaders, actions, Router
+  forms, fetchers, hydration, or SSR. The v6 future-flag preparation steps for
+  those APIs did not apply, and Router 7's `BrowserRouter` transition behavior is
+  now the default without a future prop.
+- The main JavaScript artifact changed from 261,889 B raw / 79,721 B gzip to
+  278,409 B raw / 85,360 B gzip. This 16,520 B raw / 5,639 B gzip increase is
+  recorded as the cost of the Router 7 runtime, not a size improvement. Direct
+  application dependencies fell from 12 to 11; installed packages remained 106.
+- `npm audit` fell from six findings to three without an audit fix: one moderate,
+  one high, and one critical remain in `form-data`, `marked`, and `qs`. Removing
+  Router 6 eliminated its three published advisories from this project.
+- Ran a disposable Chromium console inspection against the production bundle.
+  It reported no browser warnings, console errors, or page errors, and the
+  preview process was explicitly terminated.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 10.0 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers, volumes, or
+  project Node processes remain.
+- Stopped before the automatic JSX runtime. The next staircase item requires
+  separate approval.

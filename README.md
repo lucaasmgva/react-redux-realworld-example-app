@@ -228,3 +228,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   identity helper and mutation `isLoading` with `isPending`. Cache keys,
   callbacks, and invalidation APIs stayed intact. **Em uma frase:** inspect the
   actual API surface first, then change only the semantics the new major removed.
+- **Use Router 7's simplified package without changing routing architecture.**
+  The app only uses declarative routing, so `react-router-dom` was removed and all
+  13 imports moved to `react-router`; data-router future flags, splat changes,
+  fetchers, and hydration work did not apply. Existing routes, links, parameters,
+  and replace redirects remained intact. **Em uma frase:** adopt the new package
+  boundary while leaving an already-compatible route model alone.

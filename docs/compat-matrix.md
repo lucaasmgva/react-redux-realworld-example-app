@@ -5,9 +5,9 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
-**Status:** staircase steps 1–6 were completed after separate approvals. The
+**Status:** staircase steps 1–7 were completed after separate approvals. The
 inventory below remains the pre-migration evidence used for those decisions;
-React Router 7 is the next proposed boundary.
+the automatic JSX runtime is the next proposed boundary.
 
 ## Method
 
@@ -31,7 +31,7 @@ React Router 7 is the next proposed boundary.
 | `react-dom` | `16.14.0` | Requires exactly compatible React majors | Move in lockstep with React | The app has one `ReactDOM.render` call. It must move to `react-dom/client` and `createRoot` in the React 18 step, before React 19 removes the legacy API. |
 | `react-redux` | `5.1.2` | `react ^0.14 || ^15 || ^16`; `redux ^2 || ^3 || ^4 prerelease` | Remove; do not upgrade | It is the direct React-version blocker. v6 accepts React `^16.4`, v7 accepts `^16.8.3 || ^17 || ^18`, v8 accepts React/DOM `^16.8 || ^17 || ^18`, and current v9 requires React `^18 || ^19` plus Redux 5. Upgrading it would preserve a store the roadmap intends to remove. |
 | `react-router` | `4.3.1` | `react >=15` | `5.3.4` → `6.30.3` → `7.18.7` → `8.5.3` | v5.1 is the official bridge to element children and hooks. v6 requires React `>=16.8`, changes `Switch` to `Routes`, `component` to `element`, and imperative history usage to navigation APIs. v7 requires React/DOM `>=18` and Node `>=20`. v8 requires React/DOM `>=19.2.7` and Node `>=22.22`. |
-| `react-router-dom` | `4.3.1` | `react >=15` | `5.3.4` → `6.30.3` → `7.18.7`, then remove for Router 8 | v7 simplifies imports toward `react-router`. Router 8 removes the `react-router-dom` re-export package; DOM-only APIs come from `react-router/dom`. |
+| `react-router-dom` | `4.3.1` | `react >=15` | `5.3.4` → `6.30.3`, then remove with Router 7 | The official v7 migration guide simplifies the package boundary to `react-router`. Router 8 also has no `react-router-dom`; DOM-only APIs come from `react-router/dom`. |
 | `react-router-redux` | `5.0.0-alpha.8` | `react >=15`; no upper bound declared | Remove with Redux | The app depends on `ConnectedRouter`, `routerMiddleware`, `routerReducer`, and Redux `push`. React Redux v6 explicitly warns that libraries reading the store through legacy context can break. Removing this bridge before React and Router upgrades avoids that compatibility trap. |
 | `redux` | `3.7.2` | Independent | Remove | The app uses legacy `createStore`, eight application reducers, nine total slices, and 36 action constants. Modern Redux recommends Redux Toolkit, but the project goal is no global store, so an intermediate Redux modernization adds work without advancing the target architecture. |
 | `redux-devtools-extension` | `2.13.9` | `redux ^3.1 || ^4`; deprecated package name | Remove with Redux | The maintained package is `@redux-devtools/extension`, but replacing it is unnecessary when the store is being removed. |
@@ -99,13 +99,13 @@ and all six scenarios.
    runtime to the automatic runtime while still on React 18.3.
 9. **React major:** React/DOM `18.3.1 → 19.3.1`. Run the official migration
    codemods as reviewable input, not as an unchecked bulk edit.
-10. **Router major:** Router `7.18.7 → 8.5.3`. Remove `react-router-dom`, move
-    DOM-specific imports to `react-router/dom`, and keep the app in declarative
-    SPA mode. React 19.3.1 and Node 26 satisfy the published minimums.
+10. **Router major:** Router `7.18.7 → 8.5.3`. Keep the app in declarative SPA
+    mode and move any DOM-only imports to `react-router/dom` if introduced before
+    this step. React 19.3.1 and Node 26 satisfy the published minimums.
 
-Steps 1–6 are complete. Step 7, React Router `6.30.3 → 7.18.7`, is the next
-executable milestone only after separate approval. Steps 8–10 remain gated by
-the preceding step's unchanged behavior contract.
+Steps 1–7 are complete. Step 8, switching Vite and Oxc to the automatic JSX
+runtime, is the next executable milestone only after separate approval. Steps
+9–10 remain gated by the preceding step's unchanged behavior contract.
 
 ## Rejected orders
 
