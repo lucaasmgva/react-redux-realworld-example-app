@@ -2,7 +2,6 @@ import ArticleMeta from '../../components/Article/ArticleMeta';
 import CommentContainer from '../../components/Article/CommentContainer';
 import React from 'react';
 import agent from '../../lib/agent';
-import { marked } from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../lib/queries';
@@ -12,9 +11,17 @@ import { useSession } from '../../hooks/session';
 
 const ArticleBody = ({ body }) => {
   const [markup, setMarkup] = React.useState('');
+  const [markedModule, setMarkedModule] = React.useState(null);
 
   React.useEffect(() => {
     let isCurrent = true;
+    if (!markedModule) {
+      import('marked').then(mod => {
+        setMarkedModule(mod);
+      });
+      return;
+    }
+    const { marked } = markedModule;
     const html = marked.parse(body);
 
     setMarkup('');
@@ -27,7 +34,7 @@ const ArticleBody = ({ body }) => {
     return () => {
       isCurrent = false;
     };
-  }, [body]);
+  }, [body, markedModule]);
 
   return <div dangerouslySetInnerHTML={{ __html: markup }}></div>;
 };
