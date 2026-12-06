@@ -3,6 +3,20 @@
 This log records comparable measurements for each migration phase. Commands
 were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
+## Roadmap
+
+1. **Markdown/XSS (this milestone):** sanitize the rendered article body and
+   upgrade `marked` beyond the versions whose API provided sanitization.
+2. **HTTP transport:** replace `superagent` and `superagent-promise` with `fetch`
+   behind `src/api.ts`, which also clears the remaining `form-data` and `qs`
+   audit findings.
+3. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
+   the README with the before/after table and the pull request links.
+4. **Optional, separately approved:** React Strict Mode, class-to-function
+   conversion in batches reported as "X de Y migradas", `<form action>` with
+   `useActionState`, `axe` checks in Playwright, an experimental Rspack branch,
+   and a lint script (no lint tooling is added in this milestone).
+
 | Phase | Build time | Typecheck | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Typed source | Reducers | Actions | Summary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Before | 4.257 s | Not available | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
@@ -18,6 +32,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 12: automatic JSX | 0.174 s | 0.481 s | 278,410 B raw / 85,479 B gzip | 304,048 B raw / 89,664 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Switched the Vite React plugin and the legacy `.js` Oxc pre-transform from the classic JSX runtime to the automatic runtime, removed 14 JSX-only React imports, and preserved React 18.3 and the unchanged E2E contract. |
 | Milestone 13: React 19 | 0.690 s | 0.483 s | 357,374 B raw / 108,111 B gzip | 383,012 B raw / 112,297 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from exact 18.3.1 to exact 19.3.1, applied the documented `UNSAFE_` names to three retained lifecycles, and preserved the unchanged E2E contract without enabling Strict Mode. |
 | Milestone 14: Router 8 | 0.719 s | 0.477 s | 356,332 B raw / 107,798 B gzip | 381,970 B raw / 111,983 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 7.18.7 to exact 8.5.3 with no source changes, adopted the stable declarative transition behavior, and completed the approved version staircase with the unchanged E2E contract. |
+| Milestone 15: Markdown/XSS | 0.731 s | 0.504 s | 395,379 B raw / 119,284 B gzip | 451,487 B raw / 135,561 B gzip | Not rerun | 12 | 108 | 31 files / 1,688 lines | 2 files / 63 lines | None | None | Upgraded `marked` from 0.3.19 to exact 18.4.0, replaced its removed `sanitize` option with DOMPurify 3.5.1 loaded on demand from a new `ArticleBody` component, added a seventh Playwright scenario for malicious markdown, and preserved the six unchanged scenarios. |
 
 ## Measurement method
 
@@ -467,3 +482,66 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Completed the ten-step application-library version staircase. Stopped before
   class modernization, Strict Mode, HTTP transport cleanup, or security work;
   each requires a separately approved milestone.
+
+## Milestone 15: Markdown/XSS
+
+- The article body was rendered with
+  `marked(this.props.article.body, { sanitize: true })` and injected through
+  `dangerouslySetInnerHTML` in `src/components/Article/index.js`, the only HTML
+  injection point in `src/` (confirmed by searching `dangerouslySetInnerHTML`,
+  `innerHTML`, and `insertAdjacentHTML`). The `sanitize` option was deprecated in
+  `marked` `0.7.0` and removed in `2.0.0`, so the pinned `0.3.19` still honored
+  it, and every later version silently ignores it.
+- Upgraded `marked` from `0.3.19` to exact `18.4.0` and added `DOMPurify` `3.5.1`.
+  The new `ArticleBody` component parses the body with `marked.parse`, sanitizes
+  the result with `DOMPurify.sanitize`, and only then interpolates it. Its
+  `React.useEffect` is keyed on the body and flips an `isCurrent` flag on cleanup,
+  so a body change cannot install stale markup.
+- `DOMPurify` is fetched with a dynamic `import('dompurify')` inside that effect,
+  so it stays out of the main bundle: the build emits a separate
+  `purify.es-*.js` chunk of 30,470 B raw / 12,092 B gzip that is requested only
+  when an article body renders.
+- Added a seventh Playwright scenario, `sanitizes rendered article markdown`. The
+  published body carries a heading, list, fenced code block, legitimate HTTPS link
+  and image, plus `<img onerror>`, `<script>`, and `<a href="javascript:">`
+  payloads. The scenario asserts that the unsafe link text stays inert, that no
+  rendered anchor carries a `javascript:` href, that the rendered HTML contains no
+  `<script>` or `on*` attribute, that the legitimate Markdown still renders as a
+  heading, list, code block, link, and image, and that the payload never set its
+  `data-xss` marker.
+- Proved the scenario protects the fix: with `DOMPurify.sanitize` temporarily
+  replaced by the raw `marked` output, the scenario fails at
+  `expect(hrefs.some((href) => /javascript:/i.test(href))).toBe(false)`; restoring
+  the call makes it pass, and `git diff` confirms the sanitizer is back and no
+  probe code remains.
+- The scenario needs a malicious body, which the shared `createArticleThroughUi`
+  helper does not accept. Instead of changing the helper used by the six original
+  scenarios, the new scenario fills the editor fields itself, so the suite diff is
+  a single insertion hunk with zero removed lines and the six original scenarios
+  are byte-identical. The suite blob therefore moves from
+  `4ba544eaa8800e57aa00a105eed501880eb638d6` to
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185`.
+- The main JavaScript artifact changed from 356,332 B raw / 107,798 B gzip to
+  395,379 B raw / 119,284 B gzip (+39,047 B raw / +11,486 B gzip), and the complete
+  production output from 381,970 B raw / 111,983 B gzip to 451,487 B raw /
+  135,561 B gzip. The main growth belongs to the `marked` upgrade and not to the
+  sanitizer: the built main chunk contains no `DOMPurify` or `ADD_ATTR` string and
+  no static `dompurify` import, while `marked` `18.4.0` measured in isolation with
+  the same minifier is 55,136 B raw / 16,486 B gzip, leaving roughly 16 kB for the
+  `0.3.19` it replaced. Installed packages went from 106 to 108 (`dompurify` and
+  `@types/trusted-types`), direct application dependencies from 11 to 12, and
+  source from 31 files / 1,672 lines to 31 files / 1,688 lines.
+- `npm audit` fell from three findings to two: the `marked` advisory is cleared,
+  and the remaining critical `form-data` and moderate `qs` findings both resolve
+  through `superagent` `3.8.3`, which is the next milestone.
+- Ran disposable Chromium inspections of `/`, `/login`, `/register`, and an
+  article page carrying the malicious payload, against both the development server
+  and the production build with the local API active. Both reported zero
+  application warnings, console errors, or page errors, and the payload never set
+  its marker. The only failing requests were the pre-existing external
+  `//demo.productionready.io/main.css` stylesheet, blocked by Chrome's ORB in this
+  offline sandbox.
+- Completed a clean `npm ci`, typecheck, production build, and all seven Playwright
+  scenarios in 11.0 seconds, then removed the Compose containers and volumes.
+- Stopped before the `superagent` to `fetch` transport milestone, which requires
+  separate approval.

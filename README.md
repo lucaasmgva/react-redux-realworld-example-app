@@ -256,3 +256,11 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   navigation remain covered by the unchanged behavior suite. **Em uma frase:**
   upgrade the routing runtime without changing a route model that already fits
   the new major.
+- **Sanitize the article body with DOMPurify instead of marked's removed option.**
+  The original renderer passed `{ sanitize: true }` to `marked` and injected the
+  result with `dangerouslySetInnerHTML`. That option was deprecated in `0.7.0` and
+  removed in `2.0.0`, so `marked` `18.4.0` ignores it and raw article HTML reaches
+  the DOM. A new `ArticleBody` component parses with `marked` and sanitizes with
+  `DOMPurify` `3.5.1`, imported on demand so the sanitizer stays in its own
+  30,470 B raw / 12,092 B gzip chunk. **Em uma frase:** keep the Markdown parser
+  and add the sanitizer the parser no longer provides.
