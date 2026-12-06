@@ -29,24 +29,24 @@ To get the frontend running locally:
 
 - Clone this repo
 - `npm ci` to install the locked dependencies
-- `npm start` to start the legacy development server when using a compatible
-  historical Node.js version
+- `npm start` to start Vite on port 4100
+- `npm run build` to create the production bundle in `dist/`
 
-Local web server will use port 4100 instead of standard React's port 3000 to prevent conflicts with some backends like Node or Rails. You can configure port in scripts section of `package.json`: we use [cross-env](https://github.com/kentcdodds/cross-env) to set environment variable PORT for React scripts, this is Windows-compatible way of setting environment variables.
- 
-Alternatively, you can add `.env` file in the root folder of project to set environment variables (use PORT to change webserver's port). This file will be ignored by git, so it is suitable for API keys and other sensitive stuff. Refer to [dotenv](https://github.com/motdotla/dotenv) and [React](https://github.com/facebookincubator/create-react-app/blob/master/packages/react-scripts/template/README.md#adding-development-environment-variables-in-env) documentation for more details. Also, please remove setting variable via script section of `package.json` - `dotenv` never override variables if they are already set.  
+The local web server keeps the original port 4100 to avoid conflicts with
+backends that commonly use port 3000. Local environment overrides belong in
+`.env.local`, which is ignored by Git.
 
 ### Making requests to the backend API
 
-The default public API is `https://api.realworld.show/api`. Override it at
-build time with `REACT_APP_API_URL`; see `.env.example`.
+The default public API is `https://api.realworld.show/api`. Override it through
+`VITE_API_URL`; see `.env.example`.
 
 The source code for the backend server (available for Node, Rails and Django) can be found in the [main RealWorld repo](https://github.com/gothinkster/realworld).
 
 For example:
 
 ```dotenv
-REACT_APP_API_URL=http://localhost:3000/api
+VITE_API_URL=http://localhost:3000/api
 ```
 
 ### Behavior tests
@@ -61,13 +61,9 @@ npm run e2e
 
 The command builds a pinned Django Ninja RealWorld backend, starts it with a
 pinned PostgreSQL 18 image, creates the author required by the follow scenario,
-builds the legacy frontend with `REACT_APP_API_URL=http://127.0.0.1:8000/api`,
+builds the frontend with `VITE_API_URL=http://127.0.0.1:8000/api`,
 and serves the production bundle on port 4100. It removes the containers and
 database volume after the run, including after a failure.
-
-The production bundle is used because the obsolete Create React App development
-server does not start on Node.js 26: one of its dependencies uses the removed
-`http_parser` binding.
 
 
 ## Functionality overview
@@ -112,39 +108,54 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
 - **Preserve behavior with end-to-end tests.** Playwright covers registration
   and login, article creation, favorites, comments, following, and pagination.
   These tests are the migration contract and are not changed to accommodate a
-  regression. **In one sentence:** behavior tests make legacy behavior an
+  regression. **Em uma frase:** behavior tests make legacy behavior an
   executable migration contract.
 - **Keep the original RealWorld CSS untouched.** This project measures a stack
-  migration rather than a redesign. **In one sentence:** preserving the UI
+  migration rather than a redesign. **Em uma frase:** preserving the UI
   isolates the technical migration from visual changes.
 - **Keep JWT in `localStorage`.** This follows the RealWorld specification and
-  is a known security limitation of the legacy behavior. **In one sentence:**
+  is a known security limitation of the legacy behavior. **Em uma frase:**
   the migration records known constraints instead of silently changing the
   product contract.
 - **Configure the API through `REACT_APP_API_URL`.** The retired
   `conduit.productionready.io` host was replaced with
-  `https://api.realworld.show/api`, while preserving a local override. **In one
-  sentence:** configuration separates the frontend from a single backend host.
+  `https://api.realworld.show/api`; Milestone 2 renamed the variable to
+  `VITE_API_URL`. **Em uma frase:** configuration separates the frontend from a
+  single backend host.
 - **Test the production build with a native Node.js server.** Updating the
   obsolete Create React App toolchain only to make its development server run
   would mix Milestone 1 with the planned Vite migration. A dependency-free
-  static server keeps this milestone focused. **In one sentence:** testing the
+  static server keeps this milestone focused. **Em uma frase:** testing the
   production artifact avoids upgrading unrelated tooling prematurely.
 - **Use a disposable local backend for E2E.** The Django Ninja implementation is
   pinned to commit `33b88f12b9d1b67bf26c330d5d293478fc97d797`, PostgreSQL is
   pinned by image digest, and every suite starts with a new database. This
   removes shared public data and API availability from the migration contract.
-  **In one sentence:** reproducible behavior tests require owning the complete
+  **Em uma frase:** reproducible behavior tests require owning the complete
   test environment.
 - **Keep behavior scenarios unchanged.** The local runner creates the fixed
   `sarahchen` profile required by the follow scenario outside the test file, so
   `e2e/conduit.spec.ts` remains the same contract captured against the legacy
-  application. **In one sentence:** test setup may change, but the observed user
+  application. **Em uma frase:** test setup may change, but the observed user
   behavior must not.
 - **Count Redux explicitly.** The baseline records eight application reducer
   files and nine store slices when the router reducer is included, plus 36
-  exported action types. **In one sentence:** explicit counts make later state
+  exported action types. **Em uma frase:** explicit counts make later state
   removal measurable rather than anecdotal.
 - **Keep the original license and attribution.** `LICENSE.md` remains the MIT
-  license with the 2020 GoThinkster copyright notice. **In one sentence:** a
+  license with the 2020 GoThinkster copyright notice. **Em uma frase:** a
   modernization must preserve the legal and historical provenance of the code.
+- **Replace CRA without upgrading the application stack.** Vite `8.4.1` and
+  `@vitejs/plugin-react` `6.3.1` replaced `react-scripts`, while the resolved
+  React, Router, React Redux, React Router Redux, and Redux versions stayed
+  unchanged. **Em uma frase:** changing one axis at a time makes performance
+  gains and regressions attributable.
+- **Adapt the build to legacy JSX instead of rewriting source files.** A small
+  Vite pre-transform uses Oxc for JSX stored in `.js` files, keeps the classic
+  JSX runtime, and maps the Webpack-provided `global` name to `globalThis`.
+  **Em uma frase:** a narrow compatibility adapter keeps a tooling migration
+  from becoming an application rewrite.
+- **Keep Rspack experimental and disposable.** Rspack `2.3.6` was measured in a
+  temporary worktree and removed afterward; Vite was faster and produced less
+  raw output for this application. **Em uma frase:** benchmarks are useful when
+  they inform a decision without adding permanent project complexity.

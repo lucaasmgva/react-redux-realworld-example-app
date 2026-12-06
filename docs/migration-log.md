@@ -3,24 +3,27 @@
 This log records comparable measurements for each migration phase. Commands
 were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
-| Phase | Build time | Main JS | Production build | Direct app dependencies | Installed dependencies | Source | Reducers | Actions | Summary |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Before | 4.257 s | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | 16 | 1,448 | 38 files / 2,378 lines | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
+| Phase | Build time | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Reducers | Actions | Summary |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Before | 4.257 s | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
+| Milestone 2: Vite | 0.347 s | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
 
 ## Measurement method
 
 - **Build time:** clean `npm run build`, measured as wall-clock time after
-  deleting `build/`.
-- **Main JS:** `build/static/js/main.*.js`, measured in raw bytes and with
-  Node.js `zlib.gzipSync`.
+  deleting the build output (`build/` before migration and `dist/` after it).
+- **Main JS:** the largest generated application JavaScript file, measured in
+  raw bytes and with Node.js `zlib.gzipSync`.
 - **Production build:** all generated files except source maps, summed in raw
-  bytes and as individually gzipped files. The complete directory including
-  the source map is 1,951,028 bytes.
+  bytes and as individually gzipped files. The complete baseline CRA directory,
+  including its source map, was 1,951,028 bytes; Vite source maps are disabled
+  by default and were not enabled for this comparison.
 - **Direct app dependencies:** the original 14 `dependencies` plus the original
   two `devDependencies`. Playwright is migration infrastructure and is excluded
   from the legacy application count.
-- **Installed dependencies:** packages reported by the initial legacy
-  installation before Playwright was added.
+- **Installed dependencies:** packages in the lockfile, excluding the root
+  package. The legacy count was captured before Playwright was added; the Vite
+  count includes the current tooling and Playwright installation.
 - **Source:** physical lines across all 38 files under `src/`, including blank
   lines and comments.
 - **Reducers:** eight files under `src/reducers/`; the store has nine slices
@@ -58,15 +61,32 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Contract check: `e2e/conduit.spec.ts` has the same Git blob as the originally
   committed suite (`4ba544eaa8800e57aa00a105eed501880eb638d6`).
 
-## Legacy constraints
+## Milestone 2: CRA to Vite
 
-- `react-scripts@1.1.1` builds successfully on Node.js 26, but its development
-  server fails because an obsolete dependency requires the removed
-  `http_parser` binding. The E2E suite therefore serves the production bundle
-  with a small dependency-free Node.js server.
+- Replaced `react-scripts@1.1.1` and `cross-env` with exact versions
+  `vite@8.4.1` and `@vitejs/plugin-react@6.3.1`.
+- Kept the resolved application versions unchanged: React and React DOM
+  `16.14.0`, React Redux `5.1.2`, React Router and React Router DOM `4.3.1`,
+  React Router Redux `5.0.0-alpha.8`, and Redux `3.7.2`.
+- Moved the HTML entry point to the repository root, changed the output from
+  `build/` to `dist/`, and renamed `REACT_APP_API_URL` to `VITE_API_URL`.
+- Added a build-only Oxc pre-transform because the legacy source stores JSX in
+  `.js` files, selected the classic JSX runtime, and mapped `global` to
+  `globalThis` for the old SuperAgent integration.
+- Reduced wall-clock build time by 91.8%, main JS gzip size by 15.0%, total
+  production gzip size by 15.5%, and installed package count by 92.8%.
+- Ran the six unchanged Playwright scenarios successfully after a clean
+  installation; the final run completed in 12.7 seconds.
+- Measured Rspack `2.3.6` in a disposable worktree. It completed in 0.417
+  seconds with a 75,103-byte gzip main bundle; the branch, worktree,
+  configuration, and packages were removed after measurement.
+
+## Current constraints
+
 - The original repository has no unit tests, standalone lint script, TypeScript
-  configuration, or typecheck script. The CRA production build performs its
-  bundled lint checks; TypeScript migration remains scheduled for Milestone 3.
-- The initial npm installation reports 172 known vulnerabilities in the legacy
-  dependency tree. No automatic audit fix was applied because dependency
-  upgrades are intentionally deferred to later migration milestones.
+  configuration, or typecheck script. TypeScript migration remains scheduled
+  for Milestone 3.
+- The current npm installation reports three known vulnerabilities in legacy
+  runtime dependencies: one moderate, one high, and one critical. No automatic
+  audit fix was applied because application dependency upgrades belong to later
+  migration milestones.
