@@ -1,5 +1,5 @@
 import ArticleActions from './ArticleActions';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import React from 'react';
 
 const ArticleMeta = props => {

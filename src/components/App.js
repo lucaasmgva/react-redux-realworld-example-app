@@ -1,6 +1,6 @@
 import Header from './Header';
 import React from 'react';
-import { Route, Routes, useNavigate } from 'react-router-dom';
+import { Route, Routes, useNavigate } from 'react-router';
 import Article from '../components/Article';
 import Editor from '../components/Editor';
 import Home from '../components/Home';

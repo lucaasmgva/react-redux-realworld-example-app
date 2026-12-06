@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import agent from '../agent';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateArticleCaches } from '../queries';

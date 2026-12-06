@@ -4,7 +4,7 @@ import React from 'react';
 import agent from '../../agent';
 import marked from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../queries';
 import { apiErrors } from '../../errors';
 import { withSession } from '../../session';
