@@ -70,7 +70,7 @@ listed for code changes.
 | 17. Self-hosted assets | Vendored the theme, fonts, icons, and notices | `484b08f` |
 | 18. Deployment plan | Selected and documented Vercel delivery | `f22b3a0` |
 | 19. Delivery | Added GitHub Actions, SPA routing, and production deployment | `615df78`, `70dfc78`, `c0e34cc` |
-| 20. Closure | Final documentation, production screenshot, and honest backlog | tag `v1.0-modernized` |
+| 20. Closure | Final documentation, production screenshot, and honest backlog | `c41333a` |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.

@@ -750,3 +750,6 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   React `19.3.1`, React Router `8.5.3`, and 13 remaining React classes.
 - Prepared the final `v1.0-modernized` tag for the closing commit. The original
   licensed baseline remains tagged `v0-original`.
+- The documentation and production screenshot for this milestone were committed as
+  `c41333a`; the following metadata-only commit records that stable hash before the
+  final tag is created.
