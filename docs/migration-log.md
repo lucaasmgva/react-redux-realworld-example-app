@@ -702,8 +702,13 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   that route successfully in the authenticated session. No malicious HTML or XSS
   payload was submitted to the public API; that proof remains exclusively in the
   disposable local E2E environment.
-- The hosted RealWorld API isolates account data: an anonymous lookup of the
-  smoke-test article returned 404 after the authenticated validation. The smoke
+- The hosted RealWorld API's cross-account visibility is **not verified**. An
+  anonymous lookup of the observed smoke-test route slug returned 404 after the
+  authenticated validation; a later `articles?author=smoke-test-mxc4st3g` query
+  returned an empty list and the public profile lookup returned 404. The ephemeral
+  credential and canonical creation-response slug were not retained, so those
+  observations cannot distinguish account isolation from deletion, expiry, or a
+  different generated slug. The smoke
   test did not cover favorites, comments, follows, profile editing, pagination,
   custom domains, rollback, Preview access, accessibility, cross-browser behavior,
   or load/performance. Those application behaviors remain covered where applicable
@@ -714,3 +719,34 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   origin; its only runtime `url(...)` values are embedded `data:` SVGs. The retired
   theme hostname appears only in the preserved provenance comment at the top of
   that local stylesheet and is not a runtime dependency.
+
+## Milestone 20: project closure
+
+- Rechecked the public API claim from Milestone 19. Anonymous queries for
+  `articles?author=smoke-test-mxc4st3g`, `/profiles/smoke-test-mxc4st3g`, and the
+  observed route slug returned an empty list or 404. Because the smoke-test
+  credential was intentionally ephemeral and the canonical slug returned by the
+  creation API was not recorded, account isolation is **not verified** and is no
+  longer stated as fact.
+- Counted 13 remaining React classes across `src/`: `SessionProvider`, `App`,
+  `EditorView`, `Header`, `ListErrors`, `Login`, `ProfileView`, `Register`,
+  `SettingsForm`, `Settings`, `CommentInput`, `ArticleView`, and `HomeView`. No
+  component was converted during this documentation-only milestone.
+- Replaced the inherited README with the final project narrative in the requested
+  order: three-line summary, production demo and screenshot, original-project and
+  MIT attribution, before/after measurements, phase/commit index, decisions, local
+  and Compose/E2E commands, and explicit limitations.
+- Captured `docs/screenshot.png` from the public production home with Playwright at
+  a 1440-pixel viewport. The page rendered four articles and 15 tags without a
+  console or page error.
+- Left the following work pending on purpose: Strict Mode requires lifecycle/effect
+  hardening; 13 classes require component-sized reviews; `useActionState` would
+  change the established form architecture; axe needs an agreed accessibility
+  baseline and remediation policy; a lint script needs a selected ruleset; and
+  Rspack was rejected after the disposable benchmark favored Vite. No optional
+  implementation was started.
+- Confirmed the final measured state: 30 source files / 1,679 lines, no reducers or
+  action constants, 11 direct and 83 installed dependencies, zero audit findings,
+  React `19.3.1`, React Router `8.5.3`, and 13 remaining React classes.
+- Prepared the final `v1.0-modernized` tag for the closing commit. The original
+  licensed baseline remains tagged `v0-original`.
