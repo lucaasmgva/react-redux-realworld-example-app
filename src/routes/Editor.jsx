@@ -1,5 +1,5 @@
 import ListErrors from '../components/ListErrors';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import agent from '../lib/agent';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
@@ -130,7 +130,7 @@ const EditorView = props => {
   );
 };
 
-const Editor = props => {
+const Editor = () => {
   const navigate = useNavigate();
   const { slug } = useParams();
   const queryClient = useQueryClient();

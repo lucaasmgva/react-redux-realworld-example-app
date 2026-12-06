@@ -78,10 +78,14 @@ const useSession = () => {
   return session;
 };
 
-const withSession = Component => props => (
-  <SessionContext.Consumer>
-    {session => <Component {...props} session={session} />}
-  </SessionContext.Consumer>
-);
+const withSession = Component => {
+  const WithSession = props => (
+    <SessionContext.Consumer>
+      {session => <Component {...props} session={session} />}
+    </SessionContext.Consumer>
+  );
+  WithSession.displayName = `withSession(${Component.displayName || Component.name || 'Component'})`;
+  return WithSession;
+};
 
 export { SessionContext, SessionProvider, useSession, withSession };

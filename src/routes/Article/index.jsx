@@ -1,6 +1,6 @@
 import ArticleMeta from '../../components/Article/ArticleMeta';
 import CommentContainer from '../../components/Article/CommentContainer';
-import React, { useState } from 'react';
+import React from 'react';
 import agent from '../../lib/agent';
 import { marked } from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
