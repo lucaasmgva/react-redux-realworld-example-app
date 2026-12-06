@@ -1,55 +1,52 @@
 import Banner from './Banner';
 import MainView from './MainView';
-import React from 'react';
+import React, { useState } from 'react';
 import Tags from './Tags';
 import agent from '../../agent';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { articleKeys, tagKeys } from '../../queries';
-import { withSession } from '../../session';
+import { useSession } from '../../session';
 
-class HomeView extends React.Component {
-  render() {
-    return (
-      <div className="home-page">
+const HomeView = props => (
+  <div className="home-page">
 
-        <Banner token={this.props.token} appName="Conduit" />
+    <Banner token={props.token} appName="Conduit" />
 
-        <div className="container page">
-          <div className="row">
-            <MainView
-              articles={this.props.articles}
-              articlesCount={this.props.articlesCount}
-              currentPage={this.props.currentPage}
-              onSetPage={this.props.onSetPage}
-              onTabClick={this.props.onTabClick}
-              tab={this.props.tab}
-              tag={this.props.tag}
-              token={this.props.token} />
+    <div className="container page">
+      <div className="row">
+        <MainView
+          articles={props.articles}
+          articlesCount={props.articlesCount}
+          currentPage={props.currentPage}
+          onSetPage={props.onSetPage}
+          onTabClick={props.onTabClick}
+          tab={props.tab}
+          tag={props.tag}
+          token={props.token} />
 
-            <div className="col-md-3">
-              <div className="sidebar">
+        <div className="col-md-3">
+          <div className="sidebar">
 
-                <p>Popular Tags</p>
+            <p>Popular Tags</p>
 
-                <Tags
-                  tags={this.props.tags}
-                  onClickTag={this.props.onClickTag} />
+            <Tags
+              tags={props.tags}
+              onClickTag={props.onClickTag} />
 
-              </div>
-            </div>
           </div>
         </div>
-
       </div>
-    );
-  }
-}
+    </div>
 
-const Home = props => {
-  const token = props.session.token;
-  const [feed, setFeed] = React.useState(token ? 'feed' : 'all');
-  const [tag, setTag] = React.useState(null);
-  const [page, setPage] = React.useState(0);
+  </div>
+);
+
+const Home = () => {
+  const session = useSession();
+  const token = session.token;
+  const [feed, setFeed] = useState(token ? 'feed' : 'all');
+  const [tag, setTag] = useState(null);
+  const [page, setPage] = useState(0);
 
   const tagsQuery = useQuery({
     queryKey: tagKeys.all,
@@ -99,4 +96,4 @@ const Home = props => {
   );
 };
 
-export default withSession(Home);
+export default Home;

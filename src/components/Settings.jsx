@@ -1,184 +1,154 @@
 import ListErrors from './ListErrors';
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import agent from '../agent';
 import { apiErrors } from '../errors';
-import { withSession } from '../session';
+import { useSession } from '../session';
+import { useNavigate } from 'react-router';
 
-class SettingsForm extends React.Component {
-  constructor() {
-    super();
+const SettingsForm = props => {
+  const [image, setImage] = useState(props.currentUser ? props.currentUser.image || '' : '');
+  const [username, setUsername] = useState(props.currentUser ? props.currentUser.username : '');
+  const [bio, setBio] = useState(props.currentUser ? props.currentUser.bio : '');
+  const [email, setEmail] = useState(props.currentUser ? props.currentUser.email : '');
+  const [password, setPassword] = useState('');
+  const [inProgress, setInProgress] = useState(false);
 
-    this.state = {
-      image: '',
-      username: '',
-      bio: '',
-      email: '',
-      password: '',
-      inProgress: false
-    };
+  const updateState = field => ev => {
+    const value = ev.target.value;
+    if (field === 'image') setImage(value);
+    else if (field === 'username') setUsername(value);
+    else if (field === 'bio') setBio(value);
+    else if (field === 'email') setEmail(value);
+    else if (field === 'password') setPassword(value);
+  };
 
-    this.updateState = field => ev => {
-      const state = this.state;
-      const newState = Object.assign({}, state, { [field]: ev.target.value });
-      this.setState(newState);
-    };
+  const submitForm = ev => {
+    ev.preventDefault();
 
-    this.submitForm = ev => {
-      ev.preventDefault();
-
-      const user = Object.assign({}, this.state);
-      delete user.inProgress;
-      if (!user.password) {
-        delete user.password;
-      }
-
-      this.setState({ inProgress: true });
-      this.props.onSubmitForm(user).then(
-        () => this.setState({ inProgress: false }),
-        () => this.setState({ inProgress: false })
-      );
-    };
-  }
-
-  UNSAFE_componentWillMount() {
-    if (this.props.currentUser) {
-      Object.assign(this.state, {
-        image: this.props.currentUser.image || '',
-        username: this.props.currentUser.username,
-        bio: this.props.currentUser.bio,
-        email: this.props.currentUser.email
-      });
+    const user = { image, username, bio, email, password };
+    if (!user.password) {
+      delete user.password;
     }
-  }
 
-  UNSAFE_componentWillReceiveProps(nextProps) {
-    if (nextProps.currentUser) {
-      this.setState(Object.assign({}, this.state, {
-        image: nextProps.currentUser.image || '',
-        username: nextProps.currentUser.username,
-        bio: nextProps.currentUser.bio,
-        email: nextProps.currentUser.email
-      }));
-    }
-  }
+    setInProgress(true);
+    props.onSubmitForm(user).then(
+      () => setInProgress(false),
+      () => setInProgress(false)
+    );
+  };
 
-  render() {
-    return (
-      <form onSubmit={this.submitForm}>
-        <fieldset>
+  return (
+    <form onSubmit={submitForm}>
+      <fieldset>
 
-          <fieldset className="form-group">
-            <input
-              className="form-control"
-              type="text"
-              placeholder="URL of profile picture"
-              value={this.state.image}
-              onChange={this.updateState('image')} />
-          </fieldset>
-
-          <fieldset className="form-group">
-            <input
-              className="form-control form-control-lg"
-              type="text"
-              placeholder="Username"
-              value={this.state.username}
-              onChange={this.updateState('username')} />
-          </fieldset>
-
-          <fieldset className="form-group">
-            <textarea
-              className="form-control form-control-lg"
-              rows="8"
-              placeholder="Short bio about you"
-              value={this.state.bio}
-              onChange={this.updateState('bio')}>
-            </textarea>
-          </fieldset>
-
-          <fieldset className="form-group">
-            <input
-              className="form-control form-control-lg"
-              type="email"
-              placeholder="Email"
-              value={this.state.email}
-              onChange={this.updateState('email')} />
-          </fieldset>
-
-          <fieldset className="form-group">
-            <input
-              className="form-control form-control-lg"
-              type="password"
-              placeholder="New Password"
-              value={this.state.password}
-              onChange={this.updateState('password')} />
-          </fieldset>
-
-          <button
-            className="btn btn-lg btn-primary pull-xs-right"
-            type="submit"
-            disabled={this.state.inProgress}>
-            Update Settings
-          </button>
-
+        <fieldset className="form-group">
+          <input
+            className="form-control"
+            type="text"
+            placeholder="URL of profile picture"
+            value={image}
+            onChange={updateState('image')} />
         </fieldset>
-      </form>
-    );
-  }
-}
 
-class Settings extends React.Component {
-  constructor() {
-    super();
-    this.state = { errors: null };
+        <fieldset className="form-group">
+          <input
+            className="form-control form-control-lg"
+            type="text"
+            placeholder="Username"
+            value={username}
+            onChange={updateState('username')} />
+        </fieldset>
 
-    this.logout = () => {
-      this.props.session.logout();
-      this.props.navigate('/', { replace: true });
-    };
+        <fieldset className="form-group">
+          <textarea
+            className="form-control form-control-lg"
+            rows="8"
+            placeholder="Short bio about you"
+            value={bio}
+            onChange={updateState('bio')}>
+          </textarea>
+        </fieldset>
 
-    this.save = user => agent.Auth.save(user).then(
-      payload => {
-        this.props.session.updateUser(payload.user);
-        this.props.navigate('/', { replace: true });
-        return payload;
-      },
-      error => {
-        this.setState({ errors: apiErrors(error) });
-        return Promise.reject(error);
-      }
-    );
-  }
+        <fieldset className="form-group">
+          <input
+            className="form-control form-control-lg"
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={updateState('email')} />
+        </fieldset>
 
-  render() {
-    const currentUser = this.props.session.currentUser;
-    return (
-      <div className="settings-page">
-        <div className="container page">
-          <div className="row">
-            <div className="col-md-6 offset-md-3 col-xs-12">
+        <fieldset className="form-group">
+          <input
+            className="form-control form-control-lg"
+            type="password"
+            placeholder="New Password"
+            value={password}
+            onChange={updateState('password')} />
+        </fieldset>
 
-              <h1 className="text-xs-center">Your Settings</h1>
+        <button
+          className="btn btn-lg btn-primary pull-xs-right"
+          type="submit"
+          disabled={inProgress}>
+          Update Settings
+        </button>
 
-              <ListErrors errors={this.state.errors}></ListErrors>
+      </fieldset>
+    </form>
+  );
+};
 
-              <SettingsForm
-                currentUser={currentUser}
-                onSubmitForm={this.save} />
+const Settings = () => {
+  const navigate = useNavigate();
+  const session = useSession();
+  const [errors, setErrors] = useState(null);
 
-              <hr />
+  const logout = () => {
+    session.logout();
+    navigate('/', { replace: true });
+  };
 
-              <button
-                className="btn btn-outline-danger"
-                onClick={this.logout}>
-                Or click here to logout.
-              </button>
+  const save = user => agent.Auth.save(user).then(
+    payload => {
+      session.updateUser(payload.user);
+      navigate('/', { replace: true });
+      return payload;
+    },
+    error => {
+      setErrors(apiErrors(error));
+      return Promise.reject(error);
+    }
+  );
 
-            </div>
+  const currentUser = session.currentUser;
+  return (
+    <div className="settings-page">
+      <div className="container page">
+        <div className="row">
+          <div className="col-md-6 offset-md-3 col-xs-12">
+
+            <h1 className="text-xs-center">Your Settings</h1>
+
+            <ListErrors errors={errors}></ListErrors>
+
+            <SettingsForm
+              currentUser={currentUser}
+              onSubmitForm={save} />
+
+            <hr />
+
+            <button
+              className="btn btn-outline-danger"
+              onClick={logout}>
+              Or click here to logout.
+            </button>
+
           </div>
         </div>
       </div>
-    );
-  }
-}
+    </div>
+  );
+};
 
-export default withSession(Settings);
+export default Settings;

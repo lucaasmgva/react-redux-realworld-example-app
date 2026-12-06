@@ -1,13 +1,13 @@
 import ArticleMeta from './ArticleMeta';
 import CommentContainer from './CommentContainer';
-import React from 'react';
+import React, { useState } from 'react';
 import agent from '../../agent';
 import { marked } from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../queries';
 import { apiErrors } from '../../errors';
-import { withSession } from '../../session';
+import { useSession } from '../../session';
 
 const ArticleBody = ({ body }) => {
   const [markup, setMarkup] = React.useState('');
@@ -31,61 +31,61 @@ const ArticleBody = ({ body }) => {
   return <div dangerouslySetInnerHTML={{ __html: markup }}></div>;
 };
 
-class ArticleView extends React.Component {
-  render() {
-    if (!this.props.article) {
-      return null;
-    }
+const ArticleView = props => {
+  const article = props.article;
+  if (!article) {
+    return null;
+  }
 
-    const canModify = this.props.currentUser &&
-      this.props.currentUser.username === this.props.article.author.username;
+  const canModify = props.currentUser &&
+    props.currentUser.username === article.author.username;
 
-    return (
-      <div className="article-page">
-        <div className="banner">
-          <div className="container">
-            <h1>{this.props.article.title}</h1>
-            <ArticleMeta
-              article={this.props.article}
-              canModify={canModify}
-              onDelete={this.props.onDeleteArticle} />
-          </div>
-        </div>
-
-        <div className="container page">
-          <div className="row article-content">
-            <div className="col-xs-12">
-              <ArticleBody body={this.props.article.body} />
-              <ul className="tag-list">
-                {this.props.article.tagList.map(tag => (
-                  <li className="tag-default tag-pill tag-outline" key={tag}>
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <hr />
-          <div className="article-actions"></div>
-          <div className="row">
-            <CommentContainer
-              comments={this.props.comments || []}
-              currentUser={this.props.currentUser}
-              errors={this.props.commentErrors}
-              onDelete={this.props.onDeleteComment}
-              onSubmit={this.props.onAddComment} />
-          </div>
+  return (
+    <div className="article-page">
+      <div className="banner">
+        <div className="container">
+          <h1>{article.title}</h1>
+          <ArticleMeta
+            article={article}
+            canModify={canModify}
+            onDelete={props.onDeleteArticle} />
         </div>
       </div>
-    );
-  }
-}
 
-const Article = props => {
+      <div className="container page">
+        <div className="row article-content">
+          <div className="col-xs-12">
+            <ArticleBody body={article.body} />
+            <ul className="tag-list">
+              {article.tagList.map(tag => (
+                <li className="tag-default tag-pill tag-outline" key={tag}>
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <hr />
+        <div className="article-actions"></div>
+        <div className="row">
+          <CommentContainer
+            comments={props.comments || []}
+            currentUser={props.currentUser}
+            errors={props.commentErrors}
+            onDelete={props.onDeleteComment}
+            onSubmit={props.onAddComment} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Article = () => {
   const navigate = useNavigate();
   const { id: slug } = useParams();
   const queryClient = useQueryClient();
+  const session = useSession();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
     queryFn: () => agent.Articles.get(slug)
@@ -130,11 +130,11 @@ const Article = props => {
       article={articlePayload.article}
       commentErrors={apiErrors(addComment.error)}
       comments={commentsPayload.comments}
-      currentUser={props.session.currentUser}
+      currentUser={session.currentUser}
       onAddComment={body => addComment.mutate(body)}
       onDeleteArticle={() => deleteArticle.mutate()}
       onDeleteComment={commentId => deleteComment.mutate(commentId)} />
   );
 };
 
-export default withSession(Article);
+export default Article;
