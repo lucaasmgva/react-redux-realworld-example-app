@@ -1,8 +1,8 @@
-const { spawn } = require('node:child_process');
-const { join } = require('node:path');
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 
-const projectRoot = join(__dirname, '..');
-const composeFile = join(__dirname, 'docker-compose.yml');
+const projectRoot = join(import.meta.dirname, '..');
+const composeFile = join(import.meta.dirname, 'docker-compose.yml');
 const apiUrl = 'http://127.0.0.1:8000/api';
 const playwright = join(projectRoot, 'node_modules', '@playwright', 'test', 'cli.js');
 const vite = join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js');

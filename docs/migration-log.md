@@ -56,6 +56,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 16: native fetch | 0.713 s | 0.450 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced SuperAgent with native `fetch` behind the existing typed API boundary, preserved JWT and HTTP error payload behavior, removed 25 installed packages, and cleared the remaining audit findings without changing the seven-scenario E2E contract. |
 | Milestone 17: self-host assets | 0.722 s | 0.480 s | 377,910 B raw / 114,180 B gzip | 818,145 B raw / 393,480 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced the broken theme, Ionicons, and Google Fonts CDN links with licensed local assets, preserved the JavaScript bundle and visual families, and eliminated every external runtime request without changing the seven-scenario E2E contract. |
 | Milestone 21: `.js` → `.jsx` | 0.797 s | 0.725 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Removed `prop-types`, archived `PROMPT.md`, renamed all 29 `.js` source files to `.jsx`, removed the legacy Oxc pre-transform plugin, and preserved the unchanged seven-scenario E2E contract. |
+| Milestone 22: ESM and config | 0.853 s | 0.694 s | 377,930 B raw / 114,180 B gzip | 434,040 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Added `"type": "module"`, converted E2E scripts to ESM, migrated `vite.config.ts`, modernised `tsconfig` (ES2022, react-jsx, noUncheckedIndexedAccess, verbatimModuleSyntax), and preserved the unchanged seven-scenario E2E contract. |
 
 ## Measurement method
 
@@ -815,3 +816,44 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   codebase. The next milestones (ESM configuration, tsconfig modernisation,
   class-to-function conversion, and strict TypeScript) remain separately
   approved.
+## Milestone 22: ESM and configuration modernisation
+
+- Added `"type": "module"` to `package.json`, making `.js` files in the project
+  use ES modules by default while `.cjs` files remain CommonJS.
+- Converted the two E2E scripts from CommonJS to ESM:
+  - `e2e/run.cjs` → `e2e/run.js`: replaced `require()` with `import` and
+    `__dirname` with `import.meta.dirname`.
+  - `e2e/server.cjs` → `e2e/server.js`: same conversion pattern.
+- Updated `package.json` scripts (`e2e`, `e2e:headed`) and
+  `playwright.config.ts` (`webServer.command`) to reference `run.js` and
+  `server.js`.
+- Converted `vite.config.mjs` to `vite.config.ts` with `git mv`. The
+  existing ESM imports and `defineConfig` call required no content change;
+  Vite natively supports `.ts` config files.
+- Modernised `tsconfig.json`:
+  - `target`: `"ES2017"` → `"ES2022"` (native `Array.fromAsync`, modern
+    RegExp, and broader `fetch`/`Promise` alignment).
+  - `lib`: `["DOM", "ES2017"]` → `["DOM", "ES2022"]`.
+  - `jsx`: added `"react-jsx"` (future-proofing for `.tsx` conversion).
+  - `noUncheckedIndexedAccess`: `true` (stricter indexed access typing).
+  - `verbatimModuleSyntax`: `true` (requires explicit `import type` for
+    type-only imports; no existing imports were affected).
+- The TypeScript configuration remains `include: ["src"]` — `vite.config.ts`
+  and `playwright.config.ts` are not checked by `tsc --noEmit`.
+- **Build and typecheck**: clean `npm ci`, `npm run typecheck` (passed in
+  0.694 s), `npm run build` (passed in 0.853 s / 206 ms / 168 modules).
+- **E2E**: all seven Playwright scenarios passed in 10.1 s. The spec blob
+  remains `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
+- **Bundle sizes (unchanged from Milestone 21):**
+
+| Metric | Before (M21) | After (M22) | Difference |
+|---|---|---|---|
+| Build time (clean) | 0.797 s | 0.853 s | +0.056 s (variation) |
+| Main JS raw | 377,910 B | 377,930 B | +20 B (hash artefact) |
+| Total production raw | 434,018 B | 434,040 B | +22 B (hash artefact) |
+| Direct dependencies | 10 | 10 | 0 |
+| Installed packages | 82 | 82 | 0 |
+| Source files | 30 | 30 | 0 |
+
+- The next milestones (Strict Mode, class-to-function conversion, typed data
+  layer, and responsibility-based layout) remain separately approved.

@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'node e2e/server.cjs',
+    command: 'node e2e/server.js',
     url: appUrl,
     reuseExistingServer: false,
     timeout: 120_000,

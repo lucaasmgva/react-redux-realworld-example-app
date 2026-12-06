@@ -2,14 +2,17 @@
   "compilerOptions": {
     "allowJs": true,
     "checkJs": false,
-    "lib": ["DOM", "ES2017"],
+    "jsx": "react-jsx",
+    "lib": ["DOM", "ES2022"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
+    "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "strict": true,
-    "target": "ES2017",
-    "types": ["vite/client"]
+    "target": "ES2022",
+    "types": ["vite/client"],
+    "verbatimModuleSyntax": true
   },
   "include": ["src"]
 }

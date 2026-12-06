@@ -2,6 +2,7 @@
   "name": "react-redux-realworld-example-app",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "26.x"
   },
@@ -24,7 +25,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1 --port 4100",
-    "e2e": "node e2e/run.cjs",
-    "e2e:headed": "node e2e/run.cjs --headed"
+    "e2e": "node e2e/run.js",
+    "e2e:headed": "node e2e/run.js --headed"
   }
 }
