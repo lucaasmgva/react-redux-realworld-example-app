@@ -1,4 +1,4 @@
-# Migration log
+﻿# Migration log
 
 This log records comparable measurements for each migration phase. Commands
 were run on Windows with Node.js 26.14.0 and npm 11.21.3.
@@ -19,147 +19,31 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 6. **File-extension cleanup:** remove obsolete runtime dependencies, archive
    stale companion documents, and rename every `.js` source file to `.jsx` now
    that all JSX files carry the correct extension. Completed in Milestone 21.
-7. **Proposed, separately approved — ESM and configuration:** add `"type": "module"`,
+7. **ESM and configuration:** add `"type": "module"`,
    convert `vite.config.mjs` to `.ts`, migrate E2E scripts to ESM, and
    modernize `tsconfig` (`target: "ES2022"`, `jsx: "react-jsx"`,
-   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`).
-8. **Proposed, separately approved — Strict Mode:** enable `React.StrictMode` and
-   correct any issues revealed by execution.
-9. **Proposed, separately approved — class-to-function conversion:** convert the
+   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`). Completed in Milestone 22.
+8. **React Strict Mode:** enable `React.StrictMode` and
+   correct any issues revealed by execution. Completed in Milestone 23.
+9. **Class-to-function conversion:** convert the
    13 remaining React classes in batches, replace `withSession` with
    `useSession()`, and report progress as "X de 12 arquivos migrados".
-10. **Proposed, separately approved — typed data layer:** convert `agent`,
-    `queries`, and `errors` to `.ts`, complete API typing, consider Zod for
-    response validation at the boundary, adopt `queryOptions()`.
-11. **Proposed, separately approved — responsibility-based layout:** reorganise
-    source directories with `git mv` only (no behavioural change): `routes/`,
-    `components/`, `hooks/`, `lib/`.
-12. **Proposed, separately approved — hardening and monitoring:** error boundary,
-    `<title>` per page, CSP in `vercel.json`, code splitting, lint script.
-
-| Phase | Build time | Typecheck | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Typed source | Reducers | Actions | Summary |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Before | 4.257 s | Not available | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
-| Milestone 2: Vite | 0.347 s | Not available | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
-| Milestone 3: typed API boundary | 0.155 s | 0.990 s | 254,719 B raw / 75,542 B gzip | 280,357 B raw / 79,728 B gzip | Not rerun | 16 | 125 | 40 files / 2,396 lines | 2 files / 79 lines | 8 application reducers / 9 store slices | 36 action types | Added strict gradual TypeScript checking and moved API URL, JWT header, and HTTP request handling behind `src/api.ts` without changing the application stack or E2E contract. |
-| Milestone 5: TanStack Query | 0.169 s | 0.601 s | 251,602 B raw / 73,380 B gzip | 277,240 B raw / 77,566 B gzip | Not rerun | 12 | 117 | 31 files / 1,667 lines | 2 files / 63 lines | None | None | Replaced Redux server state with exact TanStack Query 4.44.0, moved the authenticated user to React context, removed the Redux and direct-history stack, and preserved the unchanged E2E contract. |
-| Milestone 6: Router 5 | 0.130 s | 0.447 s | 250,683 B raw / 74,193 B gzip | 276,321 B raw / 78,379 B gzip | Not rerun | 12 | 115 | 31 files / 1,691 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 4.3.1 to exact 5.3.4, adopted route children and v5 hooks, and preserved React 16.14, Query 4.44, URLs, and the unchanged E2E contract. |
-| Milestone 7: Router 6 | 0.131 s | 0.555 s | 251,770 B raw / 74,451 B gzip | 277,408 B raw / 78,637 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 5.3.4 to exact 6.30.3, replaced Switch/history APIs, adapted the legacy `@username` path syntax, and preserved React 16.14, Query 4.44, public URLs, and the unchanged E2E contract. |
-| Milestone 8: React 17 | 0.129 s | 0.451 s | 252,627 B raw / 76,059 B gzip | 278,265 B raw / 80,244 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 16.14.0 to exact 17.0.2 as a compatibility step, retaining the legacy root, classic JSX runtime, Router 6.30.3, Query 4.44.0, and the unchanged E2E contract. |
-| Milestone 9: React 18 | 0.139 s | 0.568 s | 263,765 B raw / 79,405 B gzip | 289,403 B raw / 83,590 B gzip | Not rerun | 12 | 107 | 31 files / 1,681 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 17.0.2 to exact 18.3.1, replaced the legacy root with `createRoot`, retained the classic JSX runtime without Strict Mode, and preserved the unchanged E2E contract. |
-| Milestone 10: Query 5 | 0.134 s | 0.539 s | 261,889 B raw / 79,721 B gzip | 287,527 B raw / 83,906 B gzip | Not rerun | 12 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded TanStack Query from exact 4.44.0 to exact 5.108.6, migrated pagination placeholders and mutation pending states, and preserved React 18.3, Router 6.30.3, cache behavior, and the unchanged E2E contract. |
-| Milestone 11: Router 7 | 0.144 s | 0.439 s | 278,409 B raw / 85,360 B gzip | 304,047 B raw / 89,544 B gzip | Not rerun | 11 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 6.30.3 to exact 7.18.7, removed the `react-router-dom` compatibility package, moved all declarative imports to `react-router`, and preserved URLs, navigation, and the unchanged E2E contract. |
-| Milestone 12: automatic JSX | 0.174 s | 0.481 s | 278,410 B raw / 85,479 B gzip | 304,048 B raw / 89,664 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Switched the Vite React plugin and the legacy `.js` Oxc pre-transform from the classic JSX runtime to the automatic runtime, removed 14 JSX-only React imports, and preserved React 18.3 and the unchanged E2E contract. |
-| Milestone 13: React 19 | 0.690 s | 0.483 s | 357,374 B raw / 108,111 B gzip | 383,012 B raw / 112,297 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from exact 18.3.1 to exact 19.3.1, applied the documented `UNSAFE_` names to three retained lifecycles, and preserved the unchanged E2E contract without enabling Strict Mode. |
-| Milestone 14: Router 8 | 0.719 s | 0.477 s | 356,332 B raw / 107,798 B gzip | 381,970 B raw / 111,983 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 7.18.7 to exact 8.5.3 with no source changes, adopted the stable declarative transition behavior, and completed the approved version staircase with the unchanged E2E contract. |
-| Milestone 15: Markdown/XSS | 0.731 s | 0.504 s | 395,379 B raw / 119,284 B gzip | 451,487 B raw / 135,561 B gzip | Not rerun | 12 | 108 | 31 files / 1,688 lines | 2 files / 63 lines | None | None | Upgraded `marked` from 0.3.19 to exact 18.4.0, replaced its removed `sanitize` option with DOMPurify 3.5.1 loaded on demand from a new `ArticleBody` component, added a seventh Playwright scenario for malicious markdown, and preserved the six unchanged scenarios. |
-| Milestone 16: native fetch | 0.713 s | 0.450 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced SuperAgent with native `fetch` behind the existing typed API boundary, preserved JWT and HTTP error payload behavior, removed 25 installed packages, and cleared the remaining audit findings without changing the seven-scenario E2E contract. |
-| Milestone 17: self-host assets | 0.722 s | 0.480 s | 377,910 B raw / 114,180 B gzip | 818,145 B raw / 393,480 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced the broken theme, Ionicons, and Google Fonts CDN links with licensed local assets, preserved the JavaScript bundle and visual families, and eliminated every external runtime request without changing the seven-scenario E2E contract. |
-| Milestone 21: `.js` → `.jsx` | 0.797 s | 0.725 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Removed `prop-types`, archived `PROMPT.md`, renamed all 29 `.js` source files to `.jsx`, removed the legacy Oxc pre-transform plugin, and preserved the unchanged seven-scenario E2E contract. |
-| Milestone 22: ESM and config | 0.853 s | 0.694 s | 377,930 B raw / 114,180 B gzip | 434,040 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Added `"type": "module"`, converted E2E scripts to ESM, migrated `vite.config.ts`, modernised `tsconfig` (ES2022, react-jsx, noUncheckedIndexedAccess, verbatimModuleSyntax), and preserved the unchanged seven-scenario E2E contract. |
-| Milestone 23: Strict Mode | 0.853 s | 0.694 s | 377,960 B raw / 115,310 B gzip | 434,070 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Enabled `<StrictMode>` in the application root, imported `StrictMode` from `react`, and preserved the unchanged seven-scenario E2E contract. |
-
-## Measurement method
-
-- **Build time:** clean `npm run build`, measured as wall-clock time after
-  deleting the build output (`build/` before migration and `dist/` after it).
-- **Typecheck:** clean `npm run typecheck`, measured as wall-clock time. Vite
-  remains responsible for transpilation and `tsc --noEmit` runs separately.
-- **Main JS:** the largest generated application JavaScript file, measured in
-  raw bytes and with Node.js `zlib.gzipSync`.
-- **Production build:** all generated files except source maps, summed in raw
-  bytes and as individually gzipped files. The complete baseline CRA directory,
-  including its source map, was 1,951,028 bytes; Vite source maps are disabled
-  by default and were not enabled for this comparison.
-- **Direct app dependencies:** the original 14 `dependencies` plus the original
-  two `devDependencies`. Playwright is migration infrastructure and is excluded
-  from the legacy application count.
-- **Installed dependencies:** packages in the lockfile, excluding the root
-  package. The legacy count was captured before Playwright was added; the Vite
-  counts include the current tooling and Playwright installation. TypeScript 7
-  adds optional platform-specific compiler packages to the lockfile.
-- **Source:** physical lines across all files under `src/`, including blank lines
-  and comments.
-- **Typed source:** `.ts` and `.tsx` files under `src/`; Milestone 16 removes the
-  local declaration that existed only for the retired legacy HTTP packages.
-- **Reducers:** eight files under `src/reducers/`; the store has nine slices
-  when `routerReducer` is included.
-- **Actions:** exported constants in `src/constants/actionTypes.js`.
-
-## Milestone 1: behavioral baseline
-
-- Tagged the untouched fork as `v0-original` at commit
-  `ee72eba4056392c95a27bc48d385d3f54ba38a18`.
-- Replaced the retired API host with a configurable `REACT_APP_API_URL` and the
-  public `https://api.realworld.show/api` fallback.
-- Added six Playwright tests for authentication, article creation, favorites,
-  comments, following, and pagination.
-- Initially captured the scenarios against the public RealWorld API, then moved
-  the unchanged test file to a disposable local backend for reproducibility.
-- Pinned the Django Ninja backend to commit
-  `33b88f12b9d1b67bf26c330d5d293478fc97d797` and PostgreSQL 18 to image digest
-  `sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328`.
-- Reset the database for every suite, seeded the fixed `sarahchen` follow target
-  outside the test file, and kept timestamp-based users for all acting accounts.
-- Ran all six scenarios successfully three times against the local backend. The
-  final clean-install validation completed in 11.5 seconds.
-- Preserved the original CSS, MIT license, attribution, Redux implementation,
-  and user-facing English copy.
-
-### Local E2E environment
-
-- Requirement: Docker Desktop using Linux containers.
-- Command: `npm run e2e`.
-- API: `http://127.0.0.1:8000/api`.
-- Frontend: production bundle served at `http://127.0.0.1:4100`.
-- Lifecycle: Compose removes the API container, database container, network,
-  and database volume before and after every run.
-- Contract check: `e2e/conduit.spec.ts` has the same Git blob as the originally
-  committed suite (`4ba544eaa8800e57aa00a105eed501880eb638d6`).
-
-## Milestone 2: CRA to Vite
-
-- Replaced `react-scripts@1.1.1` and `cross-env` with exact versions
-  `vite@8.4.1` and `@vitejs/plugin-react@6.3.1`.
-- Kept the resolved application versions unchanged: React and React DOM
-  `16.14.0`, React Redux `5.1.2`, React Router and React Router DOM `4.3.1`,
-  React Router Redux `5.0.0-alpha.8`, and Redux `3.7.2`.
-- Moved the HTML entry point to the repository root, changed the output from
-  `build/` to `dist/`, and renamed `REACT_APP_API_URL` to `VITE_API_URL`.
-- Added a build-only Oxc pre-transform because the legacy source stores JSX in
-  `.js` files, selected the classic JSX runtime, and mapped `global` to
-  `globalThis` for the old SuperAgent integration.
-- Reduced wall-clock build time by 91.8%, main JS gzip size by 15.0%, total
-  production gzip size by 15.5%, and installed package count by 92.8%.
-- Ran the six unchanged Playwright scenarios successfully after a clean
-  installation; the final run completed in 12.7 seconds.
-- Measured Rspack `2.3.6` in a disposable worktree. It completed in 0.417
-  seconds with a 75,103-byte gzip main bundle; the branch, worktree,
-  configuration, and packages were removed after measurement.
-
-## Milestone 3: gradual TypeScript and typed API boundary
-
-- Added exact TypeScript `7.0.2` with `strict`, `allowJs`, and `noEmit`; existing
-  JavaScript remains included but is not checked through `checkJs` yet.
-- Added a separate `npm run typecheck` command because Vite transpiles
-  TypeScript but intentionally does not perform project-wide type checking.
-- Added `src/api.ts` as the narrow typed boundary for the API root, JWT
-  authorization header, and GET, POST, PUT, and DELETE request handling.
-- Kept `src/agent.js` as the existing endpoint facade, preserving every consumer
-  import, URL, request body, promise shape, and application library.
-- Added a minimal local declaration for `superagent@3.8.3` and
-  `superagent-promise@1.1.0`; external response data enters as `unknown`, and no
-  `any` or additional type package was introduced.
-- Completed a clean install, Compose validation, Node.js syntax checks,
-  typecheck, and production build. The six unchanged Playwright scenarios then
-  passed in 12.5 seconds.
-- Confirmed that `e2e/conduit.spec.ts` still has Git blob
-  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and the E2E runner removed all
-  containers and volumes after validation.
-
-## Current constraints
-
-- The repository still has no unit tests or standalone lint script. TypeScript
+   Completed in Milestone 24.
+10. **Typed data layer:** convert `agent`,
+    `queries`, `errors`, `session` and `index` to `.ts`/`.tsx`;
+    respostas da API validadas na fronteira de `src/api.ts`;
+    `queryOptions()` do TanStack Query. Completed in Milestone 25.
+11. **Responsibility-based layout:** reorganise source directories with
+    `git mv` only: `routes/` (páginas), `components/`, `hooks/`, `lib/`.
+    Completed in Milestone 26.
+12. **Error boundary + onCaughtError/onUncaughtError do createRoot, <title>
+    por página e formulários com <form action> + useActionState (erros 422
+    mapeados nos campos).** Completed in Milestone 27.
+13. **Qualidade:** lint, Vitest para a lógica pura (api.ts, errors) e axe.
+    Completed in Milestone 28.
+14. **Opcionais:** CSP restrita no vercel.json, code splitting por rota
+    (e `marked` sob demanda junto com o DOMPurify, meta: main menor),
+    React Compiler (só se estável na doc atual). Completed in Milestones 29-33. TypeScript
   now checks the migrated `.ts` boundary strictly, but `checkJs` remains disabled
   so the existing JavaScript files can be migrated incrementally.
 - The current npm installation reports three known vulnerabilities: one
@@ -1065,3 +949,5 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
   (passed), `npm run lint` (0 errors).
 - All roadmap milestones (1–33) are now complete.
+
+
