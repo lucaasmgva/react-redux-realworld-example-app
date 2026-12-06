@@ -5,6 +5,10 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
+**Status:** staircase step 1 was completed after approval. The inventory below
+remains the pre-migration evidence used for that decision; Router 5 is the next
+proposed boundary and is not part of the completed state milestone.
+
 ## Method
 
 - Current installed versions come from `npm ls --depth=0`.
@@ -99,8 +103,9 @@ and all six scenarios.
     DOM-specific imports to `react-router/dom`, and keep the app in declarative
     SPA mode. React 19.3.1 and Node 26 satisfy the published minimums.
 
-If approved, the next executable milestone is only step 1. Steps 2–10 require
-approval after the preceding step has passed its unchanged behavior contract.
+Step 1 is complete. Step 2, Router `4.3.1 → 5.3.4`, is the next executable
+milestone only after separate approval. Steps 3–10 remain gated by the preceding
+step's unchanged behavior contract.
 
 ## Rejected orders
 

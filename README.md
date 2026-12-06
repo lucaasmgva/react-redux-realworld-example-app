@@ -184,3 +184,10 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   removes `react-router-dom`; React 19 also requires the modern JSX transform.
   Each major is therefore a separate E2E boundary. **Em uma frase:** explicit
   version gates turn a risky big-bang upgrade into attributable steps.
+- **Use TanStack Query for server state and context only for the session.** Exact
+  TanStack Query `4.44.0` now owns article, list, tag, profile, and comment data;
+  a small React context owns only the JWT and authenticated user. Redux, React
+  Redux, React Router Redux, their middleware/devtools packages, and direct
+  history creation were removed while React 16.14 and Router 4.3.1 stayed fixed.
+  **Em uma frase:** server state belongs in a server-state cache, while the small
+  authenticated session does not justify a global application store.

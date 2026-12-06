@@ -8,6 +8,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Before | 4.257 s | Not available | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
 | Milestone 2: Vite | 0.347 s | Not available | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
 | Milestone 3: typed API boundary | 0.155 s | 0.990 s | 254,719 B raw / 75,542 B gzip | 280,357 B raw / 79,728 B gzip | Not rerun | 16 | 125 | 40 files / 2,396 lines | 2 files / 79 lines | 8 application reducers / 9 store slices | 36 action types | Added strict gradual TypeScript checking and moved API URL, JWT header, and HTTP request handling behind `src/api.ts` without changing the application stack or E2E contract. |
+| Milestone 5: TanStack Query | 0.169 s | 0.601 s | 251,602 B raw / 73,380 B gzip | 277,240 B raw / 77,566 B gzip | Not rerun | 12 | 117 | 31 files / 1,667 lines | 2 files / 63 lines | None | None | Replaced Redux server state with exact TanStack Query 4.44.0, moved the authenticated user to React context, removed the Redux and direct-history stack, and preserved the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -127,5 +128,38 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Confirmed that Router 6 can run on React 16.8+, Router 7 requires React 18+,
   and Router 8 requires React 19.2.7+ and removes `react-router-dom`.
 - Defined separate state, Router-major, React-major, Query-major, and JSX-runtime
-  boundaries. The next proposed implementation target is Redux removal with
-  TanStack Query `4.44.0`; every implementation boundary requires approval.
+  boundaries. The first approved implementation target was Redux removal with
+  TanStack Query `4.44.0`; subsequent boundaries still require approval.
+
+## Milestone 5: Redux to TanStack Query
+
+- Added exact `@tanstack/react-query@4.44.0` while retaining React and React DOM
+  `16.14.0` and React Router and React Router DOM `4.3.1`.
+- Replaced Redux-managed articles, lists, tags, profiles, comments, loading, and
+  mutation results with hierarchical TanStack Query keys, queries, mutations,
+  targeted cache updates, and invalidation.
+- Moved the JWT and authenticated user to a small React context. Login,
+  registration, logout, settings, and initial `/user` restoration preserve the
+  existing localStorage key, API payloads, header format, and redirects.
+- Kept existing class presentation components where practical and introduced
+  narrow function containers only where Query hooks are required. This avoids
+  pulling the later class-to-function work into the state milestone.
+- Replaced `ConnectedRouter` with Router 4's `BrowserRouter` and route-provided
+  navigation. Removed the custom history object, router middleware, router
+  reducer, Redux navigation action, promise middleware, and storage middleware.
+- Removed 15 `connect` wrappers, eight application reducers, nine store slices,
+  36 action constants, and the direct `history`, `react-redux`,
+  `react-router-redux`, `redux`, `redux-devtools-extension`, and `redux-logger`
+  dependencies.
+- Reduced `src/` from 40 files / 2,396 lines to 31 files / 1,667 lines. The main
+  JavaScript artifact fell from 254,719 B raw / 75,542 B gzip to 251,602 B raw /
+  73,380 B gzip, and installed lockfile packages fell from 125 to 117.
+- Enabled `skipLibCheck` because Query's published declarations import React
+  types while this still-JavaScript milestone intentionally does not add React
+  type packages. Strict checking of the project's TypeScript boundary remains
+  enabled.
+- Completed a clean `npm ci`, typecheck, production build, explicit Compose
+  configuration/build validation, and all six unchanged Playwright scenarios in
+  10.4 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
+- Stopped before Router 5. The next staircase item requires separate approval.
