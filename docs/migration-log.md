@@ -1011,3 +1011,18 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   (passed), `npm run lint` (0 errors).
 - The next milestones (Vitest unit tests, axe accessibility audit) remain
   separately approved.
+
+## Milestone 30: Testes de unidade com Vitest
+
+- Added `vitest` as a devDependency and `vitest.config.ts` to scope tests to
+  `src/**/*.test.{ts,tsx,js,jsx}`, excluding E2E Playwright tests.
+- Added `npm run test` script (`vitest run`).
+- Created `src/lib/errors.test.ts` with 6 unit tests for `apiErrors()`:
+  returns null for non-error values, returns null for error without
+  response.body.errors, returns null for error with response but no body,
+  returns errors object from response.body.errors, handles undefined errors,
+  handles errors with empty arrays.
+- All 6 tests pass.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- The next milestone (axe accessibility audit) remains separately approved.
