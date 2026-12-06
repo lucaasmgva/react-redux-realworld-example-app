@@ -210,3 +210,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   also remains vulnerable. No automatic audit fix was applied because it would
   cross the approved version boundary. **Em uma frase:** security findings must
   be visible and scheduled, not silently mixed into an unrelated migration.
+- **Treat React 17 as a compatibility step, not a rewrite.** React and React DOM
+  moved together from `16.14.0` to exact `17.0.2`, while `ReactDOM.render`, the
+  classic JSX runtime, and the three legacy lifecycle methods stayed unchanged.
+  Root modernization belongs to React 18, and lifecycle/Strict Mode work remains
+  separately attributable. **Em uma frase:** a stepping-stone major is safest
+  when it changes the version axis without smuggling in architectural work.

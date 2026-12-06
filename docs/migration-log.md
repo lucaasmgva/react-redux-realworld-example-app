@@ -11,6 +11,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 5: TanStack Query | 0.169 s | 0.601 s | 251,602 B raw / 73,380 B gzip | 277,240 B raw / 77,566 B gzip | Not rerun | 12 | 117 | 31 files / 1,667 lines | 2 files / 63 lines | None | None | Replaced Redux server state with exact TanStack Query 4.44.0, moved the authenticated user to React context, removed the Redux and direct-history stack, and preserved the unchanged E2E contract. |
 | Milestone 6: Router 5 | 0.130 s | 0.447 s | 250,683 B raw / 74,193 B gzip | 276,321 B raw / 78,379 B gzip | Not rerun | 12 | 115 | 31 files / 1,691 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 4.3.1 to exact 5.3.4, adopted route children and v5 hooks, and preserved React 16.14, Query 4.44, URLs, and the unchanged E2E contract. |
 | Milestone 7: Router 6 | 0.131 s | 0.555 s | 251,770 B raw / 74,451 B gzip | 277,408 B raw / 78,637 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 5.3.4 to exact 6.30.3, replaced Switch/history APIs, adapted the legacy `@username` path syntax, and preserved React 16.14, Query 4.44, public URLs, and the unchanged E2E contract. |
+| Milestone 8: React 17 | 0.129 s | 0.451 s | 252,627 B raw / 76,059 B gzip | 278,265 B raw / 80,244 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 16.14.0 to exact 17.0.2 as a compatibility step, retaining the legacy root, classic JSX runtime, Router 6.30.3, Query 4.44.0, and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -115,10 +116,10 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - The repository still has no unit tests or standalone lint script. TypeScript
   now checks the migrated `.ts` boundary strictly, but `checkJs` remains disabled
   so the 38 existing JavaScript files can be migrated incrementally.
-- The current npm installation reports three known vulnerabilities in legacy
-  runtime dependencies: one moderate, one high, and one critical. No automatic
-  audit fix was applied because application dependency upgrades belong to later
-  migration milestones.
+- The current npm installation reports six known vulnerabilities: three
+  moderate, two high, and one critical. They affect the retained
+  Marked/SuperAgent chain and exact Router 6 milestone. No automatic audit fix
+  was applied because those dependency upgrades belong to separate boundaries.
 
 ## Milestone 4: compatibility matrix
 
@@ -225,3 +226,32 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   10.4 seconds. The suite blob remains
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
 - Stopped before React 17. The next staircase item requires separate approval.
+
+## Milestone 8: React 16 to 17
+
+- Upgraded exact `react` and `react-dom` versions together from `16.14.0` to
+  `17.0.2`, while retaining React Router and React Router DOM `6.30.3` and
+  TanStack Query `4.44.0`.
+- Kept the single `ReactDOM.render` root because it remains the supported React
+  17 root API. The `react-dom/client` entry point and `createRoot` belong only to
+  the separately approved React 18 milestone.
+- Kept the classic JSX runtime in both the Vite React plugin and the Oxc
+  pre-transform. React 17 supports the automatic runtime, but changing compiler
+  output is a separate tooling boundary before React 19.
+- Did not enable `StrictMode`. The source still contains three legacy lifecycle
+  methods, and adding development-only checks or future duplicate-effect
+  behavior would mix lifecycle modernization with this version-only step.
+- Reviewed React 17's event changes. The app does not persist synthetic events,
+  depend on document-level React event handlers, or use the changed `onScroll`
+  bubbling behavior, so no event code required modification.
+- No application source or test file changed. The main JavaScript artifact
+  changed from 251,770 B raw / 74,451 B gzip to 252,627 B raw / 76,059 B gzip;
+  this is recorded as a React runtime distribution change, not a size win.
+- `npm audit` remains at six findings: three moderate, two high, and one
+  critical. React 17 introduced no additional vulnerable package in the report,
+  and no unrelated audit fix was applied.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 9.7 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
+- Stopped before React 18. The next staircase item requires separate approval.

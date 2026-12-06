@@ -5,9 +5,9 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
-**Status:** staircase steps 1–3 were completed after separate approvals. The
+**Status:** staircase steps 1–4 were completed after separate approvals. The
 inventory below remains the pre-migration evidence used for those decisions;
-React 17 is the next proposed boundary.
+React 18 is the next proposed boundary.
 
 ## Method
 
@@ -103,8 +103,8 @@ and all six scenarios.
     DOM-specific imports to `react-router/dom`, and keep the app in declarative
     SPA mode. React 19.3.1 and Node 26 satisfy the published minimums.
 
-Steps 1–3 are complete. Step 4, React and React DOM `16.14.0 → 17.0.2`, is the
-next executable milestone only after separate approval. Steps 5–10 remain gated
+Steps 1–4 are complete. Step 5, React and React DOM `17.0.2 → 18.3.1`, is the
+next executable milestone only after separate approval. Steps 6–10 remain gated
 by the preceding step's unchanged behavior contract.
 
 ## Rejected orders
