@@ -271,3 +271,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   also removes 25 installed packages and clears the final `form-data` and `qs`
   audit findings. **Em uma frase:** replace the transport without changing the
   application-facing API or its validation-error behavior.
+- **Self-host the original theme, fonts, and icons.** The theme CDN now returns
+  404, and browser inspections showed external CSS/font failures. The preserved
+  Conduit stylesheet, the Latin subsets of its three used font families, and the
+  eight consumed Ionicons glyphs now ship from `public/assets/`, with their
+  licenses recorded in `THIRD_PARTY_NOTICES.md`. **Em uma frase:** own the assets
+  required to render the product instead of depending on retired CDNs.

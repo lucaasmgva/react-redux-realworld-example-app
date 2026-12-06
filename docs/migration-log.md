@@ -10,7 +10,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 2. **HTTP transport:** replace `superagent` and `superagent-promise` with native
    `fetch` behind `src/api.ts`. Completed in Milestone 16.
 3. **Self-host assets:** remove the remaining runtime dependency on external CSS
-   and font CDNs.
+   and font CDNs. Completed in Milestone 17.
 4. **Deployment plan:** choose and document the hosting target and production
    configuration before enabling automated delivery.
 5. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
@@ -37,6 +37,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 14: Router 8 | 0.719 s | 0.477 s | 356,332 B raw / 107,798 B gzip | 381,970 B raw / 111,983 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 7.18.7 to exact 8.5.3 with no source changes, adopted the stable declarative transition behavior, and completed the approved version staircase with the unchanged E2E contract. |
 | Milestone 15: Markdown/XSS | 0.731 s | 0.504 s | 395,379 B raw / 119,284 B gzip | 451,487 B raw / 135,561 B gzip | Not rerun | 12 | 108 | 31 files / 1,688 lines | 2 files / 63 lines | None | None | Upgraded `marked` from 0.3.19 to exact 18.4.0, replaced its removed `sanitize` option with DOMPurify 3.5.1 loaded on demand from a new `ArticleBody` component, added a seventh Playwright scenario for malicious markdown, and preserved the six unchanged scenarios. |
 | Milestone 16: native fetch | 0.713 s | 0.450 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced SuperAgent with native `fetch` behind the existing typed API boundary, preserved JWT and HTTP error payload behavior, removed 25 installed packages, and cleared the remaining audit findings without changing the seven-scenario E2E contract. |
+| Milestone 17: self-host assets | 0.722 s | 0.480 s | 377,910 B raw / 114,180 B gzip | 818,145 B raw / 393,480 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced the broken theme, Ionicons, and Google Fonts CDN links with licensed local assets, preserved the JavaScript bundle and visual families, and eliminated every external runtime request without changing the seven-scenario E2E contract. |
 
 ## Measurement method
 
@@ -589,3 +590,42 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   and servers were terminated.
 - Stopped before self-hosting external assets. That work remains the next
   separately approved milestone.
+
+## Milestone 17: self-host runtime assets
+
+- Replaced the three external stylesheet links in `index.html`: the retired
+  `demo.productionready.io/main.css`, Ionicons `2.0.1`, and the Google Fonts
+  request. The theme host now returns 404 and had already produced Chrome ORB
+  failures in development and production inspections.
+- Preserved the original Conduit visual contract with a versioned copy of the
+  historical processed theme in `public/assets/main.css`. Its embedded Bootstrap
+  4.0.0-alpha.2 and normalize.css MIT notices remain intact, and its only asset
+  URLs are inline SVG data URLs.
+- Self-hosted the original `Source Sans Pro`, `Source Serif Pro`, and `Titillium
+  Web` family names and weights used by that theme. Only the Latin WOFF2 subsets
+  are stored; the unused Merriweather Sans request was removed. `font-display:
+  swap` keeps text visible while the local files load.
+- Self-hosted the official Ionicons `2.0.1` WOFF and reduced its CSS mapping from
+  the complete icon catalog to the eight classes consumed by `src/`:
+  `ion-close-round`, `ion-compose`, `ion-edit`, `ion-gear-a`, `ion-heart`,
+  `ion-plus-round`, `ion-pound`, and `ion-trash-a`.
+- Added `THIRD_PARTY_NOTICES.md`, the Ionicons MIT license, and separate SIL Open
+  Font License files carrying the copyright notices for Titillium Web, Source
+  Sans Pro, and Source Serif Pro. No npm dependency was added.
+- Browser probes against both the Vite development server and production bundle
+  observed zero requests outside the app and local API hosts. All three local
+  stylesheets returned 200, all three text families loaded through the Font
+  Loading API, and an `ion-heart` pseudo-element rendered with the Ionicons font.
+  Both probes reported zero application warnings, console errors, or page errors.
+- Main JavaScript stayed at 377,910 B raw / 114,180 B gzip. Complete production
+  output increased from 434,018 B raw / 130,456 B gzip to 818,145 B raw / 393,480
+  B gzip because it now includes 384,127 B of theme CSS, font binaries, icon font,
+  and license files that were previously fetched at runtime and excluded from the
+  local build measurement. Direct and installed dependency counts remain 11 and
+  83, and `npm audit` remains at zero findings.
+- Completed typecheck, a clean production build, and all seven Playwright
+  scenarios in 9.2 seconds. The E2E file remains unchanged with blob
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185`; temporary servers, containers, and
+  volumes were terminated.
+- Stopped before the deployment-plan milestone. Hosting selection and production
+  configuration remain separately approved work.
