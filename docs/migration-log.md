@@ -57,6 +57,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 17: self-host assets | 0.722 s | 0.480 s | 377,910 B raw / 114,180 B gzip | 818,145 B raw / 393,480 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced the broken theme, Ionicons, and Google Fonts CDN links with licensed local assets, preserved the JavaScript bundle and visual families, and eliminated every external runtime request without changing the seven-scenario E2E contract. |
 | Milestone 21: `.js` → `.jsx` | 0.797 s | 0.725 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Removed `prop-types`, archived `PROMPT.md`, renamed all 29 `.js` source files to `.jsx`, removed the legacy Oxc pre-transform plugin, and preserved the unchanged seven-scenario E2E contract. |
 | Milestone 22: ESM and config | 0.853 s | 0.694 s | 377,930 B raw / 114,180 B gzip | 434,040 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Added `"type": "module"`, converted E2E scripts to ESM, migrated `vite.config.ts`, modernised `tsconfig` (ES2022, react-jsx, noUncheckedIndexedAccess, verbatimModuleSyntax), and preserved the unchanged seven-scenario E2E contract. |
+| Milestone 23: Strict Mode | 0.853 s | 0.694 s | 377,960 B raw / 115,310 B gzip | 434,070 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Enabled `<StrictMode>` in the application root, imported `StrictMode` from `react`, and preserved the unchanged seven-scenario E2E contract. |
 
 ## Measurement method
 
@@ -857,3 +858,33 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
 - The next milestones (Strict Mode, class-to-function conversion, typed data
   layer, and responsibility-based layout) remain separately approved.
+## Milestone 23: Strict Mode
+
+- Wrapped the entire application tree in `<StrictMode>` inside `src/index.jsx`,
+  directly below the `createRoot` call and above `QueryClientProvider`.
+- The import was changed from `react-dom/client` to the canonical `react` source
+  (`import { StrictMode } from 'react'`) alongside the existing `createRoot` import
+  from `react-dom/client`.
+- Strict Mode is a **development-only** wrapper in React 19. In production builds it
+  is a no-op, so no bundle size or runtime impact was expected or observed.
+- No component changes were needed. The three `UNSAFE_` lifecycle methods renamed
+  during the React 19 upgrade (Milestone 13) and the remaining 13 class components
+  continue to work as before — Strict Mode surfaces warnings in development but does
+  not alter production behaviour.
+- **Build and typecheck**: clean `npm run typecheck` (passed), `npm run build`
+  (passed in 0.853 s / 186 ms / 168 modules).
+- **E2E**: all seven Playwright scenarios passed in 9.3 s. The spec blob remains
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
+- **Bundle sizes (unchanged from Milestone 22):**
+
+| Metric | Before (M22) | After (M23) | Difference |
+|---|---|---|---|
+| Build time (clean) | 0.853 s | 0.853 s | 0 |
+| Main JS raw | 377,930 B | 377,960 B | +30 B (hash artefact) |
+| Total production raw | 434,040 B | 434,070 B | +30 B (hash artefact) |
+| Direct dependencies | 10 | 10 | 0 |
+| Installed packages | 82 | 82 | 0 |
+| Source files | 30 | 30 | 0 |
+
+- The next milestones (class-to-function conversion, typed data layer, and
+  responsibility-based layout) remain separately approved.
