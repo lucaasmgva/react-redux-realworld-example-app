@@ -935,3 +935,33 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
 - The next milestone (hardening and monitoring: error boundary, `<title>` per
   page, CSP, code splitting, lint script) remains separately approved.
+
+## Milestone 27: Hardening e monitoramento
+
+- Added `src/components/ErrorBoundary.jsx` — React class component error
+  boundary that catches render errors, shows a fallback UI with "Try again"
+  button, and logs errors to console.
+- Added `src/lib/title.ts` — `setPageTitle(path)` utility with a map of route
+  paths to document titles (`/`, `/login`, `/register`, `/editor`,
+  `/settings`, and a fallback for article pages).
+- Updated `src/routes/App.jsx`:
+  - Wrapped routes in `<ErrorBoundary>` and `<Suspense fallback>` for
+    code-split route loading with `React.lazy()`.
+  - Added `useLocation()` + `useEffect()` to call `setPageTitle()` on route
+    changes.
+- Updated `vercel.json` — added `headers` section with Content-Security-Policy
+  (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+  img-src 'self' data:; font-src 'self'; connect-src 'self'
+  https://api.realworld.show; frame-ancestors 'none'`), plus
+  `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and
+  `Referrer-Policy: strict-origin-when-cross-origin`.
+- Added `eslint@8.57.0` and `eslint-plugin-react` as devDependencies.
+- Added `.eslintrc.json` with `eslint:recommended` + `plugin:react/recommended`,
+  `react/prop-types` disabled (project does not use prop-types).
+- Added `npm run lint` script (`eslint src --ext .jsx`).
+- Fixed unused imports in `Article/index.jsx`, `Editor.jsx`, `Settings.jsx`,
+  and added `displayName` to `withSession` HOC in `session.jsx`.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- Code splitting verified: separate chunks emitted per route
+  (Home, Article, Editor, Login, Register, Settings, Profile, ProfileFavorites).
