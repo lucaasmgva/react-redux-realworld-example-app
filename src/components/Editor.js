@@ -52,7 +52,7 @@ class EditorView extends React.Component {
     };
   }
 
-  componentWillReceiveProps(nextProps) {
+  UNSAFE_componentWillReceiveProps(nextProps) {
     if (nextProps.article !== this.props.article) {
       this.setState(this.stateFromArticle(nextProps.article));
     }
