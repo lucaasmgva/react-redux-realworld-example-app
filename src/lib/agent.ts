@@ -1,69 +1,42 @@
+import { z } from 'zod';
 import api from './api';
-
-export interface User {
-  username: string;
-  email: string;
-  token: string;
-  bio: string | null;
-  image: string | null;
-}
-
-export interface Profile {
-  username: string;
-  bio: string | null;
-  image: string | null;
-  following: boolean;
-}
-
-export interface Comment {
-  id: number;
-  body: string;
-  createdAt: string;
-  author: User;
-}
-
-export interface Article {
-  slug: string;
-  title: string;
-  description: string;
-  body: string;
-  tagList: string[];
-  createdAt: string;
-  updatedAt: string;
-  favorited: boolean;
-  favoritesCount: number;
-  author: User;
-}
-
-export interface ArticleListResponse {
-  articles: Article[];
-  articlesCount: number;
-}
-
-export interface TagsResponse {
-  tags: string[];
-}
-
-export interface ArticleInput {
-  title: string;
-  description: string;
-  body: string;
-  tagList?: string[];
-}
+import type {
+  Article,
+  ArticleInput,
+  ArticleListResponse,
+  Comment,
+  Profile,
+  TagsResponse,
+  User
+} from './api-schemas';
+import {
+  ArticleListResponseSchema,
+  ArticleSchema,
+  CommentSchema,
+  HttpErrorBodySchema,
+  ProfileSchema,
+  TagsResponseSchema,
+  UserSchema
+} from './api-schemas';
 
 const encode = encodeURIComponent;
 
 const Auth = {
-  current: () => api.get<User>('/user'),
+  current: () => api.get<User>('/user', UserSchema),
   login: (email: string, password: string) =>
-    api.post<{ user: User }>('/users/login', { user: { email, password } }),
+    api.post<{ user: User }>('/users/login', z.object({ user: UserSchema }), {
+      user: { email, password }
+    }),
   register: (username: string, email: string, password: string) =>
-    api.post<{ user: User }>('/users', { user: { username, email, password } }),
-  save: (user: Partial<User>) => api.put<{ user: User }>('/user', { user })
+    api.post<{ user: User }>('/users', z.object({ user: UserSchema }), {
+      user: { username, email, password }
+    }),
+  save: (user: Partial<User>) =>
+    api.put<{ user: User }>('/user', z.object({ user: UserSchema }), { user })
 };
 
 const Tags = {
-  getAll: () => api.get<TagsResponse>('/tags')
+  getAll: () => api.get<TagsResponse>('/tags', TagsResponseSchema)
 };
 
 const limit = (count: number, p: number | undefined) =>
@@ -72,37 +45,77 @@ const limit = (count: number, p: number | undefined) =>
 const omitSlug = (article: Article) => ({ ...article, slug: undefined });
 
 const Articles = {
-  all: (page: number) => api.get<ArticleListResponse>(`/articles?${limit(10, page)}`),
+  all: (page: number) =>
+    api.get<ArticleListResponse>(
+      `/articles?${limit(10, page)}`,
+      ArticleListResponseSchema
+    ),
   byAuthor: (author: string, page: number) =>
-    api.get<ArticleListResponse>(`/articles?author=${encode(author)}&${limit(5, page)}`),
+    api.get<ArticleListResponse>(
+      `/articles?author=${encode(author)}&${limit(5, page)}`,
+      ArticleListResponseSchema
+    ),
   byTag: (tag: string, page: number) =>
-    api.get<ArticleListResponse>(`/articles?tag=${encode(tag)}&${limit(10, page)}`),
-  del: (slug: string) => api.del<Article>(`/articles/${slug}`),
-  favorite: (slug: string) => api.post<Article>(`/articles/${slug}/favorite`),
+    api.get<ArticleListResponse>(
+      `/articles?tag=${encode(tag)}&${limit(10, page)}`,
+      ArticleListResponseSchema
+    ),
+  del: (slug: string) => api.del<Article>(`/articles/${slug}`, ArticleSchema),
+  favorite: (slug: string) =>
+    api.post<Article>(`/articles/${slug}/favorite`, ArticleSchema),
   favoritedBy: (author: string, page: number) =>
-    api.get<ArticleListResponse>(`/articles?favorited=${encode(author)}&${limit(5, page)}`),
-  feed: () => api.get<ArticleListResponse>('/articles/feed?limit=10&offset=0'),
-  get: (slug: string) => api.get<Article>(`/articles/${slug}`),
-  unfavorite: (slug: string) => api.del<Article>(`/articles/${slug}/favorite`),
+    api.get<ArticleListResponse>(
+      `/articles?favorited=${encode(author)}&${limit(5, page)}`,
+      ArticleListResponseSchema
+    ),
+  feed: () =>
+    api.get<ArticleListResponse>(
+      '/articles/feed?limit=10&offset=0',
+      ArticleListResponseSchema
+    ),
+  get: (slug: string) => api.get<Article>(`/articles/${slug}`, ArticleSchema),
+  unfavorite: (slug: string) =>
+    api.del<Article>(`/articles/${slug}/favorite`, ArticleSchema),
   update: (article: Article) =>
-    api.put<{ article: Article }>(`/articles/${article.slug}`, {
-      article: omitSlug(article)
-    }),
-  create: (article: ArticleInput) => api.post<{ article: Article }>('/articles', { article })
+    api.put<{ article: Article }>(
+      `/articles/${article.slug}`,
+      z.object({ article: ArticleSchema }),
+      { article: omitSlug(article) }
+    ),
+  create: (article: ArticleInput) =>
+    api.post<{ article: Article }>(
+      '/articles',
+      z.object({ article: ArticleSchema }),
+      { article }
+    )
 };
 
 const Comments = {
   create: (slug: string, comment: { body: string }) =>
-    api.post<{ comment: Comment }>(`/articles/${slug}/comments`, { comment }),
+    api.post<{ comment: Comment }>(
+      `/articles/${slug}/comments`,
+      z.object({ comment: CommentSchema }),
+      { comment }
+    ),
   delete: (slug: string, commentId: number) =>
-    api.del<Comment>(`/articles/${slug}/comments/${commentId}`),
-  forArticle: (slug: string) => api.get<{ comments: Comment[] }>(`/articles/${slug}/comments`)
+    api.del<Comment>(
+      `/articles/${slug}/comments/${commentId}`,
+      CommentSchema
+    ),
+  forArticle: (slug: string) =>
+    api.get<{ comments: Comment[] }>(
+      `/articles/${slug}/comments`,
+      z.object({ comments: z.array(CommentSchema) })
+    )
 };
 
 const Profile = {
-  follow: (username: string) => api.post<Profile>(`/profiles/${username}/follow`),
-  get: (username: string) => api.get<Profile>(`/profiles/${username}`),
-  unfollow: (username: string) => api.del<Profile>(`/profiles/${username}/follow`)
+  follow: (username: string) =>
+    api.post<Profile>(`/profiles/${username}/follow`, ProfileSchema),
+  get: (username: string) =>
+    api.get<Profile>(`/profiles/${username}`, ProfileSchema),
+  unfollow: (username: string) =>
+    api.del<Profile>(`/profiles/${username}/follow`, ProfileSchema)
 };
 
 export default {

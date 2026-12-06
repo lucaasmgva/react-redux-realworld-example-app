@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import type { Article } from './agent';
+import type { Article } from './api-schemas';
 
 export const articleKeys = {
   all: ['articles'] as const,

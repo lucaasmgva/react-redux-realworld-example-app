@@ -1,3 +1,14 @@
+import { z } from 'zod';
+import {
+  ArticleListResponseSchema,
+  ArticleSchema,
+  CommentSchema,
+  HttpErrorBodySchema,
+  ProfileSchema,
+  TagsResponseSchema,
+  UserSchema
+} from './api-schemas';
+
 const API_ROOT = import.meta.env.VITE_API_URL || 'https://api.realworld.show/api';
 
 let token: string | null = null;
@@ -18,14 +29,19 @@ class HttpError extends Error {
   }
 }
 
-const parseBody = async <TResponse>(response: Response): Promise<TResponse> => {
+const parseBody = async <TResponse>(
+  response: Response,
+  schema: z.ZodType<TResponse>
+): Promise<TResponse> => {
   const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as TResponse;
+  const data = text ? JSON.parse(text) : undefined;
+  return schema.parse(data);
 };
 
 const request = async <TResponse>(
   method: string,
   url: string,
+  schema: z.ZodType<TResponse>,
   body?: unknown
 ): Promise<TResponse> => {
   const headers = new Headers();
@@ -43,26 +59,33 @@ const request = async <TResponse>(
     headers,
     method
   });
-  const responseBody = await parseBody<TResponse>(response);
+  const responseBody = await parseBody<TResponse>(response, schema);
 
   if (!response.ok) {
-    throw new HttpError(response, responseBody);
+    const errorBody = HttpErrorBodySchema.safeParse(responseBody);
+    throw new HttpError(response, errorBody.success ? errorBody.data : responseBody);
   }
 
   return responseBody;
 };
 
-const del = <TResponse>(url: string): Promise<TResponse> =>
-  request<TResponse>('DELETE', url);
+const del = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>
+  request<TResponse>('DELETE', url, schema);
 
-const get = <TResponse>(url: string): Promise<TResponse> =>
-  request<TResponse>('GET', url);
+const get = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>
+  request<TResponse>('GET', url, schema);
 
-const post = <TResponse>(url: string, body?: unknown): Promise<TResponse> =>
-  request<TResponse>('POST', url, body);
+const post = <TResponse>(
+  url: string,
+  schema: z.ZodType<TResponse>,
+  body?: unknown
+): Promise<TResponse> => request<TResponse>('POST', url, schema, body);
 
-const put = <TResponse>(url: string, body?: unknown): Promise<TResponse> =>
-  request<TResponse>('PUT', url, body);
+const put = <TResponse>(
+  url: string,
+  schema: z.ZodType<TResponse>,
+  body?: unknown
+): Promise<TResponse> => request<TResponse>('PUT', url, schema, body);
 
 const setToken = (nextToken: string | null) => {
   token = nextToken;
