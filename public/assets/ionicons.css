@@ -1,0 +1,38 @@
+/* Ionicons v2.0.1, MIT licensed. Only the icons used by this app are mapped. */
+@font-face {
+  font-family: "Ionicons";
+  src: url("./fonts/ionicons.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.ion-close-round::before,
+.ion-compose::before,
+.ion-edit::before,
+.ion-gear-a::before,
+.ion-heart::before,
+.ion-plus-round::before,
+.ion-pound::before,
+.ion-trash-a::before {
+  display: inline-block;
+  font-family: "Ionicons";
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  line-height: 1;
+  text-rendering: auto;
+  text-transform: none;
+  speak: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ion-close-round::before { content: "\f129"; }
+.ion-compose::before { content: "\f12c"; }
+.ion-edit::before { content: "\f2bf"; }
+.ion-gear-a::before { content: "\f13d"; }
+.ion-heart::before { content: "\f141"; }
+.ion-plus-round::before { content: "\f217"; }
+.ion-pound::before { content: "\f219"; }
+.ion-trash-a::before { content: "\f252"; }
