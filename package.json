@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.6",
-    "marked": "^0.3.6",
+    "dompurify": "3.5.1",
+    "marked": "18.4.0",
     "prop-types": "^15.5.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",

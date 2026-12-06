@@ -2,12 +2,34 @@ import ArticleMeta from './ArticleMeta';
 import CommentContainer from './CommentContainer';
 import React from 'react';
 import agent from '../../agent';
-import marked from 'marked';
+import { marked } from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../queries';
 import { apiErrors } from '../../errors';
 import { withSession } from '../../session';
+
+const ArticleBody = ({ body }) => {
+  const [markup, setMarkup] = React.useState('');
+
+  React.useEffect(() => {
+    let isCurrent = true;
+    const html = marked.parse(body);
+
+    setMarkup('');
+    import('dompurify').then(({ default: DOMPurify }) => {
+      if (isCurrent) {
+        setMarkup(DOMPurify.sanitize(html));
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [body]);
+
+  return <div dangerouslySetInnerHTML={{ __html: markup }}></div>;
+};
 
 class ArticleView extends React.Component {
   render() {
@@ -15,7 +37,6 @@ class ArticleView extends React.Component {
       return null;
     }
 
-    const markup = { __html: marked(this.props.article.body, { sanitize: true }) };
     const canModify = this.props.currentUser &&
       this.props.currentUser.username === this.props.article.author.username;
 
@@ -34,7 +55,7 @@ class ArticleView extends React.Component {
         <div className="container page">
           <div className="row article-content">
             <div className="col-xs-12">
-              <div dangerouslySetInnerHTML={markup}></div>
+              <ArticleBody body={this.props.article.body} />
               <ul className="tag-list">
                 {this.props.article.tagList.map(tag => (
                   <li className="tag-default tag-pill tag-outline" key={tag}>
