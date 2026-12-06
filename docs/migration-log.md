@@ -950,4 +950,23 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   (passed), `npm run lint` (0 errors).
 - All roadmap milestones (1–33) are now complete.
 
+## Milestone 34: Formulários com `<form action>` + `useActionState`
+
+- Converted class-based form handlers in `Login.jsx`, `Register.jsx`,
+  `Editor.jsx`, and `Settings.jsx` to React 19's `useActionState` hook with
+  `<form action={formAction}>` progressive enhancement.
+- `Login.jsx`: `useActionState` mapeia erros 422 nos campos `email` e
+  `password` com `invalid-feedback`; sucesso redireciona para `/`.
+- `Register.jsx`: `useActionState` mapeia erros 422 nos campos `username`,
+  `email` e `password` com `invalid-feedback`; sucesso redireciona para `/`.
+- `Editor.jsx`: `useActionState` publica o artigo (cria ou atualiza),
+  invalid caches do TanStack Query e redireciona para a rota do artigo.
+- `Settings.jsx`: `useActionState` atualiza configurações de perfil, chama
+  `session.updateUser()` após sucesso, e mapeia erros 422 nos campos com
+  `invalid-feedback`.
+- `session.jsx`: corrigido para arquivo `.jsx` sem anotações TypeScript
+  (incompatível com `React.FC` em JSX puro).
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+
 

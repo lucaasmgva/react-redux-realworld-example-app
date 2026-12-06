@@ -1,11 +1,32 @@
 import ListErrors from '../components/ListErrors';
-import React, { useEffect, useState } from 'react';
+import React, { useActionState, useEffect, useState } from 'react';
 import agent from '../lib/agent';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys } from '../lib/queries';
 import { apiErrors } from '../lib/errors';
 import { PageTitle } from '../lib/title';
+
+async function editorAction(prevState, formData) {
+  const title = formData.get('title') || '';
+  const description = formData.get('description') || '';
+  const body = formData.get('body') || '';
+  const slug = formData.get('slug') || '';
+  const tagListStr = formData.get('tagList') || '';
+  const tagList = tagListStr ? tagListStr.split(',').filter(Boolean) : [];
+
+  const article = { title, description, body, slug, tagList };
+
+  try {
+    const payload = slug
+      ? await agent.Articles.update(article)
+      : await agent.Articles.create(article);
+    return { errors: null, article: payload.article };
+  } catch (error) {
+    const errors = apiErrors(error);
+    return { errors, article: null };
+  }
+}
 
 const EditorView = props => {
   const [title, setTitle] = useState(props.article ? props.article.title : '');
@@ -37,17 +58,6 @@ const EditorView = props => {
     }
   };
 
-  const submitForm = ev => {
-    ev.preventDefault();
-    props.onSubmit({
-      body,
-      description,
-      slug: props.article ? props.article.slug : '',
-      tagList,
-      title
-    });
-  };
-
   useEffect(() => {
     if (props.article) {
       setTitle(props.article.title);
@@ -62,40 +72,68 @@ const EditorView = props => {
     setTagList(prev => prev.filter(item => item !== tag));
   };
 
+  const [state, formAction, isPending] = useActionState(editorAction, { errors: null, article: null });
+
+  useEffect(() => {
+    if (state.article) {
+      props.onPublish(state.article);
+    }
+  }, [state.article, props.onPublish]);
+
   return (
     <div className="editor-page">
       <div className="container page">
         <div className="row">
           <div className="col-md-10 offset-md-1 col-xs-12">
-            <ListErrors errors={props.errors} />
-            <form>
+            <ListErrors errors={state.errors} />
+            <form action={formAction}>
               <fieldset>
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    name="title"
+                    className={`form-control form-control-lg ${state.errors?.title ? 'is-invalid' : ''}`}
                     type="text"
                     placeholder="Article Title"
                     value={title}
                     onChange={changeTitle} />
+                  {state.errors?.title && (
+                    <div className="invalid-feedback">{state.errors.title.join(', ')}</div>
+                  )}
                 </fieldset>
                 <fieldset className="form-group">
                   <input
-                    className="form-control"
+                    name="description"
+                    className={`form-control ${state.errors?.description ? 'is-invalid' : ''}`}
                     type="text"
                     placeholder="What's this article about?"
                     value={description}
                     onChange={changeDescription} />
+                  {state.errors?.description && (
+                    <div className="invalid-feedback">{state.errors.description.join(', ')}</div>
+                  )}
                 </fieldset>
                 <fieldset className="form-group">
                   <textarea
-                    className="form-control"
+                    name="body"
+                    className={`form-control ${state.errors?.body ? 'is-invalid' : ''}`}
                     rows="8"
                     placeholder="Write your article (in markdown)"
                     value={body}
                     onChange={changeBody}>
                   </textarea>
+                  {state.errors?.body && (
+                    <div className="invalid-feedback">{state.errors.body.join(', ')}</div>
+                  )}
                 </fieldset>
                 <fieldset className="form-group">
+                  <input
+                    name="slug"
+                    type="hidden"
+                    value={props.article ? props.article.slug : ''} />
+                  <input
+                    name="tagList"
+                    type="hidden"
+                    value={tagList.join(',')} />
                   <input
                     className="form-control"
                     type="text"
@@ -117,9 +155,8 @@ const EditorView = props => {
                 </fieldset>
                 <button
                   className="btn btn-lg pull-xs-right btn-primary"
-                  type="button"
-                  disabled={props.inProgress}
-                  onClick={submitForm}>
+                  type="submit"
+                  disabled={isPending}>
                   Publish Article
                 </button>
               </fieldset>
@@ -140,18 +177,11 @@ const Editor = () => {
     queryFn: () => agent.Articles.get(slug),
     enabled: Boolean(slug)
   });
-  const saveArticle = useMutation({
-    mutationFn: article => slug ? agent.Articles.update(article) : agent.Articles.create(article),
-    onSuccess: payload => {
-      queryClient.setQueryData(articleKeys.detail(payload.article.slug), payload);
-      queryClient.invalidateQueries({ queryKey: articleKeys.all });
-      navigate(`/article/${payload.article.slug}`, { replace: true });
-    }
-  });
-
-  if (slug && !articleQuery.data) {
-    return null;
-  }
+  const onPublish = (publishedArticle) => {
+    queryClient.setQueryData(articleKeys.detail(publishedArticle.slug), { article: publishedArticle });
+    queryClient.invalidateQueries({ queryKey: articleKeys.all });
+    navigate(`/article/${publishedArticle.slug}`, { replace: true });
+  };
 
   const article = articleQuery.data?.article;
 
@@ -159,11 +189,9 @@ const Editor = () => {
     <>
       <PageTitle title={article ? article.title : 'New Article - Conduit'} />
       <EditorView
-      article={articleQuery.data && articleQuery.data.article}
-      errors={apiErrors(saveArticle.error)}
-      inProgress={saveArticle.isPending}
-      key={slug || 'new'}
-      onSubmit={article => saveArticle.mutate(article)} />
+        article={articleQuery.data && articleQuery.data.article}
+        key={slug || 'new'}
+        onPublish={onPublish} />
     </>
   );
 };

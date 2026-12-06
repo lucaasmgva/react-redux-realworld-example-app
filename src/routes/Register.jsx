@@ -1,38 +1,35 @@
 import { Link, useNavigate } from 'react-router';
 import ListErrors from '../components/ListErrors';
-import React, { useState } from 'react';
+import React, { useActionState, useEffect } from 'react';
 import agent from '../lib/agent';
 import { apiErrors } from '../lib/errors';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
 
+async function registerAction(prevState, formData) {
+  const username = formData.get('username');
+  const email = formData.get('email');
+  const password = formData.get('password');
+  try {
+    const payload = await agent.Auth.register(username, email, password);
+    return { errors: null, user: payload.user };
+  } catch (error) {
+    const errors = apiErrors(error);
+    return { errors, user: null };
+  }
+}
+
 const Register = () => {
   const navigate = useNavigate();
   const session = useSession();
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [inProgress, setInProgress] = useState(false);
-  const [errors, setErrors] = useState(null);
+  const [state, formAction, isPending] = useActionState(registerAction, { errors: null, user: null });
 
-  const changeUsername = ev => setUsername(ev.target.value);
-  const changeEmail = ev => setEmail(ev.target.value);
-  const changePassword = ev => setPassword(ev.target.value);
-  const submitForm = ev => {
-    ev.preventDefault();
-    setErrors(null);
-    setInProgress(true);
-    agent.Auth.register(username, email, password).then(
-      payload => {
-        session.setUser(payload.user);
-        navigate('/', { replace: true });
-      },
-      error => {
-        setErrors(apiErrors(error));
-        setInProgress(false);
-      }
-    );
-  };
+  useEffect(() => {
+    if (state.user) {
+      session.setUser(state.user);
+      navigate('/', { replace: true });
+    }
+  }, [state.user, session, navigate]);
 
   return (
     <>
@@ -40,7 +37,6 @@ const Register = () => {
       <div className="auth-page">
       <div className="container page">
         <div className="row">
-
           <div className="col-md-6 offset-md-3 col-xs-12">
             <h1 className="text-xs-center">Sign Up</h1>
             <p className="text-xs-center">
@@ -48,50 +44,51 @@ const Register = () => {
                 Have an account?
               </Link>
             </p>
-
-            <ListErrors errors={errors} />
-
-            <form onSubmit={submitForm}>
+            {state.errors && <ListErrors errors={state.errors} />}
+            <form action={formAction}>
               <fieldset>
-
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    name="username"
+                    className={`form-control form-control-lg ${state.errors?.username ? 'is-invalid' : ''}`}
                     type="text"
                     placeholder="Username"
-                    value={username}
-                    onChange={changeUsername} />
+                    required />
+                  {state.errors?.username && (
+                    <div className="invalid-feedback">{state.errors.username.join(', ')}</div>
+                  )}
                 </fieldset>
-
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    name="email"
+                    className={`form-control form-control-lg ${state.errors?.email ? 'is-invalid' : ''}`}
                     type="email"
                     placeholder="Email"
-                    value={email}
-                    onChange={changeEmail} />
+                    required />
+                  {state.errors?.email && (
+                    <div className="invalid-feedback">{state.errors.email.join(', ')}</div>
+                  )}
                 </fieldset>
-
                 <fieldset className="form-group">
                   <input
-                    className="form-control form-control-lg"
+                    name="password"
+                    className={`form-control form-control-lg ${state.errors?.password ? 'is-invalid' : ''}`}
                     type="password"
                     placeholder="Password"
-                    value={password}
-                    onChange={changePassword} />
+                    required />
+                  {state.errors?.password && (
+                    <div className="invalid-feedback">{state.errors.password.join(', ')}</div>
+                  )}
                 </fieldset>
-
                 <button
                   className="btn btn-lg btn-primary pull-xs-right"
                   type="submit"
-                  disabled={inProgress}>
+                  disabled={isPending}>
                   Sign up
                 </button>
-
               </fieldset>
             </form>
           </div>
-
         </div>
       </div>
     </div>

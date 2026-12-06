@@ -1,96 +1,109 @@
-import ListErrors from '../components/ListErrors';
-import React, { useState } from 'react';
+import React, { useActionState, useEffect } from 'react';
 import agent from '../lib/agent';
 import { apiErrors } from '../lib/errors';
 import { useSession } from '../hooks/session';
 import { useNavigate } from 'react-router';
 
+async function settingsAction(prevState, formData) {
+  const image = formData.get('image') || undefined;
+  const username = formData.get('username') || undefined;
+  const bio = formData.get('bio') || undefined;
+  const email = formData.get('email') || undefined;
+  const password = formData.get('password') || undefined;
+
+  const user = {};
+  if (image) user.image = image;
+  if (username) user.username = username;
+  if (bio) user.bio = bio;
+  if (email) user.email = email;
+  if (password) user.password = password;
+
+  try {
+    const payload = await agent.Auth.save(user);
+    return { errors: null, user: payload.user };
+  } catch (error) {
+    const errors = apiErrors(error);
+    return { errors, user: null };
+  }
+}
+
 const SettingsForm = props => {
-  const [image, setImage] = useState(props.currentUser ? props.currentUser.image || '' : '');
-  const [username, setUsername] = useState(props.currentUser ? props.currentUser.username : '');
-  const [bio, setBio] = useState(props.currentUser ? props.currentUser.bio : '');
-  const [email, setEmail] = useState(props.currentUser ? props.currentUser.email : '');
-  const [password, setPassword] = useState('');
-  const [inProgress, setInProgress] = useState(false);
+  const [state, formAction, isPending] = useActionState(settingsAction, { errors: null, user: null });
 
-  const updateState = field => ev => {
-    const value = ev.target.value;
-    if (field === 'image') setImage(value);
-    else if (field === 'username') setUsername(value);
-    else if (field === 'bio') setBio(value);
-    else if (field === 'email') setEmail(value);
-    else if (field === 'password') setPassword(value);
-  };
-
-  const submitForm = ev => {
-    ev.preventDefault();
-
-    const user = { image, username, bio, email, password };
-    if (!user.password) {
-      delete user.password;
+  useEffect(() => {
+    if (state.user) {
+      props.session.updateUser(state.user);
     }
-
-    setInProgress(true);
-    props.onSubmitForm(user).then(
-      () => setInProgress(false),
-      () => setInProgress(false)
-    );
-  };
+  }, [state.user, props.session]);
 
   return (
-    <form onSubmit={submitForm}>
+    <form action={formAction}>
       <fieldset>
 
         <fieldset className="form-group">
           <input
-            className="form-control"
+            name="image"
+            className={`form-control ${state.errors?.image ? 'is-invalid' : ''}`}
             type="text"
             placeholder="URL of profile picture"
-            value={image}
-            onChange={updateState('image')} />
+            defaultValue={props.currentUser ? props.currentUser.image || '' : ''} />
+          {state.errors?.image && (
+            <div className="invalid-feedback">{state.errors.image.join(', ')}</div>
+          )}
         </fieldset>
 
         <fieldset className="form-group">
           <input
-            className="form-control form-control-lg"
+            name="username"
+            className={`form-control form-control-lg ${state.errors?.username ? 'is-invalid' : ''}`}
             type="text"
             placeholder="Username"
-            value={username}
-            onChange={updateState('username')} />
+            defaultValue={props.currentUser ? props.currentUser.username : ''} />
+          {state.errors?.username && (
+            <div className="invalid-feedback">{state.errors.username.join(', ')}</div>
+          )}
         </fieldset>
 
         <fieldset className="form-group">
           <textarea
-            className="form-control form-control-lg"
+            name="bio"
+            className={`form-control form-control-lg ${state.errors?.bio ? 'is-invalid' : ''}`}
             rows="8"
             placeholder="Short bio about you"
-            value={bio}
-            onChange={updateState('bio')}>
+            defaultValue={props.currentUser ? props.currentUser.bio : ''}>
           </textarea>
+          {state.errors?.bio && (
+            <div className="invalid-feedback">{state.errors.bio.join(', ')}</div>
+          )}
         </fieldset>
 
         <fieldset className="form-group">
           <input
-            className="form-control form-control-lg"
+            name="email"
+            className={`form-control form-control-lg ${state.errors?.email ? 'is-invalid' : ''}`}
             type="email"
             placeholder="Email"
-            value={email}
-            onChange={updateState('email')} />
+            defaultValue={props.currentUser ? props.currentUser.email : ''} />
+          {state.errors?.email && (
+            <div className="invalid-feedback">{state.errors.email.join(', ')}</div>
+          )}
         </fieldset>
 
         <fieldset className="form-group">
           <input
-            className="form-control form-control-lg"
+            name="password"
+            className={`form-control form-control-lg ${state.errors?.password ? 'is-invalid' : ''}`}
             type="password"
-            placeholder="New Password"
-            value={password}
-            onChange={updateState('password')} />
+            placeholder="New Password" />
+          {state.errors?.password && (
+            <div className="invalid-feedback">{state.errors.password.join(', ')}</div>
+          )}
         </fieldset>
 
         <button
           className="btn btn-lg btn-primary pull-xs-right"
           type="submit"
-          disabled={inProgress}>
+          disabled={isPending}>
           Update Settings
         </button>
 
@@ -102,24 +115,11 @@ const SettingsForm = props => {
 const Settings = () => {
   const navigate = useNavigate();
   const session = useSession();
-  const [errors, setErrors] = useState(null);
 
   const logout = () => {
     session.logout();
     navigate('/', { replace: true });
   };
-
-  const save = user => agent.Auth.save(user).then(
-    payload => {
-      session.updateUser(payload.user);
-      navigate('/', { replace: true });
-      return payload;
-    },
-    error => {
-      setErrors(apiErrors(error));
-      return Promise.reject(error);
-    }
-  );
 
   const currentUser = session.currentUser;
   return (
@@ -130,11 +130,9 @@ const Settings = () => {
 
             <h1 className="text-xs-center">Your Settings</h1>
 
-            <ListErrors errors={errors}></ListErrors>
-
             <SettingsForm
               currentUser={currentUser}
-              onSubmitForm={save} />
+              session={session} />
 
             <hr />
 
