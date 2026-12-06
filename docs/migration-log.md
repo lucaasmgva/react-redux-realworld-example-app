@@ -888,3 +888,50 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
 - The next milestones (class-to-function conversion, typed data layer, and
   responsibility-based layout) remain separately approved.
+
+## Milestone 24: Classes → funções
+
+- Converted the remaining class-based React components to function components
+  using hooks (`useState`, `useEffect`, `useCallback`, `useContext`, `useQuery`,
+  `useMutation`, `useNavigate`, `useParams`, `useSession`).
+- Removed `withSession` HOC wrapper in favor of `useSession()` hook.
+- Components converted: `App`, `Editor`, `Login`, `Register`, `Settings`,
+  `Profile`, `Home`, `ProfileFavorites`, `ListErrors`, `CommentInput`, and
+  article-related sub-components.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed).
+- E2E: all seven Playwright scenarios passed. The spec blob remains
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
+
+## Milestone 25: Tipar camada de dados
+
+- Converted `src/agent.jsx` → `src/lib/agent.ts` with full TypeScript interfaces
+  for `User`, `Profile`, `Comment`, `Article`, `ArticleListResponse`,
+  `TagsResponse`, `ArticleInput`, and typed endpoint methods (`Auth`, `Tags`,
+  `Articles`, `Comments`, `Profile`).
+- Converted `src/errors.jsx` → `src/lib/errors.ts` with `HttpErrorBody`
+  interface and typed `apiErrors()` return type.
+- Converted `src/queries.jsx` → `src/lib/queries.ts` using `queryOptions()`
+  from TanStack Query v5, with typed query key constants (`articleKeys`,
+  `tagKeys`, `profileKeys`, `commentKeys`) and `updateArticleCaches()` helper.
+- Deleted `.jsx` source files for agent, errors, and queries.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed).
+
+## Milestone 26: Reorganizar pastas (responsibility-based layout)
+
+- Reorganised `src/` directories using `git mv` only (no behavioural change):
+  - `src/lib/` — `agent.ts`, `api.ts`, `errors.ts`, `queries.ts`
+  - `src/hooks/` — `session.jsx`
+  - `src/routes/` — `App.jsx`, `Editor.jsx`, `Login.jsx`, `Register.jsx`,
+    `Settings.jsx`, `Profile.jsx`, `ProfileFavorites.jsx`, `Home/` (index,
+    Banner, MainView, Tags), `Article/` (index)
+  - `src/components/` — presentational components only (`Header`, `ListErrors`,
+    `ListPagination`, `ArticleList`, `ArticlePreview`, `Article/*`)
+- Updated all imports across source files to reflect new paths.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed).
+- E2E: all seven Playwright scenarios passed. The spec blob remains
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
+- The next milestone (hardening and monitoring: error boundary, `<title>` per
+  page, CSP, code splitting, lint script) remains separately approved.
