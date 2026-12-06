@@ -1,5 +1,3 @@
-import React from 'react';
-
 const ListPagination = props => {
   if (props.articlesCount <= 10) {
     return null;

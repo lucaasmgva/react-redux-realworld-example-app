@@ -1,6 +1,5 @@
 import DeleteButton from './DeleteButton';
 import { Link } from 'react-router';
-import React from 'react';
 
 const Comment = props => {
   const comment = props.comment;

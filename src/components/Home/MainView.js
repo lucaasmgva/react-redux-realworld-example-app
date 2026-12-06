@@ -1,5 +1,4 @@
 import ArticleList from '../ArticleList';
-import React from 'react';
 
 const YourFeedTab = props => {
   if (props.token) {

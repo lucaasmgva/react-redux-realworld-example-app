@@ -1,5 +1,3 @@
-import React from 'react';
-
 const Banner = ({ appName, token }) => {
   if (token) {
     return null;

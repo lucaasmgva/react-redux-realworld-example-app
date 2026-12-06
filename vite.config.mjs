@@ -12,7 +12,7 @@ const legacyJsxInJs = {
       return transformWithOxc(code, id, {
         lang: 'jsx',
         jsx: {
-          runtime: 'classic',
+          runtime: 'automatic',
         },
       });
     },
@@ -23,7 +23,7 @@ export default defineConfig({
   define: {
     global: 'globalThis',
   },
-  plugins: [legacyJsxInJs, react({ jsxRuntime: 'classic' })],
+  plugins: [legacyJsxInJs, react()],
   server: {
     host: '127.0.0.1',
     port: 4100,

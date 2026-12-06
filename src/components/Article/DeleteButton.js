@@ -1,5 +1,3 @@
-import React from 'react';
-
 const DeleteButton = props => {
   const del = () => {
     props.onClick(props.commentId);
