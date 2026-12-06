@@ -9,13 +9,15 @@ const CommentContainer = props => {
       <div className="col-xs-12 col-md-8 offset-md-2">
         <div>
           <list-errors errors={props.errors}></list-errors>
-          <CommentInput slug={props.slug} currentUser={props.currentUser} />
+          <CommentInput
+            currentUser={props.currentUser}
+            onSubmit={props.onSubmit} />
         </div>
 
         <CommentList
           comments={props.comments}
-          slug={props.slug}
-          currentUser={props.currentUser} />
+          currentUser={props.currentUser}
+          onDelete={props.onDelete} />
       </div>
     );
   } else {
@@ -30,8 +32,8 @@ const CommentContainer = props => {
 
         <CommentList
           comments={props.comments}
-          slug={props.slug}
-          currentUser={props.currentUser} />
+          currentUser={props.currentUser}
+          onDelete={props.onDelete} />
       </div>
     );
   }

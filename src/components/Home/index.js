@@ -3,53 +3,28 @@ import MainView from './MainView';
 import React from 'react';
 import Tags from './Tags';
 import agent from '../../agent';
-import { connect } from 'react-redux';
-import {
-  HOME_PAGE_LOADED,
-  HOME_PAGE_UNLOADED,
-  APPLY_TAG_FILTER
-} from '../../constants/actionTypes';
+import { useQuery } from '@tanstack/react-query';
+import { articleKeys, tagKeys } from '../../queries';
+import { withSession } from '../../session';
 
-const Promise = global.Promise;
-
-const mapStateToProps = state => ({
-  ...state.home,
-  appName: state.common.appName,
-  token: state.common.token
-});
-
-const mapDispatchToProps = dispatch => ({
-  onClickTag: (tag, pager, payload) =>
-    dispatch({ type: APPLY_TAG_FILTER, tag, pager, payload }),
-  onLoad: (tab, pager, payload) =>
-    dispatch({ type: HOME_PAGE_LOADED, tab, pager, payload }),
-  onUnload: () =>
-    dispatch({  type: HOME_PAGE_UNLOADED })
-});
-
-class Home extends React.Component {
-  componentWillMount() {
-    const tab = this.props.token ? 'feed' : 'all';
-    const articlesPromise = this.props.token ?
-      agent.Articles.feed :
-      agent.Articles.all;
-
-    this.props.onLoad(tab, articlesPromise, Promise.all([agent.Tags.getAll(), articlesPromise()]));
-  }
-
-  componentWillUnmount() {
-    this.props.onUnload();
-  }
-
+class HomeView extends React.Component {
   render() {
     return (
       <div className="home-page">
 
-        <Banner token={this.props.token} appName={this.props.appName} />
+        <Banner token={this.props.token} appName="Conduit" />
 
         <div className="container page">
           <div className="row">
-            <MainView />
+            <MainView
+              articles={this.props.articles}
+              articlesCount={this.props.articlesCount}
+              currentPage={this.props.currentPage}
+              onSetPage={this.props.onSetPage}
+              onTabClick={this.props.onTabClick}
+              tab={this.props.tab}
+              tag={this.props.tag}
+              token={this.props.token} />
 
             <div className="col-md-3">
               <div className="sidebar">
@@ -70,4 +45,58 @@ class Home extends React.Component {
   }
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Home);
+const Home = props => {
+  const token = props.session.token;
+  const [feed, setFeed] = React.useState(token ? 'feed' : 'all');
+  const [tag, setTag] = React.useState(null);
+  const [page, setPage] = React.useState(0);
+
+  const tagsQuery = useQuery({
+    queryKey: tagKeys.all,
+    queryFn: agent.Tags.getAll
+  });
+
+  const articlesQuery = useQuery({
+    queryKey: articleKeys.list(feed, tag, page),
+    queryFn: () => {
+      if (feed === 'feed') {
+        return agent.Articles.feed();
+      }
+      if (feed === 'tag') {
+        return agent.Articles.byTag(tag, page);
+      }
+      return agent.Articles.all(page);
+    },
+    keepPreviousData: true
+  });
+
+  const changeFeed = nextFeed => {
+    setFeed(nextFeed);
+    setTag(null);
+    setPage(0);
+  };
+
+  const filterByTag = nextTag => {
+    setFeed('tag');
+    setTag(nextTag);
+    setPage(0);
+  };
+
+  const articlesPayload = articlesQuery.data || {};
+
+  return (
+    <HomeView
+      articles={articlesPayload.articles}
+      articlesCount={articlesPayload.articlesCount}
+      currentPage={page}
+      onClickTag={filterByTag}
+      onSetPage={setPage}
+      onTabClick={changeFeed}
+      tab={feed === 'tag' ? null : feed}
+      tag={tag}
+      tags={tagsQuery.data && tagsQuery.data.tags}
+      token={token} />
+  );
+};
+
+export default withSession(Home);

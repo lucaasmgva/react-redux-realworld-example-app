@@ -1,20 +1,33 @@
 import ReactDOM from 'react-dom';
-import { Provider } from 'react-redux';
 import React from 'react';
-import { store, history} from './store';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { Route, Switch } from 'react-router-dom';
-import { ConnectedRouter } from 'react-router-redux';
+import { BrowserRouter, Route, Switch } from 'react-router-dom';
 
 import App from './components/App';
+import { SessionProvider } from './session';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: false
+    },
+    mutations: {
+      retry: false
+    }
+  }
+});
 
 ReactDOM.render((
-  <Provider store={store}>
-    <ConnectedRouter history={history}>
-      <Switch>
-        <Route path="/" component={App} />
-      </Switch>
-    </ConnectedRouter>
-  </Provider>
+  <QueryClientProvider client={queryClient}>
+    <SessionProvider queryClient={queryClient}>
+      <BrowserRouter>
+        <Switch>
+          <Route path="/" component={App} />
+        </Switch>
+      </BrowserRouter>
+    </SessionProvider>
+  </QueryClientProvider>
 
 ), document.getElementById('root'));

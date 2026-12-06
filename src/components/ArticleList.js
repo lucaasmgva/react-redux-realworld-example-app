@@ -28,9 +28,9 @@ const ArticleList = props => {
       }
 
       <ListPagination
-        pager={props.pager}
         articlesCount={props.articlesCount}
-        currentPage={props.currentPage} />
+        currentPage={props.currentPage}
+        onSetPage={props.onSetPage} />
     </div>
   );
 };

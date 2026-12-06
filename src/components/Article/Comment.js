@@ -26,7 +26,10 @@ const Comment = props => {
         <span className="date-posted">
           {new Date(comment.createdAt).toDateString()}
         </span>
-        <DeleteButton show={show} slug={props.slug} commentId={comment.id} />
+        <DeleteButton
+          show={show}
+          commentId={comment.id}
+          onClick={props.onDelete} />
       </div>
     </div>
   );

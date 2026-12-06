@@ -2,52 +2,32 @@ import ArticleList from './ArticleList';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import agent from '../agent';
-import { connect } from 'react-redux';
-import {
-  FOLLOW_USER,
-  UNFOLLOW_USER,
-  PROFILE_PAGE_LOADED,
-  PROFILE_PAGE_UNLOADED
-} from '../constants/actionTypes';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { articleKeys, profileKeys } from '../queries';
+import { withSession } from '../session';
 
-const EditProfileSettings = props => {
-  if (props.isUser) {
-    return (
-      <Link
-        to="/settings"
-        className="btn btn-sm btn-outline-secondary action-btn">
-        <i className="ion-gear-a"></i> Edit Profile Settings
-      </Link>
-    );
-  }
-  return null;
-};
+const EditProfileSettings = props => props.isUser ? (
+  <Link
+    to="/settings"
+    className="btn btn-sm btn-outline-secondary action-btn">
+    <i className="ion-gear-a"></i> Edit Profile Settings
+  </Link>
+) : null;
 
 const FollowUserButton = props => {
   if (props.isUser) {
     return null;
   }
 
-  let classes = 'btn btn-sm action-btn';
-  if (props.user.following) {
-    classes += ' btn-secondary';
-  } else {
-    classes += ' btn-outline-secondary';
-  }
-
-  const handleClick = ev => {
-    ev.preventDefault();
-    if (props.user.following) {
-      props.unfollow(props.user.username)
-    } else {
-      props.follow(props.user.username)
-    }
-  };
+  const classes = props.user.following ?
+    'btn btn-sm action-btn btn-secondary' :
+    'btn btn-sm action-btn btn-outline-secondary';
 
   return (
     <button
       className={classes}
-      onClick={handleClick}>
+      disabled={props.disabled}
+      onClick={props.onClick}>
       <i className="ion-plus-round"></i>
       &nbsp;
       {props.user.following ? 'Unfollow' : 'Follow'} {props.user.username}
@@ -55,52 +35,22 @@ const FollowUserButton = props => {
   );
 };
 
-const mapStateToProps = state => ({
-  ...state.articleList,
-  currentUser: state.common.currentUser,
-  profile: state.profile
-});
-
-const mapDispatchToProps = dispatch => ({
-  onFollow: username => dispatch({
-    type: FOLLOW_USER,
-    payload: agent.Profile.follow(username)
-  }),
-  onLoad: payload => dispatch({ type: PROFILE_PAGE_LOADED, payload }),
-  onUnfollow: username => dispatch({
-    type: UNFOLLOW_USER,
-    payload: agent.Profile.unfollow(username)
-  }),
-  onUnload: () => dispatch({ type: PROFILE_PAGE_UNLOADED })
-});
-
-class Profile extends React.Component {
-  componentWillMount() {
-    this.props.onLoad(Promise.all([
-      agent.Profile.get(this.props.match.params.username),
-      agent.Articles.byAuthor(this.props.match.params.username)
-    ]));
-  }
-
-  componentWillUnmount() {
-    this.props.onUnload();
-  }
-
+class ProfileView extends React.Component {
   renderTabs() {
+    const username = this.props.profile.username;
     return (
       <ul className="nav nav-pills outline-active">
         <li className="nav-item">
           <Link
-            className="nav-link active"
-            to={`/@${this.props.profile.username}`}>
+            className={this.props.favorites ? 'nav-link' : 'nav-link active'}
+            to={`/@${username}`}>
             My Articles
           </Link>
         </li>
-
         <li className="nav-item">
           <Link
-            className="nav-link"
-            to={`/@${this.props.profile.username}/favorites`}>
+            className={this.props.favorites ? 'nav-link active' : 'nav-link'}
+            to={`/@${username}/favorites`}>
             Favorited Articles
           </Link>
         </li>
@@ -115,28 +65,23 @@ class Profile extends React.Component {
     }
 
     const isUser = this.props.currentUser &&
-      this.props.profile.username === this.props.currentUser.username;
+      profile.username === this.props.currentUser.username;
 
     return (
       <div className="profile-page">
-
         <div className="user-info">
           <div className="container">
             <div className="row">
               <div className="col-xs-12 col-md-10 offset-md-1">
-
                 <img src={profile.image} className="user-img" alt={profile.username} />
                 <h4>{profile.username}</h4>
                 <p>{profile.bio}</p>
-
                 <EditProfileSettings isUser={isUser} />
                 <FollowUserButton
                   isUser={isUser}
                   user={profile}
-                  follow={this.props.onFollow}
-                  unfollow={this.props.onUnfollow}
-                  />
-
+                  disabled={this.props.followInProgress}
+                  onClick={this.props.onToggleFollow} />
               </div>
             </div>
           </div>
@@ -144,27 +89,66 @@ class Profile extends React.Component {
 
         <div className="container">
           <div className="row">
-
             <div className="col-xs-12 col-md-10 offset-md-1">
-
               <div className="articles-toggle">
                 {this.renderTabs()}
               </div>
-
               <ArticleList
-                pager={this.props.pager}
                 articles={this.props.articles}
                 articlesCount={this.props.articlesCount}
-                state={this.props.currentPage} />
+                currentPage={this.props.currentPage}
+                onSetPage={this.props.onSetPage} />
             </div>
-
           </div>
         </div>
-
       </div>
     );
   }
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Profile);
-export { Profile, mapStateToProps };
+const Profile = props => {
+  const username = props.match.params.username;
+  const favorites = Boolean(props.favorites);
+  const [page, setPage] = React.useState(0);
+  const queryClient = useQueryClient();
+
+  React.useEffect(() => setPage(0), [username, favorites]);
+
+  const profileQuery = useQuery({
+    queryKey: profileKeys.detail(username),
+    queryFn: () => agent.Profile.get(username)
+  });
+  const articlesQuery = useQuery({
+    queryKey: articleKeys.list(favorites ? 'favorites' : 'author', username, page),
+    queryFn: () => favorites ?
+      agent.Articles.favoritedBy(username, page) :
+      agent.Articles.byAuthor(username, page),
+    keepPreviousData: true
+  });
+  const followMutation = useMutation({
+    mutationFn: () => profileQuery.data.profile.following ?
+      agent.Profile.unfollow(username) :
+      agent.Profile.follow(username),
+    onSuccess: payload =>
+      queryClient.setQueryData(profileKeys.detail(username), payload)
+  });
+
+  const profilePayload = profileQuery.data || {};
+  const articlesPayload = articlesQuery.data || {};
+
+  return (
+    <ProfileView
+      articles={articlesPayload.articles}
+      articlesCount={articlesPayload.articlesCount}
+      currentPage={page}
+      currentUser={props.session.currentUser}
+      favorites={favorites}
+      followInProgress={followMutation.isLoading}
+      onSetPage={setPage}
+      onToggleFollow={() => followMutation.mutate()}
+      profile={profilePayload.profile} />
+  );
+};
+
+export { ProfileView };
+export default withSession(Profile);

@@ -2,44 +2,31 @@ import { Link } from 'react-router-dom';
 import ListErrors from './ListErrors';
 import React from 'react';
 import agent from '../agent';
-import { connect } from 'react-redux';
-import {
-  UPDATE_FIELD_AUTH,
-  LOGIN,
-  LOGIN_PAGE_UNLOADED
-} from '../constants/actionTypes';
-
-const mapStateToProps = state => ({ ...state.auth });
-
-const mapDispatchToProps = dispatch => ({
-  onChangeEmail: value =>
-    dispatch({ type: UPDATE_FIELD_AUTH, key: 'email', value }),
-  onChangePassword: value =>
-    dispatch({ type: UPDATE_FIELD_AUTH, key: 'password', value }),
-  onSubmit: (email, password) =>
-    dispatch({ type: LOGIN, payload: agent.Auth.login(email, password) }),
-  onUnload: () =>
-    dispatch({ type: LOGIN_PAGE_UNLOADED })
-});
+import { apiErrors } from '../errors';
+import { withSession } from '../session';
 
 class Login extends React.Component {
   constructor() {
     super();
-    this.changeEmail = ev => this.props.onChangeEmail(ev.target.value);
-    this.changePassword = ev => this.props.onChangePassword(ev.target.value);
+    this.state = { email: '', errors: null, inProgress: false, password: '' };
+    this.changeEmail = ev => this.setState({ email: ev.target.value });
+    this.changePassword = ev => this.setState({ password: ev.target.value });
     this.submitForm = (email, password) => ev => {
       ev.preventDefault();
-      this.props.onSubmit(email, password);
+      this.setState({ errors: null, inProgress: true });
+      agent.Auth.login(email, password).then(
+        payload => {
+          this.props.session.setUser(payload.user);
+          this.props.history.replace('/');
+        },
+        error => this.setState({ errors: apiErrors(error), inProgress: false })
+      );
     };
   }
 
-  componentWillUnmount() {
-    this.props.onUnload();
-  }
-
   render() {
-    const email = this.props.email;
-    const password = this.props.password;
+    const email = this.state.email;
+    const password = this.state.password;
     return (
       <div className="auth-page">
         <div className="container page">
@@ -53,7 +40,7 @@ class Login extends React.Component {
                 </Link>
               </p>
 
-              <ListErrors errors={this.props.errors} />
+              <ListErrors errors={this.state.errors} />
 
               <form onSubmit={this.submitForm(email, password)}>
                 <fieldset>
@@ -79,7 +66,7 @@ class Login extends React.Component {
                   <button
                     className="btn btn-lg btn-primary pull-xs-right"
                     type="submit"
-                    disabled={this.props.inProgress}>
+                    disabled={this.state.inProgress}>
                     Sign in
                   </button>
 
@@ -94,4 +81,4 @@ class Login extends React.Component {
   }
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Login);
+export default withSession(Login);

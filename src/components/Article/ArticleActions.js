@@ -1,19 +1,8 @@
 import { Link } from 'react-router-dom';
 import React from 'react';
-import agent from '../../agent';
-import { connect } from 'react-redux';
-import { DELETE_ARTICLE } from '../../constants/actionTypes';
-
-const mapDispatchToProps = dispatch => ({
-  onClickDelete: payload =>
-    dispatch({ type: DELETE_ARTICLE, payload })
-});
 
 const ArticleActions = props => {
   const article = props.article;
-  const del = () => {
-    props.onClickDelete(agent.Articles.del(article.slug))
-  };
   if (props.canModify) {
     return (
       <span>
@@ -24,7 +13,7 @@ const ArticleActions = props => {
           <i className="ion-edit"></i> Edit Article
         </Link>
 
-        <button className="btn btn-outline-danger btn-sm" onClick={del}>
+        <button className="btn btn-outline-danger btn-sm" onClick={props.onDelete}>
           <i className="ion-trash-a"></i> Delete Article
         </button>
 
@@ -38,4 +27,4 @@ const ArticleActions = props => {
   );
 };
 
-export default connect(() => ({}), mapDispatchToProps)(ArticleActions);
+export default ArticleActions;

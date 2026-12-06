@@ -1,6 +1,4 @@
 import React from 'react';
-import agent from '../../agent';
-
 const Tags = props => {
   const tags = props.tags;
   if (tags) {
@@ -10,7 +8,7 @@ const Tags = props => {
           tags.map(tag => {
             const handleClick = ev => {
               ev.preventDefault();
-              props.onClickTag(tag, page => agent.Articles.byTag(tag, page), agent.Articles.byTag(tag));
+              props.onClickTag(tag);
             };
 
             return (

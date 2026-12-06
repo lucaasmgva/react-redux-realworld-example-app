@@ -1,12 +1,8 @@
 import ListErrors from './ListErrors';
 import React from 'react';
 import agent from '../agent';
-import { connect } from 'react-redux';
-import {
-  SETTINGS_SAVED,
-  SETTINGS_PAGE_UNLOADED,
-  LOGOUT
-} from '../constants/actionTypes';
+import { apiErrors } from '../errors';
+import { withSession } from '../session';
 
 class SettingsForm extends React.Component {
   constructor() {
@@ -17,7 +13,8 @@ class SettingsForm extends React.Component {
       username: '',
       bio: '',
       email: '',
-      password: ''
+      password: '',
+      inProgress: false
     };
 
     this.updateState = field => ev => {
@@ -30,11 +27,16 @@ class SettingsForm extends React.Component {
       ev.preventDefault();
 
       const user = Object.assign({}, this.state);
+      delete user.inProgress;
       if (!user.password) {
         delete user.password;
       }
 
-      this.props.onSubmitForm(user);
+      this.setState({ inProgress: true });
+      this.props.onSubmitForm(user).then(
+        () => this.setState({ inProgress: false }),
+        () => this.setState({ inProgress: false })
+      );
     };
   }
 
@@ -124,20 +126,31 @@ class SettingsForm extends React.Component {
   }
 }
 
-const mapStateToProps = state => ({
-  ...state.settings,
-  currentUser: state.common.currentUser
-});
-
-const mapDispatchToProps = dispatch => ({
-  onClickLogout: () => dispatch({ type: LOGOUT }),
-  onSubmitForm: user =>
-    dispatch({ type: SETTINGS_SAVED, payload: agent.Auth.save(user) }),
-  onUnload: () => dispatch({ type: SETTINGS_PAGE_UNLOADED })
-});
-
 class Settings extends React.Component {
+  constructor() {
+    super();
+    this.state = { errors: null };
+
+    this.logout = () => {
+      this.props.session.logout();
+      this.props.history.replace('/');
+    };
+
+    this.save = user => agent.Auth.save(user).then(
+      payload => {
+        this.props.session.updateUser(payload.user);
+        this.props.history.replace('/');
+        return payload;
+      },
+      error => {
+        this.setState({ errors: apiErrors(error) });
+        return Promise.reject(error);
+      }
+    );
+  }
+
   render() {
+    const currentUser = this.props.session.currentUser;
     return (
       <div className="settings-page">
         <div className="container page">
@@ -146,17 +159,17 @@ class Settings extends React.Component {
 
               <h1 className="text-xs-center">Your Settings</h1>
 
-              <ListErrors errors={this.props.errors}></ListErrors>
+              <ListErrors errors={this.state.errors}></ListErrors>
 
               <SettingsForm
-                currentUser={this.props.currentUser}
-                onSubmitForm={this.props.onSubmitForm} />
+                currentUser={currentUser}
+                onSubmitForm={this.save} />
 
               <hr />
 
               <button
                 className="btn btn-outline-danger"
-                onClick={this.props.onClickLogout}>
+                onClick={this.logout}>
                 Or click here to logout.
               </button>
 
@@ -168,4 +181,4 @@ class Settings extends React.Component {
   }
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Settings);
+export default withSession(Settings);

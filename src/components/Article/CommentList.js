@@ -10,7 +10,7 @@ const CommentList = props => {
             <Comment
               comment={comment}
               currentUser={props.currentUser}
-              slug={props.slug}
+              onDelete={props.onDelete}
               key={comment.id} />
           );
         })
