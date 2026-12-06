@@ -191,3 +191,10 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   history creation were removed while React 16.14 and Router 4.3.1 stayed fixed.
   **Em uma frase:** server state belongs in a server-state cache, while the small
   authenticated session does not justify a global application store.
+- **Use Router 5 as an API bridge, not a feature milestone.** React Router and
+  React Router DOM moved from `4.3.1` to exact `5.3.4`; routes now render child
+  elements, function containers read parameters with `useParams`, and narrow
+  `useHistory` adapters preserve redirects in the remaining classes. `Switch`,
+  URLs, route order, and behavior remain unchanged until the separately approved
+  Router 6 step. **Em uma frase:** an intermediate major is valuable when it
+  removes deprecated integration patterns before the breaking upgrade.

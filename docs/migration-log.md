@@ -9,6 +9,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 2: Vite | 0.347 s | Not available | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
 | Milestone 3: typed API boundary | 0.155 s | 0.990 s | 254,719 B raw / 75,542 B gzip | 280,357 B raw / 79,728 B gzip | Not rerun | 16 | 125 | 40 files / 2,396 lines | 2 files / 79 lines | 8 application reducers / 9 store slices | 36 action types | Added strict gradual TypeScript checking and moved API URL, JWT header, and HTTP request handling behind `src/api.ts` without changing the application stack or E2E contract. |
 | Milestone 5: TanStack Query | 0.169 s | 0.601 s | 251,602 B raw / 73,380 B gzip | 277,240 B raw / 77,566 B gzip | Not rerun | 12 | 117 | 31 files / 1,667 lines | 2 files / 63 lines | None | None | Replaced Redux server state with exact TanStack Query 4.44.0, moved the authenticated user to React context, removed the Redux and direct-history stack, and preserved the unchanged E2E contract. |
+| Milestone 6: Router 5 | 0.130 s | 0.447 s | 250,683 B raw / 74,193 B gzip | 276,321 B raw / 78,379 B gzip | Not rerun | 12 | 115 | 31 files / 1,691 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 4.3.1 to exact 5.3.4, adopted route children and v5 hooks, and preserved React 16.14, Query 4.44, URLs, and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -163,3 +164,29 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   10.4 seconds. The suite blob remains
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
 - Stopped before Router 5. The next staircase item requires separate approval.
+
+## Milestone 6: React Router 4 to 5
+
+- Upgraded exact `react-router` and `react-router-dom` versions from `4.3.1` to
+  `5.3.4`, while retaining React and React DOM `16.14.0` and TanStack Query
+  `4.44.0`.
+- Replaced all ten `Route component` declarations with the Router 5.1+
+  recommended child-element form. Removed the redundant outer root route, which
+  reduced the application from two `Switch` elements to one.
+- Replaced all three reads from injected `match.params` with `useParams` in the
+  existing function containers for article, editor, and profile data.
+- Added a narrow `useHistory` adapter for the login, registration, and settings
+  classes and used `useHistory` directly in the existing article/editor function
+  containers. This preserves the classes and imperative redirect semantics while
+  preparing route boundaries for Router 6.
+- Kept `Switch`, `exact`, path syntax, route order, URLs, redirects, and link
+  behavior unchanged. Replacing `Switch` with `Routes` remains exclusively in
+  the Router 6 milestone.
+- The main JavaScript artifact changed from 251,602 B raw / 73,380 B gzip to
+  250,683 B raw / 74,193 B gzip. The raw output decreased by 919 B while gzip
+  increased by 813 B; this is recorded as a distribution change, not a size win.
+- Completed a clean `npm ci`, typecheck, production build, explicit Compose
+  configuration/build validation, and all six unchanged Playwright scenarios in
+  10.1 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
+- Stopped before Router 6. The next staircase item requires separate approval.
