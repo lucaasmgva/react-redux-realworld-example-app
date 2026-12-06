@@ -10,6 +10,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 3: typed API boundary | 0.155 s | 0.990 s | 254,719 B raw / 75,542 B gzip | 280,357 B raw / 79,728 B gzip | Not rerun | 16 | 125 | 40 files / 2,396 lines | 2 files / 79 lines | 8 application reducers / 9 store slices | 36 action types | Added strict gradual TypeScript checking and moved API URL, JWT header, and HTTP request handling behind `src/api.ts` without changing the application stack or E2E contract. |
 | Milestone 5: TanStack Query | 0.169 s | 0.601 s | 251,602 B raw / 73,380 B gzip | 277,240 B raw / 77,566 B gzip | Not rerun | 12 | 117 | 31 files / 1,667 lines | 2 files / 63 lines | None | None | Replaced Redux server state with exact TanStack Query 4.44.0, moved the authenticated user to React context, removed the Redux and direct-history stack, and preserved the unchanged E2E contract. |
 | Milestone 6: Router 5 | 0.130 s | 0.447 s | 250,683 B raw / 74,193 B gzip | 276,321 B raw / 78,379 B gzip | Not rerun | 12 | 115 | 31 files / 1,691 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 4.3.1 to exact 5.3.4, adopted route children and v5 hooks, and preserved React 16.14, Query 4.44, URLs, and the unchanged E2E contract. |
+| Milestone 7: Router 6 | 0.131 s | 0.555 s | 251,770 B raw / 74,451 B gzip | 277,408 B raw / 78,637 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 5.3.4 to exact 6.30.3, replaced Switch/history APIs, adapted the legacy `@username` path syntax, and preserved React 16.14, Query 4.44, public URLs, and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -190,3 +191,37 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   10.1 seconds. The suite blob remains
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
 - Stopped before Router 6. The next staircase item requires separate approval.
+
+## Milestone 7: React Router 5 to 6
+
+- Upgraded exact `react-router` and `react-router-dom` versions from `5.3.4` to
+  `6.30.3`, while retaining React and React DOM `16.14.0` and TanStack Query
+  `4.44.0`.
+- Replaced the final `Switch` with `Routes`, converted all nine route declarations
+  to `element`, and removed the obsolete `exact` behavior.
+- Replaced `useHistory` and all `history.replace` calls with `useNavigate` and
+  `navigate(path, { replace: true })`, preserving the current history-entry
+  replacement behavior for authentication, settings, article deletion, and
+  article submission.
+- Preserved the remaining classes with a narrow navigation adapter rather than
+  pulling class-to-function conversion into the Router milestone.
+- Adapted the legacy profile patterns because Router 6 requires a dynamic
+  parameter to occupy an entire URL segment. Routes now capture
+  `/:profileHandle` and `/:profileHandle/favorites`, validate the leading `@`,
+  and remove it before API calls. Public `/@username` URLs remain unchanged.
+- The first full E2E run exposed this path-syntax incompatibility: profile and
+  favorites routes rendered no page. A direct `matchPath` check and Playwright
+  snapshots identified the cause; the two affected scenarios passed after the
+  localized route/parameter correction, followed by all six scenarios.
+- The main JavaScript artifact changed from 250,683 B raw / 74,193 B gzip to
+  251,770 B raw / 74,451 B gzip. Installed lockfile packages fell from 115 to
+  107 because Router 6 has a smaller dependency tree.
+- `npm audit` now reports six findings: three moderate, two high, and one
+  critical. The existing Marked/SuperAgent chain remains vulnerable, and Router
+  `6.30.3` now contributes published redirect, hydration, and path-matching
+  advisories. No automatic fix or unapproved version change was applied.
+- Completed a clean `npm ci`, typecheck, production build, explicit Compose
+  configuration/build validation, and all six unchanged Playwright scenarios in
+  10.4 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
+- Stopped before React 17. The next staircase item requires separate approval.

@@ -198,3 +198,15 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   URLs, route order, and behavior remain unchanged until the separately approved
   Router 6 step. **Em uma frase:** an intermediate major is valuable when it
   removes deprecated integration patterns before the breaking upgrade.
+- **Preserve `@username` URLs through Router 6's stricter path grammar.** Router
+  6 requires dynamic parameters to occupy a complete segment, so the former
+  `@:username` pattern no longer matches. Profile routes now capture the complete
+  `@username` segment, validate its prefix, and strip `@` only before API calls.
+  **Em uma frase:** public URLs stay stable even when a router's internal path
+  grammar becomes stricter.
+- **Do not hide audit findings behind an unapproved upgrade.** Exact Router
+  `6.30.3` satisfies this milestone's compatibility staircase but has advisories
+  published after the matrix was recorded; the legacy Marked/SuperAgent chain
+  also remains vulnerable. No automatic audit fix was applied because it would
+  cross the approved version boundary. **Em uma frase:** security findings must
+  be visible and scheduled, not silently mixed into an unrelated migration.
