@@ -16,5 +16,6 @@ dist
 .DS_Store
 .env
 .env.local
+.vercel
 npm-debug.log
 .idea
