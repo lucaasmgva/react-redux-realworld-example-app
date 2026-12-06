@@ -3,15 +3,18 @@
 This log records comparable measurements for each migration phase. Commands
 were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
-| Phase | Build time | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Reducers | Actions | Summary |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Before | 4.257 s | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
-| Milestone 2: Vite | 0.347 s | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
+| Phase | Build time | Typecheck | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Typed source | Reducers | Actions | Summary |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Before | 4.257 s | Not available | 318,311 B raw / 88,904 B gzip | 347,018 B raw / 94,392 B gzip | Not run | 16 | 1,448 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Original Create React App, React, Router, and Redux implementation with only the API endpoint made configurable. |
+| Milestone 2: Vite | 0.347 s | Not available | 254,706 B raw / 75,545 B gzip | 280,344 B raw / 79,730 B gzip | 0.417 s; 276,689 B raw / 75,103 B gzip main JS; 302,187 B raw / 79,251 B gzip production | 16 | 104 | 38 files / 2,378 lines | None | 8 application reducers / 9 store slices | 36 action types | Replaced CRA with Vite while retaining the resolved React, Router, and Redux versions and the unchanged E2E contract. |
+| Milestone 3: typed API boundary | 0.155 s | 0.990 s | 254,719 B raw / 75,542 B gzip | 280,357 B raw / 79,728 B gzip | Not rerun | 16 | 125 | 40 files / 2,396 lines | 2 files / 79 lines | 8 application reducers / 9 store slices | 36 action types | Added strict gradual TypeScript checking and moved API URL, JWT header, and HTTP request handling behind `src/api.ts` without changing the application stack or E2E contract. |
 
 ## Measurement method
 
 - **Build time:** clean `npm run build`, measured as wall-clock time after
   deleting the build output (`build/` before migration and `dist/` after it).
+- **Typecheck:** clean `npm run typecheck`, measured as wall-clock time. Vite
+  remains responsible for transpilation and `tsc --noEmit` runs separately.
 - **Main JS:** the largest generated application JavaScript file, measured in
   raw bytes and with Node.js `zlib.gzipSync`.
 - **Production build:** all generated files except source maps, summed in raw
@@ -23,9 +26,12 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   from the legacy application count.
 - **Installed dependencies:** packages in the lockfile, excluding the root
   package. The legacy count was captured before Playwright was added; the Vite
-  count includes the current tooling and Playwright installation.
-- **Source:** physical lines across all 38 files under `src/`, including blank
-  lines and comments.
+  counts include the current tooling and Playwright installation. TypeScript 7
+  adds optional platform-specific compiler packages to the lockfile.
+- **Source:** physical lines across all files under `src/`, including blank lines
+  and comments.
+- **Typed source:** `.ts` and `.tsx` files under `src/`, including the local
+  declaration for retained legacy HTTP packages.
 - **Reducers:** eight files under `src/reducers/`; the store has nine slices
   when `routerReducer` is included.
 - **Actions:** exported constants in `src/constants/actionTypes.js`.
@@ -81,11 +87,31 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   seconds with a 75,103-byte gzip main bundle; the branch, worktree,
   configuration, and packages were removed after measurement.
 
+## Milestone 3: gradual TypeScript and typed API boundary
+
+- Added exact TypeScript `7.0.2` with `strict`, `allowJs`, and `noEmit`; existing
+  JavaScript remains included but is not checked through `checkJs` yet.
+- Added a separate `npm run typecheck` command because Vite transpiles
+  TypeScript but intentionally does not perform project-wide type checking.
+- Added `src/api.ts` as the narrow typed boundary for the API root, JWT
+  authorization header, and GET, POST, PUT, and DELETE request handling.
+- Kept `src/agent.js` as the existing endpoint facade, preserving every consumer
+  import, URL, request body, promise shape, and application library.
+- Added a minimal local declaration for `superagent@3.8.3` and
+  `superagent-promise@1.1.0`; external response data enters as `unknown`, and no
+  `any` or additional type package was introduced.
+- Completed a clean install, Compose validation, Node.js syntax checks,
+  typecheck, and production build. The six unchanged Playwright scenarios then
+  passed in 12.5 seconds.
+- Confirmed that `e2e/conduit.spec.ts` still has Git blob
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and the E2E runner removed all
+  containers and volumes after validation.
+
 ## Current constraints
 
-- The original repository has no unit tests, standalone lint script, TypeScript
-  configuration, or typecheck script. TypeScript migration remains scheduled
-  for Milestone 3.
+- The repository still has no unit tests or standalone lint script. TypeScript
+  now checks the migrated `.ts` boundary strictly, but `checkJs` remains disabled
+  so the 38 existing JavaScript files can be migrated incrementally.
 - The current npm installation reports three known vulnerabilities in legacy
   runtime dependencies: one moderate, one high, and one critical. No automatic
   audit fix was applied because application dependency upgrades belong to later

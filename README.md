@@ -30,6 +30,7 @@ To get the frontend running locally:
 - Clone this repo
 - `npm ci` to install the locked dependencies
 - `npm start` to start Vite on port 4100
+- `npm run typecheck` to check the migrated TypeScript files
 - `npm run build` to create the production bundle in `dist/`
 
 The local web server keeps the original port 4100 to avoid conflicts with
@@ -159,3 +160,14 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   temporary worktree and removed afterward; Vite was faster and produced less
   raw output for this application. **Em uma frase:** benchmarks are useful when
   they inform a decision without adding permanent project complexity.
+- **Introduce TypeScript at the API boundary.** TypeScript `7.0.2` runs in strict
+  and no-emit mode with `allowJs`, while `checkJs` remains disabled so existing
+  JavaScript can migrate in small, reviewable slices. `src/api.ts` now owns API
+  URL, JWT header, and request handling; `src/agent.js` keeps the endpoint facade
+  consumed by the application. **Em uma frase:** a typed boundary adds useful
+  guarantees without turning an incremental migration into a rewrite.
+- **Describe legacy HTTP modules locally.** The retained SuperAgent packages do
+  not publish TypeScript declarations, so a minimal structural declaration uses
+  `unknown` at the response boundary instead of adding unrelated runtime or type
+  packages. **Em uma frase:** local types isolate legacy integration details
+  while keeping the application dependency axis unchanged.
