@@ -49,20 +49,6 @@ const parseBody = async (response: Response): Promise<unknown> => {
   }
 };
 
-const parseSuccessBody = async <TResponse>(
-  response: Response,
-  schema: z.ZodType<TResponse>
-): Promise<TResponse> => {
-  const body = await parseBody(response);
-  try {
-    return schema.parse(body);
-  } catch (error) {
-    throw new ResponseValidationError(
-      `Response validation failed for ${response.url}: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-};
-
 const request = async <TResponse>(
   method: string,
   url: string,
@@ -91,7 +77,17 @@ const request = async <TResponse>(
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
   }
 
-  return parseSuccessBody(response, schema);
+  const parsedBody = await parseBody(response);
+  if (parsedBody === undefined) {
+    return undefined as TResponse;
+  }
+  try {
+    return schema.parse(parsedBody);
+  } catch (error) {
+    throw new ResponseValidationError(
+      `Response validation failed for ${response.url}: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 };
 
 const del = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>

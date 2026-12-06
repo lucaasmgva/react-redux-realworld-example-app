@@ -1,0 +1,145 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import api, { ResponseValidationError } from './api';
+
+const API_ROOT = 'http://127.0.0.1:8000/api';
+
+const originalFetch = globalThis.fetch;
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  (globalThis.fetch as unknown) = vi.fn();
+  api.setToken(null);
+});
+
+afterEach(() => {
+  (globalThis.fetch as unknown) = originalFetch;
+});
+
+const mockFetch = (status: number, body: unknown, ok = status >= 200 && status < 300) => {
+  (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+    ok,
+    status,
+    statusText: ok ? 'OK' : 'Error',
+    url: API_ROOT,
+    text: async () => (body === undefined ? '' : JSON.stringify(body)),
+    json: async () => body
+  } as Response);
+};
+
+describe('api.request success paths', () => {
+  it('GET returns parsed success body with envelope { user }', async () => {
+    const user = { username: 'testuser', email: 't@e.com', token: 'tok', bio: null, image: null };
+    mockFetch(200, { user });
+    const { z } = require('zod');
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+    const result = await api.get<{ user: typeof user }>('/user', z.object({ user: userSchema }));
+    expect(result).toEqual({ user });
+  });
+
+  it('POST returns parsed success body with envelope { article }', async () => {
+    mockFetch(201, { article: { slug: 't', title: 'T' } });
+    const { z } = require('zod');
+    const result = await api.post<{ article: { slug: string; title: string } }>('/articles', z.object({ article: z.object({ slug: z.string(), title: z.string() }) }), { article: { slug: 't', title: 'T' } });
+    expect(result).toEqual({ article: { slug: 't', title: 'T' } });
+  });
+
+  it('DELETE with empty body (204) returns undefined', async () => {
+    mockFetch(204, undefined, true);
+    const { z } = require('zod');
+    const result = await api.del<{ article: unknown }>('/articles/t', z.object({ article: z.object({}) }));
+    expect(result).toBeUndefined();
+  });
+
+  it('GET list returns { articles, articlesCount }', async () => {
+    mockFetch(200, { articles: [], articlesCount: 0 });
+    const { z } = require('zod');
+    const result = await api.get<{ articles: unknown[]; articlesCount: number }>('/articles', z.object({ articles: z.array(z.any()), articlesCount: z.number() }));
+    expect(result).toEqual({ articles: [], articlesCount: 0 });
+  });
+});
+
+describe('api.request error paths', () => {
+  it('401 throws HttpError with response.body.errors for apiErrors mapping', async () => {
+    mockFetch(401, { errors: { token: ['is missing'] } });
+    try {
+      await api.get('/user', (() => {
+        const { z } = require('zod');
+        const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+        return z.object({ user: userSchema });
+      })());
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const httpError = error as { response: { body: unknown }; status: number };
+        expect(httpError.status).toBe(401);
+        expect(httpError.response.body).toEqual({ errors: { token: ['is missing'] } });
+      } else {
+        expect.fail('expected HttpError');
+      }
+    }
+  });
+
+  it('422 throws HttpError with response.body.errors for apiErrors mapping', async () => {
+    mockFetch(422, { errors: { email: ['has already been taken'] } });
+    try {
+      await api.post('/users', (() => {
+        const { z } = require('zod');
+        const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+        return z.object({ user: userSchema });
+      })(), { user: { username: 'x', email: 'x@e.com', password: 'p' } });
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const httpError = error as { response: { body: unknown }; status: number };
+        expect(httpError.status).toBe(422);
+        expect(httpError.response.body).toEqual({ errors: { email: ['has already been taken'] } });
+      } else {
+        expect.fail('expected HttpError');
+      }
+    }
+  });
+
+  it('non-JSON error body (HTML 500) does not throw SyntaxError', async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      status: 500,
+      statusText: 'Internal Server Error',
+      url: API_ROOT,
+      text: async () => '<html><body>Internal Server Error</body></html>',
+      json: async () => { throw new Error('not json'); }
+    } as Response);
+    try {
+      await api.get('/user', (() => {
+        const { z } = require('zod');
+        const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+        return z.object({ user: userSchema });
+      })());
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const httpError = error as { response: { body: unknown }; status: number };
+        expect(httpError.status).toBe(500);
+        expect(httpError.response.body).toBeUndefined();
+      } else {
+        expect.fail('expected HttpError, not SyntaxError');
+      }
+    }
+  });
+});
+
+describe('ResponseValidationError', () => {
+  it('throws when success body does not match schema', async () => {
+    mockFetch(200, { not: 'a user' });
+    try {
+      await api.get<{ user: unknown }>('/user', (() => {
+        const { z } = require('zod');
+        const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+        return z.object({ user: userSchema });
+      })());
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(ResponseValidationError);
+      expect((error as Error).name).toBe('ResponseValidationError');
+    }
+  });
+});
