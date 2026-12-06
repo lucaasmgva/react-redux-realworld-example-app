@@ -19,7 +19,7 @@ export const CommentSchema = z.object({
   id: z.number(),
   body: z.string(),
   createdAt: z.string(),
-  author: UserSchema
+  author: ProfileSchema
 });
 
 export const ArticleSchema = z.object({
@@ -32,7 +32,7 @@ export const ArticleSchema = z.object({
   updatedAt: z.string(),
   favorited: z.boolean(),
   favoritesCount: z.number(),
-  author: UserSchema
+  author: ProfileSchema
 });
 
 export const ArticleListResponseSchema = z.object({

@@ -22,7 +22,7 @@ import {
 const encode = encodeURIComponent;
 
 const Auth = {
-  current: () => api.get<User>('/user', UserSchema),
+  current: () => api.get<{ user: User }>('/user', z.object({ user: UserSchema })),
   login: (email: string, password: string) =>
     api.post<{ user: User }>('/users/login', z.object({ user: UserSchema }), {
       user: { email, password }
@@ -60,9 +60,9 @@ const Articles = {
       `/articles?tag=${encode(tag)}&${limit(10, page)}`,
       ArticleListResponseSchema
     ),
-  del: (slug: string) => api.del<Article>(`/articles/${slug}`, ArticleSchema),
+  del: (slug: string) => api.del<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema })),
   favorite: (slug: string) =>
-    api.post<Article>(`/articles/${slug}/favorite`, ArticleSchema),
+    api.post<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema })),
   favoritedBy: (author: string, page: number) =>
     api.get<ArticleListResponse>(
       `/articles?favorited=${encode(author)}&${limit(5, page)}`,
@@ -73,9 +73,9 @@ const Articles = {
       '/articles/feed?limit=10&offset=0',
       ArticleListResponseSchema
     ),
-  get: (slug: string) => api.get<Article>(`/articles/${slug}`, ArticleSchema),
+  get: (slug: string) => api.get<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema })),
   unfavorite: (slug: string) =>
-    api.del<Article>(`/articles/${slug}/favorite`, ArticleSchema),
+    api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema })),
   update: (article: Article) =>
     api.put<{ article: Article }>(
       `/articles/${article.slug}`,
@@ -111,11 +111,11 @@ const Comments = {
 
 const Profile = {
   follow: (username: string) =>
-    api.post<Profile>(`/profiles/${username}/follow`, ProfileSchema),
+    api.post<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema })),
   get: (username: string) =>
-    api.get<Profile>(`/profiles/${username}`, ProfileSchema),
+    api.get<{ profile: Profile }>(`/profiles/${username}`, z.object({ profile: ProfileSchema })),
   unfollow: (username: string) =>
-    api.del<Profile>(`/profiles/${username}/follow`, ProfileSchema)
+    api.del<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }))
 };
 
 export default {
