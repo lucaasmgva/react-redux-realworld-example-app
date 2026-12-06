@@ -157,7 +157,7 @@ const Editor = props => {
     <EditorView
       article={articleQuery.data && articleQuery.data.article}
       errors={apiErrors(saveArticle.error)}
-      inProgress={saveArticle.isLoading}
+      inProgress={saveArticle.isPending}
       key={slug || 'new'}
       onSubmit={article => saveArticle.mutate(article)} />
   );

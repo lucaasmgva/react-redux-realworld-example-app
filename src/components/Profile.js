@@ -2,7 +2,12 @@ import ArticleList from './ArticleList';
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import agent from '../agent';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 import { articleKeys, profileKeys } from '../queries';
 import { withSession } from '../session';
 
@@ -128,7 +133,7 @@ const Profile = props => {
       agent.Articles.favoritedBy(username, page) :
       agent.Articles.byAuthor(username, page),
     enabled: Boolean(username),
-    keepPreviousData: true
+    placeholderData: keepPreviousData
   });
   const followMutation = useMutation({
     mutationFn: () => profileQuery.data.profile.following ?
@@ -148,7 +153,7 @@ const Profile = props => {
       currentPage={page}
       currentUser={props.session.currentUser}
       favorites={favorites}
-      followInProgress={followMutation.isLoading}
+      followInProgress={followMutation.isPending}
       onSetPage={setPage}
       onToggleFollow={() => followMutation.mutate()}
       profile={profilePayload.profile} />

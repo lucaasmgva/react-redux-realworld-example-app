@@ -3,7 +3,7 @@ import MainView from './MainView';
 import React from 'react';
 import Tags from './Tags';
 import agent from '../../agent';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { articleKeys, tagKeys } from '../../queries';
 import { withSession } from '../../session';
 
@@ -67,7 +67,7 @@ const Home = props => {
       }
       return agent.Articles.all(page);
     },
-    keepPreviousData: true
+    placeholderData: keepPreviousData
   });
 
   const changeFeed = nextFeed => {

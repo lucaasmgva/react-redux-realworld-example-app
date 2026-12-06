@@ -9,7 +9,7 @@
     "vite": "8.4.1"
   },
   "dependencies": {
-    "@tanstack/react-query": "4.44.0",
+    "@tanstack/react-query": "5.108.6",
     "marked": "^0.3.6",
     "prop-types": "^15.5.10",
     "react": "18.3.1",
