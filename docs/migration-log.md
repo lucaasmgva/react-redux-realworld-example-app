@@ -1040,3 +1040,15 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   (passed), `npm run lint` (0 errors).
 - The next milestones (code splitting do `marked`, React Compiler) remain
   separately approved.
+
+## Milestone 32: Code splitting do `marked`
+
+- Removed static `import { marked } from 'marked'` from `Article/index.jsx`.
+- `marked` is now loaded dynamically via `import('marked')` inside
+  `ArticleBody`'s `useEffect`, so it only enters the bundle when an article
+  page is rendered.
+- Build produces a separate `marked.esm-*.js` chunk (55.20 KB raw / 16.60 KB
+  gzip) that is loaded on demand.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- The next milestone (React Compiler) remains separately approved.
