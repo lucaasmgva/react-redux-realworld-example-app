@@ -186,3 +186,19 @@ test('paginates an article list', async ({ page }, testInfo) => {
   await expect.poll(async () => page.locator('.article-preview h1').allTextContents())
     .not.toEqual(firstPageTitles);
 });
+
+test('invalid login shows error message', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByPlaceholder('Email').fill('nonexistent@example.com');
+  await page.getByPlaceholder('Password').fill('wrongpassword');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('.error-messages')).toBeVisible();
+});
+
+test('reload page keeps session', async ({ page }, testInfo) => {
+  const user = uniqueUser('session', testInfo.workerIndex);
+  await registerThroughUi(page, user);
+  await expect(page.locator('nav').getByText(user.username, { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('nav').getByText(user.username, { exact: true })).toBeVisible();
+});
