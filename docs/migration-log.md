@@ -778,7 +778,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Converted the remaining class-based React components to function components
   using hooks (`useState`, `useEffect`, `useCallback`, `useContext`, `useQuery`,
   `useMutation`, `useNavigate`, `useParams`, `useSession`).
-- Removed `withSession` HOC wrapper in favor of `useSession()` hook.
+- Removed `withSession` HOC wrapper in favor of `useSession()` hook. Correction (Milestone 35): `withSession` was still present in `src/hooks/session.jsx` until Milestone 35 removed it as dead code; it was never imported by any component in `src/`.
 - Components converted: `App`, `Editor`, `Login`, `Register`, `Settings`,
   `Profile`, `Home`, `ProfileFavorites`, `ListErrors`, `CommentInput`, and
   article-related sub-components.
@@ -797,7 +797,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   interface and typed `apiErrors()` return type.
 - Converted `src/queries.jsx` → `src/lib/queries.ts` using `queryOptions()`
   from TanStack Query v5, with typed query key constants (`articleKeys`,
-  `tagKeys`, `profileKeys`, `commentKeys`) and `updateArticleCaches()` helper.
+  `tagKeys`, `profileKeys`, `commentKeys`) and `updateArticleCaches()` helper. Correction (Milestone 35): the `queryOptions()` calls were dead stubs returning `undefined` (`articleListOptions`, `articleDetailOptions`, `profileDetailOptions`, `commentsListOptions`, `tagsAllOptions`); they were never imported in `src/` and were removed in Milestone 35. Only the query key constants and `updateArticleCaches` are real.
 - Deleted `.jsx` source files for agent, errors, and queries.
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
   (passed).
@@ -863,12 +863,12 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `schema.parse(data)` to validate the response body at runtime before
   returning. Error bodies are validated with `HttpErrorBodySchema.safeParse()`
   before being attached to `HttpError`. All request helpers (`get`, `post`,
-  `put`, `del`) now require a Zod schema argument.
+  `put`, `del`) now require a Zod schema argument. Correction (Milestone 35): `parseBody()` originally validated the success schema before checking `response.ok`, causing ZodError on 401/422 responses; this was fixed to check `response.ok` first, read error bodies without the success schema, treat non-JSON error bodies (HTML 500/502) as undefined, and throw `ResponseValidationError` on success-body validation failure.
 - Updated `src/lib/agent.ts`: every API call passes the corresponding Zod
   schema (`UserSchema`, `ArticleSchema`, `ArticleListResponseSchema`,
   `CommentSchema`, `ProfileSchema`, `TagsResponseSchema`). Removed manual
   TypeScript interfaces in favor of types imported with `import type` from
-  `api-schemas.ts` (compatible with `verbatimModuleSyntax`).
+  `api-schemas.ts` (compatible with `verbatimModuleSyntax`). Correction (Milestone 35): `CommentSchema.author` and `ArticleSchema.author` originally used `UserSchema` (with `email`/`token`), but the real backend returns a `Profile` (without `email`/`token`) for article/comment authors; both schemas were changed to `ProfileSchema`. Callers that unwrapped the wrong envelope (`Auth.current`, `Articles.get/del/favorite/unfavorite`, `Profile.get/follow/unfollow`) were fixed to expect `{ user }`, `{ article }`, and `{ profile }` envelopes respectively.
 - Updated `src/lib/queries.ts`: `Article` type import now comes from
   `./api-schemas` instead of `./agent`.
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
@@ -968,5 +968,39 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   (incompatível com `React.FC` em JSX puro).
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
   (passed), `npm run lint` (0 errors).
+
+## Milestone 35: Fix data layer to match real backend responses
+
+- Found that `api.ts` validated the success Zod schema before checking
+  `response.ok`, causing ZodError on 401/422 responses instead of HttpError.
+  Fixed to check `response.ok` first, read error bodies without the success
+  schema, treat non-JSON error bodies (HTML 500/502) as undefined (no
+  SyntaxError), and throw `ResponseValidationError` on success-body validation
+  failure so the UI can show a generic "Something went wrong" message.
+- Found that `CommentSchema.author` and `ArticleSchema.author` used
+  `UserSchema` (with `email`/`token`), but the real backend returns a `Profile`
+  (without `email`/`token`) for article/comment authors. Changed both schemas
+  to `ProfileSchema`. Fixed callers in `agent.ts` to unwrap the correct
+  envelopes: `Auth.current` → `{ user }`, `Articles.get/del/favorite/unfavorite`
+  → `{ article }`, `Profile.get/follow/unfollow` → `{ profile }`.
+- Removed dead code: 5 unused `queryOptions()` stubs from `src/lib/queries.ts`
+  (`articleListOptions`, `articleDetailOptions`, `profileDetailOptions`,
+  `commentsListOptions`, `tagsAllOptions`) that returned `undefined` and were
+  never imported; removed `withSession` HOC from `src/hooks/session.jsx` (dead
+  code, superseded by `useSession` hook).
+- Added Vitest unit tests: `src/lib/api.test.ts` (8 tests covering success
+  envelopes {user}/{article}, DELETE 204 empty body, list response, 401/422
+  HttpError with response.body.errors for apiErrors mapping, non-JSON 500 error
+  body without SyntaxError, ResponseValidationError on success-body validation
+  failure) and `src/lib/api-schemas.test.ts` (8 tests with real backend response
+  shapes: Profile author without email/token, envelopes, HttpErrorBody).
+- Added 2 new Playwright E2E tests (without modifying the 7 existing ones):
+  "invalid login shows error message" and "reload page keeps session".
+- All existing callers already unwrapped the correct envelopes
+  (`session.jsx` used `payload.user`, `Editor.jsx`/`Article/index.jsx` used
+  `.article`, `Profile.jsx` used `.profile`), so typecheck passed with no
+  caller changes.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors), `npm run test` (22 tests passed).
 
 
