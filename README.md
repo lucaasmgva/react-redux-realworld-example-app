@@ -83,6 +83,13 @@ The application is configured as a Vercel Vite SPA. `vercel.json` returns
 variable. Deployment setup, smoke tests, and rollback are documented in
 [`docs/deployment-plan.md`](docs/deployment-plan.md).
 
+The production demo is available at
+https://react-redux-realworld-example-app-six.vercel.app. It uses the public
+third-party RealWorld API, which may be slow or unavailable; treat data created
+through the demo as public and persistent outside this repository. Vercel preview
+deployments intentionally require Vercel login, so future deployment validation
+is performed against production after the GitHub Actions checks pass.
+
 
 ## Functionality overview
 

@@ -660,3 +660,57 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - No application, dependency, build, test, or remote hosting configuration was
   changed in this planning milestone. Stopped before GitHub Actions setup,
   `vercel.json`, Vercel project creation, or deployment.
+
+## Milestone 19: delivery automation and production deployment
+
+- Added `.github/workflows/ci.yml` with independent quality and behavior jobs on
+  pushes and pull requests to `master`. Both use Node.js 26 and `npm ci`; quality
+  runs typecheck, build, and audit, while behavior installs Chromium and runs the
+  unchanged seven-scenario Playwright suite against its disposable local API.
+- Added the Vercel SPA rewrite, declared Node.js `26.x` in package metadata, and
+  ignored `.vercel` before linking local project state. The Vercel project uses
+  the Vite preset, `npm ci`, `npm run build`, `dist`, and the public build-time
+  setting `VITE_API_URL=https://api.realworld.show/api` in Preview and Production.
+- The first CI run for delivery commit `615df78` completed successfully at
+  https://github.com/lucaasmgva/react-redux-realworld-example-app/actions/runs/47676282965.
+  The follow-up `.vercel` ignore commit `70dfc78` also passed both jobs at
+  https://github.com/lucaasmgva/react-redux-realworld-example-app/actions/runs/47678232974.
+- Vercel refused the planned first Preview deployment with this exact message:
+
+  > Error: Can't create a Preview deployment. This project has no deployments yet, and a project's first deployment is assigned to Production. To deploy to Production, retry with --prod. Later deployments can use --environment preview.
+
+  The project also intentionally keeps Vercel SSO protection on generated Preview
+  deployments. The approved fallback therefore validated locally first and then
+  created the required initial Production deployment without a protection bypass,
+  deployment token, or secret in the repository.
+- Production deployment `dpl_BsTuirTU6uvWGj5owFBLE6tHsp8s` was built from local
+  source commit `70dfc78fee48df40abd115f4d03eab7a0181e0d9` and reached `READY` in
+  approximately 13 seconds. Its public production alias is
+  https://react-redux-realworld-example-app-six.vercel.app. The immutable
+  deployment URL remains protected by Vercel SSO, while the production alias
+  returns the 552-byte application shell anonymously with HTTP 200.
+- The read-only local production build check used
+  `VITE_API_URL=https://api.realworld.show/api`, rendered 15 tags and four
+  articles, opened an existing article, made no write request, and reported zero
+  console, page, or failed-request errors. The corresponding anonymous production
+  checks confirmed the home, tags, article list, an existing direct article route,
+  and the SPA fallback for the smoke-test article route.
+- The production write smoke test created exactly one account and one article,
+  both named `smoke-test-mxc4st3g`. It registered the account, logged out, signed
+  back in with the same account, published `/article/smoke-test-mxc4st3g`, rendered
+  a harmless Markdown heading, two-item list, and normal HTTPS link, and reloaded
+  that route successfully in the authenticated session. No malicious HTML or XSS
+  payload was submitted to the public API; that proof remains exclusively in the
+  disposable local E2E environment.
+- The hosted RealWorld API isolates account data: an anonymous lookup of the
+  smoke-test article returned 404 after the authenticated validation. The smoke
+  test did not cover favorites, comments, follows, profile editing, pagination,
+  custom domains, rollback, Preview access, accessibility, cross-browser behavior,
+  or load/performance. Those application behaviors remain covered where applicable
+  by the local seven-scenario suite rather than by persistent public test data.
+- Production browser checks reported zero console errors, page errors, critical
+  request failures, external script/CSS/font requests, or requests to
+  `demo.productionready.io`. `/assets/main.css` returned 200 from the production
+  origin; its only runtime `url(...)` values are embedded `data:` SVGs. The retired
+  theme hostname appears only in the preserved provenance comment at the top of
+  that local stylesheet and is not a runtime dependency.
