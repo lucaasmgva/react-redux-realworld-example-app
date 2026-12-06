@@ -68,6 +68,66 @@ test('creates an article', async ({ page }, testInfo) => {
   await expect(page.getByText('migration', { exact: true })).toBeVisible();
 });
 
+test('sanitizes rendered article markdown', async ({ page }, testInfo) => {
+  const user = uniqueUser('markdown', testInfo.workerIndex);
+  const title = `Safe markdown ${Date.now()}`;
+  const body = [
+    '# Legitimate heading',
+    '',
+    '- First item',
+    '- Second item',
+    '',
+    '```js',
+    'const safe = true;',
+    '```',
+    '',
+    '[Safe link](https://example.com)',
+    '',
+    '![Safe image](https://example.com/image.png)',
+    '',
+    '<img src=x onerror="document.body.dataset.xss = \'image\'">',
+    '<script>document.body.dataset.xss = \'script\'</script>',
+    '<a href="javascript:document.body.dataset.xss = \'link\'">Unsafe link</a>',
+  ].join('\n');
+
+  await registerThroughUi(page, user);
+  await page.getByRole('link', { name: 'New Post' }).click();
+  await page.getByPlaceholder('Article Title').fill(title);
+  await page.getByPlaceholder("What's this article about?").fill(`Description for ${title}`);
+  await page.getByPlaceholder('Write your article (in markdown)').fill(body);
+  await page.getByPlaceholder('Enter tags').fill('migration');
+  await page.getByPlaceholder('Enter tags').press('Enter');
+  await page.getByRole('button', { name: 'Publish Article' }).click();
+  await expect(page.locator('.article-page .banner h1')).toHaveText(title);
+
+  const markdown = page.locator('.article-content > .col-xs-12 > div');
+  const renderedHtml = await markdown.evaluate((node) => node.innerHTML);
+
+  await expect(markdown).toContainText('Unsafe link');
+
+  const hrefs = await markdown
+    .locator('a')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  expect(hrefs.some((href) => /javascript:/i.test(href))).toBe(false);
+
+  expect(renderedHtml).not.toMatch(/<script/i);
+  expect(renderedHtml).not.toMatch(/\son[a-z]+=/i);
+
+  await expect(markdown.getByRole('heading', { name: 'Legitimate heading' })).toBeVisible();
+  await expect(markdown.locator('li')).toHaveText(['First item', 'Second item']);
+  await expect(markdown.locator('code')).toContainText('const safe = true;');
+  await expect(markdown.getByRole('link', { name: 'Safe link', exact: true })).toHaveAttribute(
+    'href',
+    'https://example.com',
+  );
+  await expect(markdown.getByRole('img', { name: 'Safe image' })).toHaveAttribute(
+    'src',
+    'https://example.com/image.png',
+  );
+
+  await expect(page.locator('body')).not.toHaveAttribute('data-xss', /.+/);
+});
+
 test('favorites an article', async ({ page }, testInfo) => {
   const user = uniqueUser('favorite', testInfo.workerIndex);
   const title = `Favorite article ${Date.now()}`;
