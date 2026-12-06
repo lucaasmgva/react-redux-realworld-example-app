@@ -1052,3 +1052,16 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
   (passed), `npm run lint` (0 errors).
 - The next milestone (React Compiler) remains separately approved.
+
+## Milestone 33: React Compiler
+
+- Added `babel-plugin-react-compiler@1.0.0` as a devDependency for automatic
+  memoization (eliminates manual `useMemo`/`useCallback`/`React.memo` where
+  the compiler can prove purity).
+- Updated `vite.config.ts` to pass `reactCompiler` as a Babel plugin through
+  `@vitejs/plugin-react`.
+- All classes have already been converted to function components (Marco 24),
+  so the compiler can operate on the full component tree.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- All roadmap milestones (1–33) are now complete.
