@@ -248,3 +248,11 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   and class-to-function conversion remain separate milestones. **Em uma frase:**
   adopt the new runtime with the smallest compatibility edits, then modernize
   component architecture independently.
+- **Finish the version staircase in Router 8 without adopting Data Mode.** React
+  Router moved from exact `7.18.7` to `8.5.3`; all 13 imports and the declarative
+  `BrowserRouter`/`Routes` architecture were already compatible, so no source
+  edit or DOM subpath import was needed. The stable default now wraps router state
+  updates in React transitions, while URLs, parameters, links, and replace
+  navigation remain covered by the unchanged behavior suite. **Em uma frase:**
+  upgrade the routing runtime without changing a route model that already fits
+  the new major.

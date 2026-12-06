@@ -5,9 +5,9 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
-**Status:** staircase steps 1–9 were completed after separate approvals. The
-inventory below remains the pre-migration evidence used for those decisions;
-Router 8 is the next proposed boundary.
+**Status:** all ten approved staircase steps are complete. The inventory below
+remains the pre-migration evidence used for those decisions; class modernization,
+Strict Mode, HTTP cleanup, and security work remain separately gated.
 
 ## Method
 
@@ -30,7 +30,7 @@ Router 8 is the next proposed boundary.
 | `react` | `16.14.0` | Core package | Completed at `19.3.1` through `17.0.2` and `18.3.1` | React 18 replaced `ReactDOM.render` with `createRoot`. React 19 requires the modern JSX transform and recommends passing through 18.3 first for deprecation warnings; both prerequisites were completed before the final major. |
 | `react-dom` | `16.14.0` | Requires exactly compatible React majors | Completed in lockstep with React at `19.3.1` | The app's single root moved to `react-dom/client` and `createRoot` in the React 18 step, before React 19 removed the legacy API. |
 | `react-redux` | `5.1.2` | `react ^0.14 || ^15 || ^16`; `redux ^2 || ^3 || ^4 prerelease` | Remove; do not upgrade | It is the direct React-version blocker. v6 accepts React `^16.4`, v7 accepts `^16.8.3 || ^17 || ^18`, v8 accepts React/DOM `^16.8 || ^17 || ^18`, and current v9 requires React `^18 || ^19` plus Redux 5. Upgrading it would preserve a store the roadmap intends to remove. |
-| `react-router` | `4.3.1` | `react >=15` | `5.3.4` → `6.30.3` → `7.18.7` → `8.5.3` | v5.1 is the official bridge to element children and hooks. v6 requires React `>=16.8`, changes `Switch` to `Routes`, `component` to `element`, and imperative history usage to navigation APIs. v7 requires React/DOM `>=18` and Node `>=20`. v8 requires React/DOM `>=19.2.7` and Node `>=22.22`. |
+| `react-router` | `4.3.1` | `react >=15` | Completed at `8.5.3` through `5.3.4`, `6.30.3`, and `7.18.7` | v5.1 was the bridge to element children and hooks. v6 changed `Switch` to `Routes`, `component` to `element`, and imperative history usage to navigation APIs. v7 required React/DOM `>=18` and Node `>=20`; v8 requires React/DOM `>=19.2.7` and Node `>=22.22`. |
 | `react-router-dom` | `4.3.1` | `react >=15` | `5.3.4` → `6.30.3`, then remove with Router 7 | The official v7 migration guide simplifies the package boundary to `react-router`. Router 8 also has no `react-router-dom`; DOM-only APIs come from `react-router/dom`. |
 | `react-router-redux` | `5.0.0-alpha.8` | `react >=15`; no upper bound declared | Remove with Redux | The app depends on `ConnectedRouter`, `routerMiddleware`, `routerReducer`, and Redux `push`. React Redux v6 explicitly warns that libraries reading the store through legacy context can break. Removing this bridge before React and Router upgrades avoids that compatibility trap. |
 | `redux` | `3.7.2` | Independent | Remove | The app uses legacy `createStore`, eight application reducers, nine total slices, and 36 action constants. Modern Redux recommends Redux Toolkit, but the project goal is no global store, so an intermediate Redux modernization adds work without advancing the target architecture. |
@@ -103,8 +103,8 @@ and all six scenarios.
     mode and move any DOM-only imports to `react-router/dom` if introduced before
     this step. React 19.3.1 and Node 26 satisfy the published minimums.
 
-Steps 1–9 are complete. Step 10, Router `7.18.7 → 8.5.3`, remains gated by
-separate approval and React 19's unchanged behavior contract.
+Steps 1–10 are complete. Any further architectural, transport, or security
+change requires a separately approved milestone.
 
 ## Rejected orders
 

@@ -16,6 +16,8 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 10: Query 5 | 0.134 s | 0.539 s | 261,889 B raw / 79,721 B gzip | 287,527 B raw / 83,906 B gzip | Not rerun | 12 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded TanStack Query from exact 4.44.0 to exact 5.108.6, migrated pagination placeholders and mutation pending states, and preserved React 18.3, Router 6.30.3, cache behavior, and the unchanged E2E contract. |
 | Milestone 11: Router 7 | 0.144 s | 0.439 s | 278,409 B raw / 85,360 B gzip | 304,047 B raw / 89,544 B gzip | Not rerun | 11 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 6.30.3 to exact 7.18.7, removed the `react-router-dom` compatibility package, moved all declarative imports to `react-router`, and preserved URLs, navigation, and the unchanged E2E contract. |
 | Milestone 12: automatic JSX | 0.174 s | 0.481 s | 278,410 B raw / 85,479 B gzip | 304,048 B raw / 89,664 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Switched the Vite React plugin and the legacy `.js` Oxc pre-transform from the classic JSX runtime to the automatic runtime, removed 14 JSX-only React imports, and preserved React 18.3 and the unchanged E2E contract. |
+| Milestone 13: React 19 | 0.690 s | 0.483 s | 357,374 B raw / 108,111 B gzip | 383,012 B raw / 112,297 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from exact 18.3.1 to exact 19.3.1, applied the documented `UNSAFE_` names to three retained lifecycles, and preserved the unchanged E2E contract without enabling Strict Mode. |
+| Milestone 14: Router 8 | 0.719 s | 0.477 s | 356,332 B raw / 107,798 B gzip | 381,970 B raw / 111,983 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 7.18.7 to exact 8.5.3 with no source changes, adopted the stable declarative transition behavior, and completed the approved version staircase with the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -426,3 +428,42 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers, volumes, or
   project Node processes remain.
 - Stopped before Router 8. That major requires separate approval.
+
+## Milestone 14: Router 8
+
+- Upgraded React Router from exact `7.18.7` to exact `8.5.3`, while retaining
+  React and React DOM `19.3.1`, TanStack Query `5.108.6`, Vite `8.4.1`, and the
+  existing declarative SPA architecture. Node `26.14.0` and React `19.3.1`
+  satisfy Router 8's Node `22.22+` and React/DOM `19.2.7+` minimums.
+- Reviewed the official v7-to-v8 guide and the `8.5.3` changelog. The app already
+  had all 13 imports on `react-router`, had removed `react-router-dom`, and uses no
+  DOM-only `RouterProvider`, data router, loaders, actions, middleware, framework
+  configuration, meta data, future flags, or unstable APIs. All six consumed
+  exports remain present, so no source edit or codemod was required.
+- Adopted Router 8's stable declarative behavior without opting out: when
+  `BrowserRouter.useTransitions` is unspecified, router state updates use
+  `React.startTransition`. No `useTransitions={false}` compatibility override was
+  added; links, route parameters, public `@username` URLs, and replace navigation
+  were validated under the new default.
+- Router's transitive packages changed from `cookie` and `set-cookie-parser` to
+  `cookie-es` and `@remix-run/route-pattern`. Installed dependency count remained
+  106, direct application dependencies remained 11, and source remained at 31
+  files and 1,672 lines.
+- The main JavaScript artifact changed from 357,374 B raw / 108,111 B gzip to
+  356,332 B raw / 107,798 B gzip, a reduction of 1,042 B raw / 313 B gzip. The
+  complete production output fell from 383,012 B raw / 112,297 B gzip to 381,970
+  B raw / 111,983 B gzip.
+- `npm audit` remains at three findings: one moderate, one high, and one critical
+  in `form-data`, `marked`, and `qs`. No audit fix or unrelated package upgrade
+  was applied.
+- Ran disposable Chromium inspections against production and development routes
+  covering links, route parameters, and public/authentication pages with the
+  local API active. Both reported zero browser warnings, console errors, or page
+  errors, and all temporary processes, containers, and volumes were terminated.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 9.7 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`.
+- Completed the ten-step application-library version staircase. Stopped before
+  class modernization, Strict Mode, HTTP transport cleanup, or security work;
+  each requires a separately approved milestone.
