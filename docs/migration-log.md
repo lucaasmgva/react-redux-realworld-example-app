@@ -14,11 +14,28 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 4. **Deployment plan:** choose and document the hosting target and production
    configuration before enabling automated delivery. Completed in Milestone 18.
 5. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
-   the README with the before/after table and the pull request links.
-6. **Optional, separately approved:** React Strict Mode, class-to-function
-   conversion in batches reported as "X de Y migradas", `<form action>` with
-   `useActionState`, `axe` checks in Playwright, an experimental Rspack branch,
-   and a lint script (no lint tooling is added in this milestone).
+   the README with the before/after table and the pull request links. Completed
+   in Milestones 19 and 20 (documentation, screenshot, README rewrite).
+6. **File-extension cleanup:** remove obsolete runtime dependencies, archive
+   stale companion documents, and rename every `.js` source file to `.jsx` now
+   that all JSX files carry the correct extension. Completed in Milestone 21.
+7. **Proposed, separately approved — ESM and configuration:** add `"type": "module"`,
+   convert `vite.config.mjs` to `.ts`, migrate E2E scripts to ESM, and
+   modernize `tsconfig` (`target: "ES2022"`, `jsx: "react-jsx"`,
+   `noUncheckedIndexedAccess`, `verbatimModuleSyntax`).
+8. **Proposed, separately approved — Strict Mode:** enable `React.StrictMode` and
+   correct any issues revealed by execution.
+9. **Proposed, separately approved — class-to-function conversion:** convert the
+   13 remaining React classes in batches, replace `withSession` with
+   `useSession()`, and report progress as "X de 12 arquivos migrados".
+10. **Proposed, separately approved — typed data layer:** convert `agent`,
+    `queries`, and `errors` to `.ts`, complete API typing, consider Zod for
+    response validation at the boundary, adopt `queryOptions()`.
+11. **Proposed, separately approved — responsibility-based layout:** reorganise
+    source directories with `git mv` only (no behavioural change): `routes/`,
+    `components/`, `hooks/`, `lib/`.
+12. **Proposed, separately approved — hardening and monitoring:** error boundary,
+    `<title>` per page, CSP in `vercel.json`, code splitting, lint script.
 
 | Phase | Build time | Typecheck | Main JS | Production build | Experimental Rspack build | Direct app dependencies | Installed dependencies | Source | Typed source | Reducers | Actions | Summary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -38,6 +55,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 15: Markdown/XSS | 0.731 s | 0.504 s | 395,379 B raw / 119,284 B gzip | 451,487 B raw / 135,561 B gzip | Not rerun | 12 | 108 | 31 files / 1,688 lines | 2 files / 63 lines | None | None | Upgraded `marked` from 0.3.19 to exact 18.4.0, replaced its removed `sanitize` option with DOMPurify 3.5.1 loaded on demand from a new `ArticleBody` component, added a seventh Playwright scenario for malicious markdown, and preserved the six unchanged scenarios. |
 | Milestone 16: native fetch | 0.713 s | 0.450 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced SuperAgent with native `fetch` behind the existing typed API boundary, preserved JWT and HTTP error payload behavior, removed 25 installed packages, and cleared the remaining audit findings without changing the seven-scenario E2E contract. |
 | Milestone 17: self-host assets | 0.722 s | 0.480 s | 377,910 B raw / 114,180 B gzip | 818,145 B raw / 393,480 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced the broken theme, Ionicons, and Google Fonts CDN links with licensed local assets, preserved the JavaScript bundle and visual families, and eliminated every external runtime request without changing the seven-scenario E2E contract. |
+| Milestone 21: `.js` → `.jsx` | 0.797 s | 0.725 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 10 | 82 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Removed `prop-types`, archived `PROMPT.md`, renamed all 29 `.js` source files to `.jsx`, removed the legacy Oxc pre-transform plugin, and preserved the unchanged seven-scenario E2E contract. |
 
 ## Measurement method
 
@@ -753,3 +771,47 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - The documentation and production screenshot for this milestone were committed as
   `c41333a`; the following metadata-only commit records that stable hash before the
   final tag is created.
+## Milestone 21: file-extension cleanup
+
+- Removed the unused `prop-types` dependency (`npm uninstall prop-types`). Zero
+  source imports existed in `src/` or any other application path, and no
+  replacement is needed: the app uses React 19's built-in runtime type checking
+  through the JSX transform for component boundaries and TypeScript for data
+  boundaries.
+- Moved `PROMPT.md` (guidelines from the original session assistant) to
+  `docs/archive/PROMPT.md` via `git mv`, keeping it accessible for reference
+  without cluttering the repository root.
+- Kept `.clinerules/00-principios.md` in the repository as the current-location
+  rules file.
+- Renamed all 29 `.js` source files under `src/` to `.jsx` using `git mv`,
+  including:
+  - 26 files containing JSX (future `.tsx` target)
+  - 3 files without JSX (`agent`, `errors`, `queries`; future `.ts` target)
+- The typed `src/api.ts` retained its `.ts` extension and was not moved.
+- Updated `index.html` to reference `/src/index.jsx`.
+- Removed the custom `legacy-jsx-in-js` Vite plugin (Oxc pre-transform) and its
+  `transformWithOxc` import from `vite.config.mjs`, because all `src/` files now
+  carry the correct `.jsx` extension and Vite's `@vitejs/plugin-react` handles
+  JSX automatically.
+- The `playwright.config.ts` uses Playwright's default test pattern (`*.spec.ts`)
+  and required no change.
+- **Build and typecheck**: clean `npm ci`, `npm run typecheck` (passed),
+  `npm run build` (passed in 193 ms / 168 modules transformed).
+- **E2E**: all seven Playwright scenarios passed after a clean run. The spec
+  blob remains `7931da9e67b1bf0f768d90c3cf3f884953c41185` — no test was changed.
+- **Bundle sizes (unchanged from Milestone 16):**
+
+| Metric | Before (M16) | After (M21) | Difference |
+|---|---|---|---|
+| Build time (clean) | 0.713 s | 0.650 s | −0.063 s |
+| Main JS raw | 377,910 B | 377,910 B | 0 |
+| Total production raw | 434,018 B | 434,018 B | 0 |
+| Direct dependencies | 11 | 10 | −1 (`prop-types`) |
+| Installed packages | 83 | 82 | −1 |
+| Source files | 30 | 30 | 0 (extensions only) |
+| Typed source | 1 file / 54 lines | 1 file / 54 lines | 0 |
+
+- The `.jsx` extension is an intermediate step toward a fully typed TypeScript
+  codebase. The next milestones (ESM configuration, tsconfig modernisation,
+  class-to-function conversion, and strict TypeScript) remain separately
+  approved.

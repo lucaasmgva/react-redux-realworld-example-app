@@ -1,29 +1,11 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig, transformWithOxc } from 'vite';
-
-const legacyJsxInJs = {
-  name: 'legacy-jsx-in-js',
-  enforce: 'pre',
-  transform: {
-    filter: {
-      id: /\/src\/.*\.js$/,
-    },
-    handler(code, id) {
-      return transformWithOxc(code, id, {
-        lang: 'jsx',
-        jsx: {
-          runtime: 'automatic',
-        },
-      });
-    },
-  },
-};
+import { defineConfig } from 'vite';
 
 export default defineConfig({
   define: {
     global: 'globalThis',
   },
-  plugins: [legacyJsxInJs, react()],
+  plugins: [react()],
   server: {
     host: '127.0.0.1',
     port: 4100,
