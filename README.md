@@ -6,7 +6,9 @@ specification: the Playwright suite added in the first milestone must continue
 to pass unchanged throughout the migration.
 
 Migration measurements and phase notes are recorded in
-[`docs/migration-log.md`](docs/migration-log.md).
+[`docs/migration-log.md`](docs/migration-log.md). The dependency evidence and
+proposed version staircase are recorded in
+[`docs/compat-matrix.md`](docs/compat-matrix.md).
 
 [![RealWorld Frontend](https://img.shields.io/badge/realworld-frontend-%23783578.svg)](http://realworld.io)
 
@@ -171,3 +173,14 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   `unknown` at the response boundary instead of adding unrelated runtime or type
   packages. **Em uma frase:** local types isolate legacy integration details
   while keeping the application dependency axis unchanged.
+- **Remove the state blocker before upgrading React.** Package metadata shows
+  that React Redux 5 only accepts React through version 16, TanStack Query 4.44
+  accepts React 16.8 through 19, and TanStack Query 5 requires React 18 or 19.
+  The proposed staircase therefore removes Redux with Query 4 before changing
+  React, then upgrades Query after React 18. **Em uma frase:** compatibility
+  evidence, not upgrade fashion, determines the migration order.
+- **Move Router and React through explicit majors.** Router 6 still accepts
+  React 16.8, Router 7 requires React 18, and Router 8 requires React 19.2.7 and
+  removes `react-router-dom`; React 19 also requires the modern JSX transform.
+  Each major is therefore a separate E2E boundary. **Em uma frase:** explicit
+  version gates turn a risky big-bang upgrade into attributable steps.

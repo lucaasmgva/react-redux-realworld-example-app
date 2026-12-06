@@ -116,3 +116,16 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   runtime dependencies: one moderate, one high, and one critical. No automatic
   audit fix was applied because application dependency upgrades belong to later
   migration milestones.
+
+## Milestone 4: compatibility matrix
+
+- Added `docs/compat-matrix.md` without changing application code or packages.
+- Captured installed versions, exact npm peer ranges, engine requirements,
+  deprecations, official API changes, and a source-level impact inventory.
+- Confirmed that React Redux 5 blocks React above 16, TanStack Query 4.44 supports
+  the current React 16.14, and TanStack Query 5 requires React 18 or 19.
+- Confirmed that Router 6 can run on React 16.8+, Router 7 requires React 18+,
+  and Router 8 requires React 19.2.7+ and removes `react-router-dom`.
+- Defined separate state, Router-major, React-major, Query-major, and JSX-runtime
+  boundaries. The next proposed implementation target is Redux removal with
+  TanStack Query `4.44.0`; every implementation boundary requires approval.
