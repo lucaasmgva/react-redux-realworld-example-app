@@ -1,6 +1,6 @@
 import Header from './Header';
 import React from 'react';
-import { Route, Switch, useHistory } from 'react-router-dom';
+import { Route, Routes, useNavigate } from 'react-router-dom';
 import Article from '../components/Article';
 import Editor from '../components/Editor';
 import Home from '../components/Home';
@@ -11,14 +11,14 @@ import Register from '../components/Register';
 import Settings from '../components/Settings';
 import { withSession } from '../session';
 
-const withHistory = Component => props => {
-  const history = useHistory();
-  return <Component {...props} history={history} />;
+const withNavigate = Component => props => {
+  const navigate = useNavigate();
+  return <Component {...props} navigate={navigate} />;
 };
 
-const LoginRoute = withHistory(Login);
-const RegisterRoute = withHistory(Register);
-const SettingsRoute = withHistory(Settings);
+const LoginRoute = withNavigate(Login);
+const RegisterRoute = withNavigate(Register);
+const SettingsRoute = withNavigate(Settings);
 
 class App extends React.Component {
   render() {
@@ -29,35 +29,19 @@ class App extends React.Component {
           <Header
             appName="Conduit"
             currentUser={session.currentUser} />
-          <Switch>
-            <Route exact path="/">
-              <Home />
-            </Route>
-            <Route path="/login">
-              <LoginRoute />
-            </Route>
-            <Route path="/register">
-              <RegisterRoute />
-            </Route>
-            <Route path="/editor/:slug">
-              <Editor key="edit" />
-            </Route>
-            <Route path="/editor">
-              <Editor key="new" />
-            </Route>
-            <Route path="/article/:id">
-              <Article />
-            </Route>
-            <Route path="/settings">
-              <SettingsRoute />
-            </Route>
-            <Route path="/@:username/favorites">
-              <ProfileFavorites />
-            </Route>
-            <Route path="/@:username">
-              <Profile />
-            </Route>
-          </Switch>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/register" element={<RegisterRoute />} />
+            <Route path="/editor/:slug" element={<Editor key="edit" />} />
+            <Route path="/editor" element={<Editor key="new" />} />
+            <Route path="/article/:id" element={<Article />} />
+            <Route path="/settings" element={<SettingsRoute />} />
+            <Route
+              path="/:profileHandle/favorites"
+              element={<ProfileFavorites />} />
+            <Route path="/:profileHandle" element={<Profile />} />
+          </Routes>
         </div>
       );
     }

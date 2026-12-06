@@ -4,7 +4,7 @@ import React from 'react';
 import agent from '../../agent';
 import marked from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useHistory, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { articleKeys, commentKeys } from '../../queries';
 import { apiErrors } from '../../errors';
 import { withSession } from '../../session';
@@ -62,7 +62,7 @@ class ArticleView extends React.Component {
 }
 
 const Article = props => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const { id: slug } = useParams();
   const queryClient = useQueryClient();
   const articleQuery = useQuery({
@@ -97,7 +97,7 @@ const Article = props => {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: articleKeys.detail(slug) });
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
-      history.replace('/');
+      navigate('/', { replace: true });
     }
   });
 

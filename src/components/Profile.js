@@ -107,7 +107,10 @@ class ProfileView extends React.Component {
 }
 
 const Profile = props => {
-  const { username } = useParams();
+  const { profileHandle } = useParams();
+  const username = profileHandle && profileHandle.startsWith('@') ?
+    profileHandle.slice(1) :
+    null;
   const favorites = Boolean(props.favorites);
   const [page, setPage] = React.useState(0);
   const queryClient = useQueryClient();
@@ -116,13 +119,15 @@ const Profile = props => {
 
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(username),
-    queryFn: () => agent.Profile.get(username)
+    queryFn: () => agent.Profile.get(username),
+    enabled: Boolean(username)
   });
   const articlesQuery = useQuery({
     queryKey: articleKeys.list(favorites ? 'favorites' : 'author', username, page),
     queryFn: () => favorites ?
       agent.Articles.favoritedBy(username, page) :
       agent.Articles.byAuthor(username, page),
+    enabled: Boolean(username),
     keepPreviousData: true
   });
   const followMutation = useMutation({

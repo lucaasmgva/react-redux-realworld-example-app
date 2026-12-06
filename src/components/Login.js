@@ -17,7 +17,7 @@ class Login extends React.Component {
       agent.Auth.login(email, password).then(
         payload => {
           this.props.session.setUser(payload.user);
-          this.props.history.replace('/');
+          this.props.navigate('/', { replace: true });
         },
         error => this.setState({ errors: apiErrors(error), inProgress: false })
       );

@@ -133,13 +133,13 @@ class Settings extends React.Component {
 
     this.logout = () => {
       this.props.session.logout();
-      this.props.history.replace('/');
+      this.props.navigate('/', { replace: true });
     };
 
     this.save = user => agent.Auth.save(user).then(
       payload => {
         this.props.session.updateUser(payload.user);
-        this.props.history.replace('/');
+        this.props.navigate('/', { replace: true });
         return payload;
       },
       error => {
