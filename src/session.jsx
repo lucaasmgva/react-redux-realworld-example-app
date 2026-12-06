@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import agent from './agent';
 
 const SessionContext = React.createContext(null);
@@ -70,10 +70,18 @@ class SessionProvider extends React.Component {
   }
 }
 
+const useSession = () => {
+  const session = useContext(SessionContext);
+  if (!session) {
+    throw new Error('useSession must be used within a SessionProvider');
+  }
+  return session;
+};
+
 const withSession = Component => props => (
   <SessionContext.Consumer>
     {session => <Component {...props} session={session} />}
   </SessionContext.Consumer>
 );
 
-export { SessionContext, SessionProvider, withSession };
+export { SessionContext, SessionProvider, useSession, withSession };
