@@ -264,3 +264,10 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   `DOMPurify` `3.5.1`, imported on demand so the sanitizer stays in its own
   30,470 B raw / 12,092 B gzip chunk. **Em uma frase:** keep the Markdown parser
   and add the sanitizer the parser no longer provides.
+- **Use native fetch behind the existing API boundary.** `src/api.ts` now owns
+  JSON serialization and parsing, JWT headers, HTTP status checks, and a small
+  error object that preserves the former `error.response.body` contract.
+  `src/agent.js` and its consumers remain unchanged, while removing SuperAgent
+  also removes 25 installed packages and clears the final `form-data` and `qs`
+  audit findings. **Em uma frase:** replace the transport without changing the
+  application-facing API or its validation-error behavior.

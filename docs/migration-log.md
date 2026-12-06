@@ -5,14 +5,17 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
 ## Roadmap
 
-1. **Markdown/XSS (this milestone):** sanitize the rendered article body and
-   upgrade `marked` beyond the versions whose API provided sanitization.
-2. **HTTP transport:** replace `superagent` and `superagent-promise` with `fetch`
-   behind `src/api.ts`, which also clears the remaining `form-data` and `qs`
-   audit findings.
-3. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
+1. **Markdown/XSS:** sanitize the rendered article body and upgrade `marked`
+   beyond the versions whose API provided sanitization. Completed in Milestone 15.
+2. **HTTP transport:** replace `superagent` and `superagent-promise` with native
+   `fetch` behind `src/api.ts`. Completed in Milestone 16.
+3. **Self-host assets:** remove the remaining runtime dependency on external CSS
+   and font CDNs.
+4. **Deployment plan:** choose and document the hosting target and production
+   configuration before enabling automated delivery.
+5. **Delivery:** add GitHub Actions CI, deploy the built application, and finish
    the README with the before/after table and the pull request links.
-4. **Optional, separately approved:** React Strict Mode, class-to-function
+6. **Optional, separately approved:** React Strict Mode, class-to-function
    conversion in batches reported as "X de Y migradas", `<form action>` with
    `useActionState`, `axe` checks in Playwright, an experimental Rspack branch,
    and a lint script (no lint tooling is added in this milestone).
@@ -33,6 +36,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 13: React 19 | 0.690 s | 0.483 s | 357,374 B raw / 108,111 B gzip | 383,012 B raw / 112,297 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from exact 18.3.1 to exact 19.3.1, applied the documented `UNSAFE_` names to three retained lifecycles, and preserved the unchanged E2E contract without enabling Strict Mode. |
 | Milestone 14: Router 8 | 0.719 s | 0.477 s | 356,332 B raw / 107,798 B gzip | 381,970 B raw / 111,983 B gzip | Not rerun | 11 | 106 | 31 files / 1,672 lines | 2 files / 63 lines | None | None | Upgraded React Router from exact 7.18.7 to exact 8.5.3 with no source changes, adopted the stable declarative transition behavior, and completed the approved version staircase with the unchanged E2E contract. |
 | Milestone 15: Markdown/XSS | 0.731 s | 0.504 s | 395,379 B raw / 119,284 B gzip | 451,487 B raw / 135,561 B gzip | Not rerun | 12 | 108 | 31 files / 1,688 lines | 2 files / 63 lines | None | None | Upgraded `marked` from 0.3.19 to exact 18.4.0, replaced its removed `sanitize` option with DOMPurify 3.5.1 loaded on demand from a new `ArticleBody` component, added a seventh Playwright scenario for malicious markdown, and preserved the six unchanged scenarios. |
+| Milestone 16: native fetch | 0.713 s | 0.450 s | 377,910 B raw / 114,180 B gzip | 434,018 B raw / 130,456 B gzip | Not rerun | 11 | 83 | 30 files / 1,679 lines | 1 file / 54 lines | None | None | Replaced SuperAgent with native `fetch` behind the existing typed API boundary, preserved JWT and HTTP error payload behavior, removed 25 installed packages, and cleared the remaining audit findings without changing the seven-scenario E2E contract. |
 
 ## Measurement method
 
@@ -55,8 +59,8 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   adds optional platform-specific compiler packages to the lockfile.
 - **Source:** physical lines across all files under `src/`, including blank lines
   and comments.
-- **Typed source:** `.ts` and `.tsx` files under `src/`, including the local
-  declaration for retained legacy HTTP packages.
+- **Typed source:** `.ts` and `.tsx` files under `src/`; Milestone 16 removes the
+  local declaration that existed only for the retired legacy HTTP packages.
 - **Reducers:** eight files under `src/reducers/`; the store has nine slices
   when `routerReducer` is included.
 - **Actions:** exported constants in `src/constants/actionTypes.js`.
@@ -545,3 +549,43 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   scenarios in 11.0 seconds, then removed the Compose containers and volumes.
 - Stopped before the `superagent` to `fetch` transport milestone, which requires
   separate approval.
+
+## Milestone 16: SuperAgent to native fetch
+
+- Replaced `superagent@3.8.3` and `superagent-promise@1.1.0` with the browser's
+  native `fetch` API inside `src/api.ts`. The existing `src/agent.js` endpoint
+  facade and every consumer import, URL, request body, and decoded payload shape
+  remain unchanged.
+- Added one private typed request helper that centralizes JSON serialization,
+  response parsing, the `Authorization: Token <jwt>` header, HTTP method selection,
+  and the API root. `Content-Type: application/json` is sent only for requests
+  carrying a body.
+- Added an internal `HttpError` for non-2xx responses. It exposes both `status`
+  and `response.body`, preserving the legacy error shape consumed by
+  `apiErrors(error)` without changing login, registration, settings, editor, or
+  comment error handling. A duplicate-registration browser check received the
+  backend's validation text through that shape with no page error.
+- Removed the obsolete `src/legacy-http.d.ts`; external response data continues
+  entering the typed boundary as `unknown`, and no `any`, polyfill, or new
+  dependency was introduced.
+- Removed 25 installed packages. Direct dependencies fell from 12 to 11 and
+  lockfile packages from 108 to 83. `npm ls form-data qs superagent
+  superagent-promise --all` is empty, and `npm audit` fell from one critical and
+  one moderate finding to zero without running an audit fix.
+- The main JavaScript artifact fell from 395,379 B raw / 119,284 B gzip to
+  377,910 B raw / 114,180 B gzip (-17,469 B raw / -5,104 B gzip). Complete
+  production output fell from 451,487 B raw / 135,561 B gzip to 434,018 B raw /
+  130,456 B gzip by the same amount; the separately loaded DOMPurify chunk remains
+  30,470 B raw / 12,092 B gzip.
+- Ran disposable Chromium inspections of `/`, `/login`, `/register`, and an
+  article page against development and production builds with the local API
+  active. Both reported zero application warnings, console errors, or page
+  errors. The only request failures were the pre-existing external CSS/font CDN
+  requests, scheduled for the next self-hosting milestone.
+- Completed a clean `npm ci`, typecheck, clean production build, dependency-tree
+  and audit checks, and all seven Playwright scenarios in 15.0 seconds. The E2E
+  file has no diff and retains blob
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185`; all temporary containers, volumes,
+  and servers were terminated.
+- Stopped before self-hosting external assets. That work remains the next
+  separately approved milestone.
