@@ -3,6 +3,7 @@ import ListErrors from '../components/ListErrors';
 import React, { useState } from 'react';
 import agent from '../lib/agent';
 import { apiErrors } from '../lib/errors';
+import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
 
 const Register = () => {
@@ -34,7 +35,9 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-page">
+    <>
+      <PageTitle path="/register" />
+      <div className="auth-page">
       <div className="container page">
         <div className="row">
 
@@ -92,6 +95,7 @@ const Register = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

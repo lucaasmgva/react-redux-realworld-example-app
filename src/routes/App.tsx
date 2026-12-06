@@ -1,9 +1,26 @@
 import Header from '../components/Header';
 import ErrorBoundary from '../components/ErrorBoundary';
 import React, { Suspense, lazy, useEffect } from 'react';
-import { Route, Routes, useNavigate, useLocation } from 'react-router';
-import { setPageTitle } from '../lib/title';
+import { Route, Routes, useLocation } from 'react-router';
+import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
+
+interface Session {
+  appLoaded: boolean;
+  currentUser: { username: string; email: string; token: string; bio: string | null; image: string | null } | null;
+  token: string | null;
+  logout: () => void;
+  setUser: (user: any) => void;
+  updateUser: (user: any) => void;
+}
+
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Conduit',
+  '/login': 'Sign In - Conduit',
+  '/register': 'Sign Up - Conduit',
+  '/editor': 'New Article - Conduit',
+  '/settings': 'Settings - Conduit',
+};
 
 const Home = lazy(() => import('./Home'));
 const Article = lazy(() => import('./Article'));
@@ -14,27 +31,44 @@ const Settings = lazy(() => import('./Settings'));
 const Profile = lazy(() => import('./Profile'));
 const ProfileFavorites = lazy(() => import('./ProfileFavorites'));
 
+const handleError = (error: Error, errorInfo: React.ErrorInfo) => {
+  console.error('[App] ErrorBoundary caught:', error, errorInfo);
+};
+
 const LoginRoute = () => {
-  const navigate = useNavigate();
-  return <Login navigate={navigate} />;
+  return (
+    <>
+      <PageTitle path="/login" />
+      <Login />
+    </>
+  );
 };
 
 const RegisterRoute = () => {
-  const navigate = useNavigate();
-  return <Register navigate={navigate} />;
+  return (
+    <>
+      <PageTitle path="/register" />
+      <Register />
+    </>
+  );
 };
 
 const SettingsRoute = () => {
-  const navigate = useNavigate();
-  return <Settings navigate={navigate} />;
+  return (
+    <>
+      <PageTitle path="/settings" />
+      <Settings />
+    </>
+  );
 };
 
 const App = () => {
-  const session = useSession();
+  const session = useSession() as Session;
   const location = useLocation();
 
   useEffect(() => {
-    setPageTitle(location.pathname);
+    const title = PAGE_TITLES[location.pathname] || 'Article - Conduit';
+    document.title = title;
   }, [location.pathname]);
 
   if (session.appLoaded) {
@@ -43,7 +77,7 @@ const App = () => {
         <Header
           appName="Conduit"
           currentUser={session.currentUser} />
-        <ErrorBoundary>
+        <ErrorBoundary onError={handleError}>
           <Suspense fallback={<div>Loading...</div>}>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -65,6 +99,7 @@ const App = () => {
   }
   return (
     <div>
+      <PageTitle path="/" />
       <Header
         appName="Conduit"
         currentUser={session.currentUser} />

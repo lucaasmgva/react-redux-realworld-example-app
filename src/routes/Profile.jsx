@@ -9,6 +9,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 import { articleKeys, profileKeys } from '../lib/queries';
+import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
 
 const EditProfileSettings = props => props.isUser ? (
@@ -160,9 +161,12 @@ const Profile = props => {
 
   const profilePayload = profileQuery.data || {};
   const articlesPayload = articlesQuery.data || {};
+  const profile = profilePayload.profile;
 
   return (
-    <ProfileView
+    <>
+      {profile && <PageTitle title={`${profile.username} - Conduit`} />}
+      <ProfileView
       articles={articlesPayload.articles}
       articlesCount={articlesPayload.articlesCount}
       currentPage={page}
@@ -172,6 +176,7 @@ const Profile = props => {
       onSetPage={setPage}
       onToggleFollow={() => followMutation.mutate()}
       profile={profilePayload.profile} />
+    </>
   );
 };
 

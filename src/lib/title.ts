@@ -1,3 +1,5 @@
+import React from 'react';
+
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Conduit',
   '/login': 'Sign In - Conduit',
@@ -11,4 +13,13 @@ export const setPageTitle = (path: string) => {
   document.title = title;
 };
 
-export default { setPageTitle };
+export const PageTitle: React.FC<{ path?: string; title?: string }> = ({
+  path,
+  title: customTitle
+}) => {
+  const title = customTitle || (path ? PAGE_TITLES[path] || 'Article - Conduit' : 'Conduit');
+  document.title = title;
+  return null;
+};
+
+export default { setPageTitle, PageTitle };

@@ -5,6 +5,7 @@ import Tags from './Tags';
 import agent from '../../lib/agent';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { articleKeys, tagKeys } from '../../lib/queries';
+import { PageTitle } from '../../lib/title';
 import { useSession } from '../../hooks/session';
 
 const HomeView = props => (
@@ -82,7 +83,9 @@ const Home = () => {
   const articlesPayload = articlesQuery.data || {};
 
   return (
-    <HomeView
+    <>
+      <PageTitle path="/" />
+      <HomeView
       articles={articlesPayload.articles}
       articlesCount={articlesPayload.articlesCount}
       currentPage={page}
@@ -93,6 +96,7 @@ const Home = () => {
       tag={tag}
       tags={tagsQuery.data && tagsQuery.data.tags}
       token={token} />
+    </>
   );
 };
 

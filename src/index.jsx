@@ -19,7 +19,14 @@ const queryClient = new QueryClient({
   }
 });
 
-const root = createRoot(document.getElementById('root'));
+const root = createRoot(document.getElementById('root'), {
+  onCaughtError: (error, errorInfo) => {
+    console.error('[React 19] Error caught by ErrorBoundary:', error, errorInfo);
+  },
+  onUncaughtError: (error, errorInfo) => {
+    console.error('[React 19] Uncaught error:', error, errorInfo);
+  }
+});
 
 root.render(
   <StrictMode>

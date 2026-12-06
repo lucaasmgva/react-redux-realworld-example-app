@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys } from '../lib/queries';
 import { apiErrors } from '../lib/errors';
+import { PageTitle } from '../lib/title';
 
 const EditorView = props => {
   const [title, setTitle] = useState(props.article ? props.article.title : '');
@@ -152,13 +153,18 @@ const Editor = () => {
     return null;
   }
 
+  const article = articleQuery.data?.article;
+
   return (
-    <EditorView
+    <>
+      <PageTitle title={article ? article.title : 'New Article - Conduit'} />
+      <EditorView
       article={articleQuery.data && articleQuery.data.article}
       errors={apiErrors(saveArticle.error)}
       inProgress={saveArticle.isPending}
       key={slug || 'new'}
       onSubmit={article => saveArticle.mutate(article)} />
+    </>
   );
 };
 

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../lib/queries';
 import { apiErrors } from '../../lib/errors';
+import { PageTitle } from '../../lib/title';
 import { useSession } from '../../hooks/session';
 
 const ArticleBody = ({ body }) => {
@@ -124,9 +125,12 @@ const Article = () => {
 
   const articlePayload = articleQuery.data || {};
   const commentsPayload = commentsQuery.data || {};
+  const article = articlePayload.article;
 
   return (
-    <ArticleView
+    <>
+      {article && <PageTitle title={article.title} />}
+      <ArticleView
       article={articlePayload.article}
       commentErrors={apiErrors(addComment.error)}
       comments={commentsPayload.comments}
@@ -134,6 +138,7 @@ const Article = () => {
       onAddComment={body => addComment.mutate(body)}
       onDeleteArticle={() => deleteArticle.mutate()}
       onDeleteComment={commentId => deleteComment.mutate(commentId)} />
+    </>
   );
 };
 
