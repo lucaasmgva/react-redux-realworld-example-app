@@ -8,7 +8,9 @@ to pass unchanged throughout the migration.
 Migration measurements and phase notes are recorded in
 [`docs/migration-log.md`](docs/migration-log.md). The dependency evidence and
 proposed version staircase are recorded in
-[`docs/compat-matrix.md`](docs/compat-matrix.md).
+[`docs/compat-matrix.md`](docs/compat-matrix.md). The production design and
+operational checklist are recorded in
+[`docs/deployment-plan.md`](docs/deployment-plan.md).
 
 [![RealWorld Frontend](https://img.shields.io/badge/realworld-frontend-%23783578.svg)](http://realworld.io)
 
@@ -67,6 +69,19 @@ pinned PostgreSQL 18 image, creates the author required by the follow scenario,
 builds the frontend with `VITE_API_URL=http://127.0.0.1:8000/api`,
 and serves the production bundle on port 4100. It removes the containers and
 database volume after the run, including after a failure.
+
+### Continuous integration and deployment
+
+GitHub Actions runs typecheck, production build, audit, and the unchanged
+Playwright behavior suite on pull requests and pushes to `master`. The workflow
+uses Node.js 26 and requires Docker on its Ubuntu runner for the local RealWorld
+API used by the E2E suite.
+
+The application is configured as a Vercel Vite SPA. `vercel.json` returns
+`index.html` for direct `BrowserRouter` route requests; Vercel should publish
+`dist/` after `npm run build` and set `VITE_API_URL` as a public build-time
+variable. Deployment setup, smoke tests, and rollback are documented in
+[`docs/deployment-plan.md`](docs/deployment-plan.md).
 
 
 ## Functionality overview
