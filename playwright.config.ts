@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: {
     command: 'node e2e/server.cjs',
     url: appUrl,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

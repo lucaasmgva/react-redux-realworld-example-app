@@ -4,8 +4,8 @@
   "private": true,
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "cross-env": "^5.1.4",
-    "react-scripts": "1.1.1"
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.1"
   },
   "dependencies": {
     "history": "^4.6.3",
@@ -24,11 +24,10 @@
     "superagent-promise": "^1.1.0"
   },
   "scripts": {
-    "start": "cross-env PORT=4100 react-scripts start",
-    "build": "react-scripts build",
-    "test": "cross-env PORT=4100 react-scripts test --env=jsdom",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4100",
     "e2e": "node e2e/run.cjs",
-    "e2e:headed": "node e2e/run.cjs --headed",
-    "eject": "react-scripts eject"
+    "e2e:headed": "node e2e/run.cjs --headed"
   }
 }

@@ -4,8 +4,8 @@ const { join } = require('node:path');
 const projectRoot = join(__dirname, '..');
 const composeFile = join(__dirname, 'docker-compose.yml');
 const apiUrl = 'http://127.0.0.1:8000/api';
-const reactScripts = join(projectRoot, 'node_modules', 'react-scripts', 'bin', 'react-scripts.js');
 const playwright = join(projectRoot, 'node_modules', '@playwright', 'test', 'cli.js');
+const vite = join(projectRoot, 'node_modules', 'vite', 'bin', 'vite.js');
 
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
@@ -75,8 +75,8 @@ async function main() {
     await compose(['up', '--build', '--detach']);
     await waitForApi();
     await seedAuthor();
-    await run(process.execPath, [reactScripts, 'build'], {
-      env: { REACT_APP_API_URL: apiUrl },
+    await run(process.execPath, [vite, 'build'], {
+      env: { VITE_API_URL: apiUrl },
     });
     await run(process.execPath, [playwright, 'test', ...process.argv.slice(2)]);
   } finally {

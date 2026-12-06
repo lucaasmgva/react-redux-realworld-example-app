@@ -2,7 +2,7 @@ const { createReadStream, existsSync, statSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { extname, join, normalize } = require('node:path');
 
-const buildDirectory = join(__dirname, '..', 'build');
+const buildDirectory = join(__dirname, '..', 'dist');
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
