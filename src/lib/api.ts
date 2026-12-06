@@ -29,13 +29,38 @@ class HttpError extends Error {
   }
 }
 
-const parseBody = async <TResponse>(
+export class ResponseValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ResponseValidationError';
+  }
+}
+
+const parseBody = async (response: Response): Promise<unknown> => {
+  const text = await response.text();
+  if (!text) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Corpo não-JSON (ex.: HTML de 500/502): trata como corpo indefinido.
+    return undefined;
+  }
+};
+
+const parseSuccessBody = async <TResponse>(
   response: Response,
   schema: z.ZodType<TResponse>
 ): Promise<TResponse> => {
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : undefined;
-  return schema.parse(data);
+  const body = await parseBody(response);
+  try {
+    return schema.parse(body);
+  } catch (error) {
+    throw new ResponseValidationError(
+      `Response validation failed for ${response.url}: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 };
 
 const request = async <TResponse>(
@@ -59,14 +84,14 @@ const request = async <TResponse>(
     headers,
     method
   });
-  const responseBody = await parseBody<TResponse>(response, schema);
 
   if (!response.ok) {
-    const errorBody = HttpErrorBodySchema.safeParse(responseBody);
-    throw new HttpError(response, errorBody.success ? errorBody.data : responseBody);
+    const errorBody = await parseBody(response);
+    const parsedError = HttpErrorBodySchema.safeParse(errorBody);
+    throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
   }
 
-  return responseBody;
+  return parseSuccessBody(response, schema);
 };
 
 const del = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>
