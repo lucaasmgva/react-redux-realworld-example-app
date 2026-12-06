@@ -992,3 +992,22 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - The next milestones (error boundary with React 19 `onCaughtError`/
   `onUncaughtError` callbacks, `<title>` per page inside components, Vitest
   unit tests, axe accessibility audit) remain separately approved.
+
+## Milestone 29: Error boundary com callbacks React 19 + título por página
+
+- Updated `src/index.jsx`: `createRoot()` now accepts `onCaughtError` and
+  `onUncaughtError` callbacks for React 19 error handling.
+- Converted `src/components/ErrorBoundary.jsx` → `ErrorBoundary.tsx` with
+  TypeScript interfaces (`ErrorBoundaryProps`, `ErrorBoundaryState`) and
+  optional `onError` callback prop.
+- Converted `src/routes/App.jsx` → `App.tsx` with `Session` interface,
+  removed unnecessary `navigate` prop from Login/Register/Settings routes
+  (they use `useNavigate()` internally).
+- Added `PageTitle` component in `src/lib/title.ts` — sets `document.title`
+  from a route path or custom title string. Used in all route components:
+  Home (`/`), Login, Register, Settings, Editor (article title or "New
+  Article"), Profile (username), and Article (article title).
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- The next milestones (Vitest unit tests, axe accessibility audit) remain
+  separately approved.
