@@ -216,3 +216,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   Root modernization belongs to React 18, and lifecycle/Strict Mode work remains
   separately attributable. **Em uma frase:** a stepping-stone major is safest
   when it changes the version axis without smuggling in architectural work.
+- **Adopt the React 18 root without enabling Strict Mode.** React and React DOM
+  moved together to exact `18.3.1`, and the single legacy render call became
+  `createRoot(...).render(...)`. Automatic batching is now active and covered by
+  the unchanged E2E flows, while development remount checks remain separate from
+  the three retained legacy lifecycles. **Em uma frase:** enable the required
+  production renderer first, then harden development semantics independently.
