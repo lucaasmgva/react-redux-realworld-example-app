@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { z } from 'zod';
 import api, { ResponseValidationError } from './api';
 
 const API_ROOT = 'http://127.0.0.1:8000/api';
@@ -28,9 +29,8 @@ const mockFetch = (status: number, body: unknown, ok = status >= 200 && status <
 
 describe('api.request success paths', () => {
   it('GET returns parsed success body with envelope { user }', async () => {
-    const user = { username: 'testuser', email: 't@e.com', token: 'tok', bio: null, image: null };
+    const user = { username: 'testuser', email: 't@e.com', token: 'tok', bio: null as string | null, image: null as string | null };
     mockFetch(200, { user });
-    const { z } = require('zod');
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
     const result = await api.get<{ user: typeof user }>('/user', z.object({ user: userSchema }));
     expect(result).toEqual({ user });
@@ -38,21 +38,18 @@ describe('api.request success paths', () => {
 
   it('POST returns parsed success body with envelope { article }', async () => {
     mockFetch(201, { article: { slug: 't', title: 'T' } });
-    const { z } = require('zod');
     const result = await api.post<{ article: { slug: string; title: string } }>('/articles', z.object({ article: z.object({ slug: z.string(), title: z.string() }) }), { article: { slug: 't', title: 'T' } });
     expect(result).toEqual({ article: { slug: 't', title: 'T' } });
   });
 
   it('DELETE with empty body (204) returns undefined', async () => {
     mockFetch(204, undefined, true);
-    const { z } = require('zod');
     const result = await api.del<{ article: unknown }>('/articles/t', z.object({ article: z.object({}) }));
     expect(result).toBeUndefined();
   });
 
   it('GET list returns { articles, articlesCount }', async () => {
     mockFetch(200, { articles: [], articlesCount: 0 });
-    const { z } = require('zod');
     const result = await api.get<{ articles: unknown[]; articlesCount: number }>('/articles', z.object({ articles: z.array(z.any()), articlesCount: z.number() }));
     expect(result).toEqual({ articles: [], articlesCount: 0 });
   });
@@ -63,7 +60,6 @@ describe('api.request error paths', () => {
     mockFetch(401, { errors: { token: ['is missing'] } });
     try {
       await api.get('/user', (() => {
-        const { z } = require('zod');
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
       })());
@@ -83,7 +79,6 @@ describe('api.request error paths', () => {
     mockFetch(422, { errors: { email: ['has already been taken'] } });
     try {
       await api.post('/users', (() => {
-        const { z } = require('zod');
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
       })(), { user: { username: 'x', email: 'x@e.com', password: 'p' } });
@@ -107,10 +102,9 @@ describe('api.request error paths', () => {
       url: API_ROOT,
       text: async () => '<html><body>Internal Server Error</body></html>',
       json: async () => { throw new Error('not json'); }
-    } as Response);
+    } as unknown as Response);
     try {
       await api.get('/user', (() => {
-        const { z } = require('zod');
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
       })());
@@ -132,7 +126,6 @@ describe('ResponseValidationError', () => {
     mockFetch(200, { not: 'a user' });
     try {
       await api.get<{ user: unknown }>('/user', (() => {
-        const { z } = require('zod');
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
       })());
