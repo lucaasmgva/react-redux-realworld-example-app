@@ -1,4 +1,4 @@
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -19,7 +19,9 @@ const queryClient = new QueryClient({
   }
 });
 
-ReactDOM.render((
+const root = createRoot(document.getElementById('root'));
+
+root.render(
   <QueryClientProvider client={queryClient}>
     <SessionProvider queryClient={queryClient}>
       <BrowserRouter>
@@ -27,5 +29,4 @@ ReactDOM.render((
       </BrowserRouter>
     </SessionProvider>
   </QueryClientProvider>
-
-), document.getElementById('root'));
+);
