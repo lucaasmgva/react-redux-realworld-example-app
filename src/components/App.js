@@ -1,6 +1,6 @@
 import Header from './Header';
 import React from 'react';
-import { Route, Switch } from 'react-router-dom';
+import { Route, Switch, useHistory } from 'react-router-dom';
 import Article from '../components/Article';
 import Editor from '../components/Editor';
 import Home from '../components/Home';
@@ -11,6 +11,15 @@ import Register from '../components/Register';
 import Settings from '../components/Settings';
 import { withSession } from '../session';
 
+const withHistory = Component => props => {
+  const history = useHistory();
+  return <Component {...props} history={history} />;
+};
+
+const LoginRoute = withHistory(Login);
+const RegisterRoute = withHistory(Register);
+const SettingsRoute = withHistory(Settings);
+
 class App extends React.Component {
   render() {
     const session = this.props.session;
@@ -20,17 +29,35 @@ class App extends React.Component {
           <Header
             appName="Conduit"
             currentUser={session.currentUser} />
-            <Switch>
-            <Route exact path="/" component={Home}/>
-            <Route path="/login" component={Login} />
-            <Route path="/register" component={Register} />
-            <Route path="/editor/:slug" component={Editor} />
-            <Route path="/editor" component={Editor} />
-            <Route path="/article/:id" component={Article} />
-            <Route path="/settings" component={Settings} />
-            <Route path="/@:username/favorites" component={ProfileFavorites} />
-            <Route path="/@:username" component={Profile} />
-            </Switch>
+          <Switch>
+            <Route exact path="/">
+              <Home />
+            </Route>
+            <Route path="/login">
+              <LoginRoute />
+            </Route>
+            <Route path="/register">
+              <RegisterRoute />
+            </Route>
+            <Route path="/editor/:slug">
+              <Editor key="edit" />
+            </Route>
+            <Route path="/editor">
+              <Editor key="new" />
+            </Route>
+            <Route path="/article/:id">
+              <Article />
+            </Route>
+            <Route path="/settings">
+              <SettingsRoute />
+            </Route>
+            <Route path="/@:username/favorites">
+              <ProfileFavorites />
+            </Route>
+            <Route path="/@:username">
+              <Profile />
+            </Route>
+          </Switch>
         </div>
       );
     }
@@ -43,9 +70,5 @@ class App extends React.Component {
     );
   }
 }
-
-// App.contextTypes = {
-//   router: PropTypes.object.isRequired
-// };
 
 export default withSession(App);

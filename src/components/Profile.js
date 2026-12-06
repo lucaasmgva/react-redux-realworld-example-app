@@ -1,6 +1,6 @@
 import ArticleList from './ArticleList';
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import agent from '../agent';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { articleKeys, profileKeys } from '../queries';
@@ -107,7 +107,7 @@ class ProfileView extends React.Component {
 }
 
 const Profile = props => {
-  const username = props.match.params.username;
+  const { username } = useParams();
   const favorites = Boolean(props.favorites);
   const [page, setPage] = React.useState(0);
   const queryClient = useQueryClient();

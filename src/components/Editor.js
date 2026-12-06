@@ -2,6 +2,7 @@ import ListErrors from './ListErrors';
 import React from 'react';
 import agent from '../agent';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useHistory, useParams } from 'react-router-dom';
 import { articleKeys } from '../queries';
 import { apiErrors } from '../errors';
 
@@ -131,7 +132,8 @@ class EditorView extends React.Component {
 }
 
 const Editor = props => {
-  const slug = props.match.params.slug;
+  const history = useHistory();
+  const { slug } = useParams();
   const queryClient = useQueryClient();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
@@ -143,7 +145,7 @@ const Editor = props => {
     onSuccess: payload => {
       queryClient.setQueryData(articleKeys.detail(payload.article.slug), payload);
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
-      props.history.replace(`/article/${payload.article.slug}`);
+      history.replace(`/article/${payload.article.slug}`);
     }
   });
 

@@ -2,7 +2,7 @@ import ReactDOM from 'react-dom';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { BrowserRouter, Route, Switch } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 
 import App from './components/App';
 import { SessionProvider } from './session';
@@ -23,9 +23,7 @@ ReactDOM.render((
   <QueryClientProvider client={queryClient}>
     <SessionProvider queryClient={queryClient}>
       <BrowserRouter>
-        <Switch>
-          <Route path="/" component={App} />
-        </Switch>
+        <App />
       </BrowserRouter>
     </SessionProvider>
   </QueryClientProvider>
