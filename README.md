@@ -240,3 +240,11 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   by the classic transform were removed; twelve namespace imports needed by
   classes, context, and hooks remain. **Em uma frase:** change compiler semantics
   first, then upgrade the runtime against already-modern output.
+- **Upgrade React 19 without folding in the class migration.** React and React
+  DOM moved together to exact `19.3.1`; the root and automatic JSX runtime were
+  already compatible, and no removed API or official migration-codemod target
+  remained. Three retained class lifecycles received React's documented
+  `UNSAFE_` names to preserve behavior without development warnings. Strict Mode
+  and class-to-function conversion remain separate milestones. **Em uma frase:**
+  adopt the new runtime with the smallest compatibility edits, then modernize
+  component architecture independently.

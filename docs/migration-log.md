@@ -388,3 +388,41 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers, volumes, or
   project Node processes remain.
 - Stopped before React 19. The next staircase item requires separate approval.
+
+## Milestone 13: React 19
+
+- Upgraded React and React DOM together from `18.3.1` to exact `19.3.1`, while
+  retaining Router `7.18.7`, TanStack Query `5.108.6`, Vite `8.4.1`, and the
+  automatic JSX runtime. The final peer tree is valid for all retained React
+  integrations.
+- Reviewed the official React 19 migration guide and the exact `19.3.1` release.
+  The app already used `createRoot` and the modern JSX transform, and contained
+  no removed React DOM APIs, string refs, `element.ref` access, function-component
+  `propTypes`/`defaultProps`, test-utils `act`, or other official migration-recipe
+  targets. React `19.3.1` itself only changes the React Server Components transport
+  protocol, which this client-only SPA does not use.
+- Renamed the three retained deprecated class lifecycle methods to their
+  documented `UNSAFE_` forms: one in `EditorView` and two in `SettingsForm`.
+  Their bodies and timing remain unchanged, the development warnings are gone,
+  and class-to-function conversion remains a separate milestone.
+- Kept Strict Mode disabled. This milestone validates the React 19 production
+  runtime without also introducing development remount semantics around legacy
+  components.
+- The main JavaScript artifact changed from 278,410 B raw / 85,479 B gzip to
+  357,374 B raw / 108,111 B gzip. This 78,964 B raw / 22,632 B gzip increase is
+  recorded as the cost of the React 19 runtime in this build. Source stayed at
+  31 files and 1,672 lines; direct application dependencies stayed at 11 and
+  installed packages at 106.
+- `npm audit` remains at three findings: one moderate, one high, and one critical
+  in `form-data`, `marked`, and `qs`. No package outside React, React DOM, and
+  their transitive scheduler changed intentionally, and no audit fix was applied.
+- Ran disposable Chromium inspections against development routes that mount the
+  retained lifecycles and against the production bundle with the local API active.
+  Both reported zero browser warnings, console errors, or page errors, and all
+  temporary processes and containers were explicitly terminated.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 9.4 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers, volumes, or
+  project Node processes remain.
+- Stopped before Router 8. That major requires separate approval.
