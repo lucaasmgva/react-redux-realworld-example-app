@@ -5,9 +5,9 @@ application-library migration. It records package metadata and official upgrade
 guidance checked on December 5, 2026. No package was changed while producing
 this matrix.
 
-**Status:** staircase steps 1–5 were completed after separate approvals. The
+**Status:** staircase steps 1–6 were completed after separate approvals. The
 inventory below remains the pre-migration evidence used for those decisions;
-TanStack Query 5 is the next proposed boundary.
+React Router 7 is the next proposed boundary.
 
 ## Method
 
@@ -103,8 +103,8 @@ and all six scenarios.
     DOM-specific imports to `react-router/dom`, and keep the app in declarative
     SPA mode. React 19.3.1 and Node 26 satisfy the published minimums.
 
-Steps 1–5 are complete. Step 6, TanStack Query `4.44.0 → 5.108.6`, is the next
-executable milestone only after separate approval. Steps 7–10 remain gated by
+Steps 1–6 are complete. Step 7, React Router `6.30.3 → 7.18.7`, is the next
+executable milestone only after separate approval. Steps 8–10 remain gated by
 the preceding step's unchanged behavior contract.
 
 ## Rejected orders

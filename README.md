@@ -222,3 +222,9 @@ The example application is a social blogging site (i.e. a Medium.com clone) call
   the unchanged E2E flows, while development remount checks remain separate from
   the three retained legacy lifecycles. **Em uma frase:** enable the required
   production renderer first, then harden development semantics independently.
+- **Migrate Query semantics manually instead of running an unnecessary codemod.**
+  All 13 query and mutation hooks already used object signatures, so Query 5 only
+  required replacing pagination's removed `keepPreviousData` option with its
+  identity helper and mutation `isLoading` with `isPending`. Cache keys,
+  callbacks, and invalidation APIs stayed intact. **Em uma frase:** inspect the
+  actual API surface first, then change only the semantics the new major removed.

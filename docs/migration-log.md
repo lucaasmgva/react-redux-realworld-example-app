@@ -13,6 +13,7 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 | Milestone 7: Router 6 | 0.131 s | 0.555 s | 251,770 B raw / 74,451 B gzip | 277,408 B raw / 78,637 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React Router and React Router DOM from 5.3.4 to exact 6.30.3, replaced Switch/history APIs, adapted the legacy `@username` path syntax, and preserved React 16.14, Query 4.44, public URLs, and the unchanged E2E contract. |
 | Milestone 8: React 17 | 0.129 s | 0.451 s | 252,627 B raw / 76,059 B gzip | 278,265 B raw / 80,244 B gzip | Not rerun | 12 | 107 | 31 files / 1,680 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 16.14.0 to exact 17.0.2 as a compatibility step, retaining the legacy root, classic JSX runtime, Router 6.30.3, Query 4.44.0, and the unchanged E2E contract. |
 | Milestone 9: React 18 | 0.139 s | 0.568 s | 263,765 B raw / 79,405 B gzip | 289,403 B raw / 83,590 B gzip | Not rerun | 12 | 107 | 31 files / 1,681 lines | 2 files / 63 lines | None | None | Upgraded React and React DOM from 17.0.2 to exact 18.3.1, replaced the legacy root with `createRoot`, retained the classic JSX runtime without Strict Mode, and preserved the unchanged E2E contract. |
+| Milestone 10: Query 5 | 0.134 s | 0.539 s | 261,889 B raw / 79,721 B gzip | 287,527 B raw / 83,906 B gzip | Not rerun | 12 | 106 | 31 files / 1,686 lines | 2 files / 63 lines | None | None | Upgraded TanStack Query from exact 4.44.0 to exact 5.108.6, migrated pagination placeholders and mutation pending states, and preserved React 18.3, Router 6.30.3, cache behavior, and the unchanged E2E contract. |
 
 ## Measurement method
 
@@ -286,4 +287,37 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   unchanged Playwright scenarios in 9.6 seconds. The suite blob remains
   `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
 - Stopped before TanStack Query 5. The next staircase item requires separate
+  approval.
+
+## Milestone 10: TanStack Query 4 to 5
+
+- Upgraded exact `@tanstack/react-query` from `4.44.0` to `5.108.6`, with exact
+  transitive `@tanstack/query-core@5.108.6`, while retaining React and React DOM
+  `18.3.1` and React Router and React Router DOM `6.30.3`.
+- Reviewed all 13 `useQuery` and `useMutation` calls. They already used the v5
+  single-object signature, so the official codemod was unnecessary and no bulk
+  generated edit was introduced.
+- Replaced the two removed `keepPreviousData: true` options with the official
+  `placeholderData: keepPreviousData` identity helper. Home and profile
+  pagination continue displaying the previous page while the next key loads.
+- Replaced the two mutation `isLoading` reads with v5's `isPending`, preserving
+  the disabled state of article publishing and profile follow buttons.
+- Kept mutation `onSuccess` callbacks, which remain supported in v5. Query
+  callbacks were not present, and the existing `clear`, `setQueryData`,
+  `setQueriesData`, `removeQueries`, and `invalidateQueries` calls already used
+  valid v5 signatures.
+- The main JavaScript artifact changed from 263,765 B raw / 79,405 B gzip to
+  261,889 B raw / 79,721 B gzip. Raw size fell by 1,876 B while gzip increased by
+  316 B; this is recorded as a distribution change, not a size win. Installed
+  lockfile packages fell from 107 to 106.
+- `npm audit` remains at six findings: three moderate, two high, and one
+  critical. Query 5 introduced no vulnerable package in the report, and no
+  unrelated audit fix was applied.
+- Ran a disposable Chromium console inspection against the production bundle.
+  It reported no browser warnings, console errors, or page errors.
+- Completed a clean `npm ci`, exact-version and peer-tree checks, typecheck,
+  production build, explicit Compose configuration/build validation, and all six
+  unchanged Playwright scenarios in 11.3 seconds. The suite blob remains
+  `4ba544eaa8800e57aa00a105eed501880eb638d6`, and no containers or volumes remain.
+- Stopped before React Router 7. The next staircase item requires separate
   approval.
