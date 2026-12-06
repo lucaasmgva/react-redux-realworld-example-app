@@ -1026,3 +1026,17 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
   (passed), `npm run lint` (0 errors).
 - The next milestone (axe accessibility audit) remains separately approved.
+
+## Milestone 31: Acessibilidade com axe
+
+- Added `@axe-core/react` and `@axe-core/playwright` as devDependencies.
+- Created `src/lib/accessibility.ts` — `auditAccessibility()` function that runs
+  axe-core against the document in development mode and logs violations to
+  console with grouped output.
+- Created `src/components/AccessibilityAudit.tsx` — React component that calls
+  `auditAccessibility()` on mount via `useEffect`, wrapped around routes in
+  `App.tsx` so every page is audited in development.
+- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
+  (passed), `npm run lint` (0 errors).
+- The next milestones (code splitting do `marked`, React Compiler) remain
+  separately approved.
