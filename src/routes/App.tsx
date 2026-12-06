@@ -1,5 +1,6 @@
 import Header from '../components/Header';
 import ErrorBoundary from '../components/ErrorBoundary';
+import AccessibilityAudit from '../components/AccessibilityAudit';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { PageTitle } from '../lib/title';
@@ -78,7 +79,8 @@ const App = () => {
           appName="Conduit"
           currentUser={session.currentUser} />
         <ErrorBoundary onError={handleError}>
-          <Suspense fallback={<div>Loading...</div>}>
+          <AccessibilityAudit>
+            <Suspense fallback={<div>Loading...</div>}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<LoginRoute />} />
@@ -93,6 +95,7 @@ const App = () => {
               <Route path="/:profileHandle" element={<Profile />} />
             </Routes>
           </Suspense>
+          </AccessibilityAudit>
         </ErrorBoundary>
       </div>
     );
