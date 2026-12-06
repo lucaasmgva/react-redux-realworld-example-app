@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import agent from './agent';
+import agent from '../lib/agent';
 
 const SessionContext = React.createContext(null);
 

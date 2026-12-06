@@ -1,8 +1,8 @@
-import ListErrors from './ListErrors';
+import ListErrors from '../components/ListErrors';
 import React, { useCallback, useState } from 'react';
-import agent from '../agent';
-import { apiErrors } from '../errors';
-import { useSession } from '../session';
+import agent from '../lib/agent';
+import { apiErrors } from '../lib/errors';
+import { useSession } from '../hooks/session';
 import { useNavigate } from 'react-router';
 
 const SettingsForm = props => {

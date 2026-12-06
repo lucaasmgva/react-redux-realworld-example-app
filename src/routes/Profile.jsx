@@ -1,15 +1,15 @@
-import ArticleList from './ArticleList';
+import ArticleList from '../components/ArticleList';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import agent from '../agent';
+import agent from '../lib/agent';
 import {
   keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-import { articleKeys, profileKeys } from '../queries';
-import { useSession } from '../session';
+import { articleKeys, profileKeys } from '../lib/queries';
+import { useSession } from '../hooks/session';
 
 const EditProfileSettings = props => props.isUser ? (
   <Link

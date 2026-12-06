@@ -1,13 +1,13 @@
-import ArticleMeta from './ArticleMeta';
-import CommentContainer from './CommentContainer';
+import ArticleMeta from '../../components/Article/ArticleMeta';
+import CommentContainer from '../../components/Article/CommentContainer';
 import React, { useState } from 'react';
-import agent from '../../agent';
+import agent from '../../lib/agent';
 import { marked } from 'marked';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import { articleKeys, commentKeys } from '../../queries';
-import { apiErrors } from '../../errors';
-import { useSession } from '../../session';
+import { articleKeys, commentKeys } from '../../lib/queries';
+import { apiErrors } from '../../lib/errors';
+import { useSession } from '../../hooks/session';
 
 const ArticleBody = ({ body }) => {
   const [markup, setMarkup] = React.useState('');

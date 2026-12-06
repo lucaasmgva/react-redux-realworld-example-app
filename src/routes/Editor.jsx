@@ -1,10 +1,10 @@
-import ListErrors from './ListErrors';
+import ListErrors from '../components/ListErrors';
 import React, { useCallback, useEffect, useState } from 'react';
-import agent from '../agent';
+import agent from '../lib/agent';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
-import { articleKeys } from '../queries';
-import { apiErrors } from '../errors';
+import { articleKeys } from '../lib/queries';
+import { apiErrors } from '../lib/errors';
 
 const EditorView = props => {
   const [title, setTitle] = useState(props.article ? props.article.title : '');

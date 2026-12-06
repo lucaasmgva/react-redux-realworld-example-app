@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
-import agent from '../agent';
+import agent from '../lib/agent';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { updateArticleCaches } from '../queries';
+import { updateArticleCaches } from '../lib/queries';
 
 const FAVORITED_CLASS = 'btn btn-sm btn-primary';
 const NOT_FAVORITED_CLASS = 'btn btn-sm btn-outline-primary';

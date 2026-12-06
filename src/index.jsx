@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { BrowserRouter } from 'react-router';
 
-import App from './components/App';
-import { SessionProvider } from './session';
+import App from './routes/App';
+import { SessionProvider } from './hooks/session';
 
 const queryClient = new QueryClient({
   defaultOptions: {

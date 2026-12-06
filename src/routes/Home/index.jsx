@@ -2,10 +2,10 @@ import Banner from './Banner';
 import MainView from './MainView';
 import React, { useState } from 'react';
 import Tags from './Tags';
-import agent from '../../agent';
+import agent from '../../lib/agent';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { articleKeys, tagKeys } from '../../queries';
-import { useSession } from '../../session';
+import { articleKeys, tagKeys } from '../../lib/queries';
+import { useSession } from '../../hooks/session';
 
 const HomeView = props => (
   <div className="home-page">
