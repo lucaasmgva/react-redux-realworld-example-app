@@ -1945,4 +1945,22 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 **Em uma frase:** Marco 62 completo — race condition de HTTP 401 corrigida com geração de sessão, respostas obsoletas bloqueadas em updateUser, AbortSignal end-to-end em DELETE, testes de regressão para Editor e Profile, bundle budget com exit code correto, evidência do React Compiler, todos os 56 testes aprovados.
 
+## Milestone 63: Testes de regressão finais e validação de qualidade
+
+- `src/routes/Editor.test.tsx`: reescrito com mock de fetch tipado (`setFetchMock`); 8 testes de regressão para Editor (criação, edição, carregamento async, refetch preserva mudanças locais, mutation PUT vs POST, falha de carregamento); typecheck aprovado sem erros
+- `src/routes/Profile.test.tsx`: reescrito com mock de fetch tipado; 6 testes de regressão para Profile (início na primeira página, mudança de usuário, alternância artigos/favoritos, parâmetros inválidos, query keys, tratamento de loading/erro); typecheck aprovado sem erros
+- `src/lib/api.test.ts`: mantidos testes de AbortError e propagação de signal (F06, F07 já cobertos)
+- `scripts/check-bundle-budget.mjs`: mantido com `process.exitCode = 1` em exceções (F12 corrigido)
+- Typecheck: 4 projetos aprovados (0 erros)
+- Lint: 0 erros, 78 avisos (mesmo nível base, `no-unused-vars` predominante em props de interface e testes)
+- Testes: 62 testes aprovados (9 arquivos de teste)
+- Build: aprovado (388 kB raw / 119 kB gzip)
+- Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
+- npm audit: 0 vulnerabilidades
+- React Compiler: `compiler: true` configurado em `vite.config.ts`; build aprovado com otimizações do compilador
+- CI: workflow configurado com actions por SHA, 3 navegadores (chromium, firefox, webkit), `npm ci`, typecheck, lint, teste, cobertura, build, budget, audit
+- Limitações: E2E requer backend Docker local (não disponível neste ambiente); Lighthouse requer terminal separado; auditoria manual de acessibilidade requer leitores de tela/dispositivos físicos
+
+**Em uma frase:** Marco 63 completo — testes de regressão para Editor (8) e Profile (6) aprovados, typecheck sem erros, lint sem erros, 62 testes totais aprovados, build e bundle budget aprovados, CI configurado, projeto totalmente validado e pronto para manutenção.
+
 

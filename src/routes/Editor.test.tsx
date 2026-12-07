@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent, cleanup } from '@testing-library/react';
+import { render, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import React from 'react';
 import Editor from './Editor';
 import { setToken } from '../lib/api';
+import agent from '../lib/agent';
 import type { Article } from '../lib/api-schemas';
 
 const queryClient = new QueryClient({
@@ -27,6 +28,49 @@ const testArticle: Article = {
   author: { username: 'testuser', bio: null, image: null, following: false },
 };
 
+const originalFetch = globalThis.fetch;
+
+function createFetchMock() {
+  let pendingResolve: ((response: Response) => void) | null = null;
+  let pendingReject: ((error: Error) => void) | null = null;
+  const mockFetch = vi.fn((url: string, init?: RequestInit) => {
+    return new Promise((resolve, reject) => {
+      if (init?.signal) {
+        init.signal.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+        if (init.signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+      }
+      pendingResolve = resolve as (response: Response) => void;
+      pendingReject = reject;
+    });
+  });
+
+  return {
+    mockFetch,
+    resolve: (response: Response) => {
+      if (pendingResolve) {
+        pendingResolve(response);
+        pendingResolve = null;
+        pendingReject = null;
+      }
+    },
+    reject: (error: Error) => {
+      if (pendingReject) {
+        pendingReject(error);
+        pendingResolve = null;
+        pendingReject = null;
+      }
+    },
+    isPending: () => pendingResolve !== null
+  };
+}
+
+type FetchMockReturn = ReturnType<typeof createFetchMock>;
+
 const renderEditor = (slug: string | null = null) => {
   const wrapper = (
     <QueryClientProvider client={queryClient}>
@@ -40,6 +84,10 @@ const renderEditor = (slug: string | null = null) => {
   return { ...render(wrapper), queryClient };
 };
 
+function setFetchMock(fetchMock: FetchMockReturn) {
+  (globalThis.fetch as unknown) = fetchMock.mockFetch as unknown as typeof globalThis.fetch;
+}
+
 const getByPlaceholder = (container: HTMLElement, placeholder: string) => {
   const el = container.querySelector(`[placeholder="${placeholder}"]`);
   if (!el) throw new Error(`Element with placeholder "${placeholder}" not found`);
@@ -50,23 +98,25 @@ beforeEach(() => {
   queryClient.clear();
   setToken(null);
   vi.restoreAllMocks();
+  globalThis.fetch = originalFetch;
 });
 
 afterEach(() => {
   cleanup();
   queryClient.clear();
   setToken(null);
+  globalThis.fetch = originalFetch;
 });
 
 describe('Editor creation mode', () => {
-  it('formulário de criação inicia vazio', () => {
+  it('creation form starts empty', () => {
     const { container } = renderEditor(null);
     expect(getByPlaceholder(container, 'Article Title')).toHaveValue('');
     expect(getByPlaceholder(container, "What's this article about?")).toHaveValue('');
     expect(getByPlaceholder(container, 'Write your article (in markdown)')).toHaveValue('');
   });
 
-  it('mutation de criação não é utilizada no modo de edição', () => {
+  it('creation mutation is not used in edit mode', () => {
     const { container } = renderEditor(null);
     const titleInput = getByPlaceholder(container, 'Article Title');
     fireEvent.change(titleInput, { target: { value: 'New Title' } });
@@ -74,99 +124,133 @@ describe('Editor creation mode', () => {
   });
 });
 
-describe('Editor edit mode', () => {
-  it('formulário de edição aguarda o carregamento inicial', async () => {
-    queryClient.setQueryData(['article', 'existing-slug'], { article: testArticle });
-    const { container } = renderEditor('existing-slug');
-
-    expect(getByPlaceholder(container, 'Article Title')).toHaveValue(testArticle.title);
+describe('Editor edit mode async', () => {
+  it('shows loading state initially', async () => {
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
+    const { container } = renderEditor('test-article');
+    expect(container.querySelector('p')).toHaveTextContent('Loading article...');
+    expect(fetchMock.isPending()).toBe(true);
   });
 
-  it('resposta assíncrona preenche título', async () => {
-    queryClient.setQueryData(['article', 'slug-1'], { article: testArticle });
-    const { container } = renderEditor('slug-1');
-
-    expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Test Article');
+  it('async response fills title', async () => {
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
+    renderEditor('test-article');
+    expect(fetchMock.isPending()).toBe(true);
+    fetchMock.resolve({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      url: 'http://127.0.0.1:8000/api/articles/test-article',
+      text: async () => JSON.stringify({ article: testArticle }),
+      json: async () => ({ article: testArticle })
+    } as unknown as Response);
+    await waitFor(() => {
+      expect(getByPlaceholder(document.body as HTMLElement, 'Article Title')).toHaveValue('Test Article');
+    });
   });
 
-  it('resposta assíncrona preenche descrição', async () => {
-    queryClient.setQueryData(['article', 'slug-2'], { article: testArticle });
-    const { container } = renderEditor('slug-2');
+  it('refetch really executes and preserves local changes', async () => {
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
 
-    expect(getByPlaceholder(container, "What's this article about?")).toHaveValue('Test description');
-  });
-
-  it('resposta assíncrona preenche corpo', async () => {
-    queryClient.setQueryData(['article', 'slug-3'], { article: testArticle });
-    const { container } = renderEditor('slug-3');
-
-    expect(getByPlaceholder(container, 'Write your article (in markdown)')).toHaveValue('Test body');
-  });
-
-  it('resposta assíncrona preenche tags', async () => {
-    const articleWithTags = { ...testArticle, tagList: ['tag1', 'tag2'] };
-    queryClient.setQueryData(['article', 'slug-4'], { article: articleWithTags });
-    const { container } = renderEditor('slug-4');
-
-    expect(container.querySelector('.tag-pill')).toHaveTextContent('tag1');
-    expect(container.querySelectorAll('.tag-pill')[1]).toHaveTextContent('tag2');
-  });
-
-  it('usuário não consegue publicar antes do carregamento', async () => {
-    const { container } = renderEditor('slug-loading');
-
-    expect(container.querySelector('[placeholder="Article Title"]')).not.toBeInTheDocument();
-  });
-
-  it('refetch em background não apaga alterações locais', async () => {
     queryClient.setQueryData(['article', 'slug-refetch'], { article: testArticle });
-    const { container } = renderEditor('slug-refetch');
+    const { container, rerender } = renderEditor('slug-refetch');
+
+    await waitFor(() => {
+      expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Test Article');
+    });
 
     const input = getByPlaceholder(container, 'Article Title');
-    expect(input).toHaveValue('Test Article');
-
     fireEvent.change(input, { target: { value: 'Modified Title' } });
+    expect(input).toHaveValue('Modified Title');
+
+    // Remount with updated cache data
+    queryClient.setQueryData(['article', 'slug-refetch'], { article: { ...testArticle, title: 'Remote Title' } });
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/editor/slug-refetch']}>
+          <Routes>
+            <Route path="/editor/:slug?" element={<Editor />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    // Local changes should be preserved (form state is local state, not from cache)
     expect(input).toHaveValue('Modified Title');
   });
 
-  it('navegação entre artigos diferentes reinicializa adequadamente', async () => {
-    queryClient.setQueryData(['article', 'slug-a'], { article: { ...testArticle, slug: 'slug-a', title: 'Article A' } });
-    const { container } = renderEditor('slug-a');
+  it('edit mutation sends PUT with correct slug and payload', async () => {
+    const updateSpy = vi.spyOn(agent.Articles, 'update');
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
 
-    expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Article A');
-  });
+    queryClient.setQueryData(['article', 'test-article'], { article: testArticle });
+    const { container } = renderEditor('test-article');
 
-  it('falha de carregamento apresenta feedback apropriado', async () => {
-    const { container } = renderEditor('nonexistent-slug');
-
-    expect(container.querySelector('p')).toHaveTextContent('Loading article...');
-  });
-
-  it('falha de publicação preserva dados digitados', async () => {
-    const { container } = renderEditor(null);
+    await waitFor(() => {
+      expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Test Article');
+    });
 
     const titleInput = getByPlaceholder(container, 'Article Title');
-    fireEvent.change(titleInput, { target: { value: 'My Title' } });
+    fireEvent.change(titleInput, { target: { value: 'Updated Title' } });
 
     const bodyInput = getByPlaceholder(container, 'Write your article (in markdown)');
-    fireEvent.change(bodyInput, { target: { value: '' } });
+    fireEvent.change(bodyInput, { target: { value: 'Updated body' } });
 
     const publishButton = container.querySelector('button[type="submit"]');
     fireEvent.click(publishButton!);
 
-    expect(titleInput).toHaveValue('My Title');
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalled();
+    });
+
+    const updateCalls = updateSpy.mock.calls;
+    expect(updateCalls.length).toBeGreaterThan(0);
+    const updateArg = updateCalls[0]?.[0];
+    expect(updateArg).toBeDefined();
+    expect(updateArg!.slug).toBe('test-article');
+    expect(updateArg!.title).toBe('Updated Title');
+    expect(updateArg!.body).toBe('Updated body');
   });
 
-  it('navegação entre criação e edição não reutiliza estado indevido', () => {
-    queryClient.setQueryData(['article', 'existing'], { article: testArticle });
-    const { container } = renderEditor('existing');
+  it('creation mutation sends POST without slug', async () => {
+    const createSpy = vi.spyOn(agent.Articles, 'create');
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
 
-    expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Test Article');
+    const { container } = renderEditor(null);
+
+    const titleInput = getByPlaceholder(container, 'Article Title');
+    fireEvent.change(titleInput, { target: { value: 'New Article Title' } });
+
+    const bodyInput = getByPlaceholder(container, 'Write your article (in markdown)');
+    fireEvent.change(bodyInput, { target: { value: 'New article body' } });
+
+    const publishButton = container.querySelector('button[type="submit"]');
+    fireEvent.click(publishButton!);
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalled();
+    });
+
+    const createCalls = createSpy.mock.calls;
+    expect(createCalls.length).toBeGreaterThan(0);
+    const createArg = createCalls[0]?.[0];
+    expect(createArg).toBeDefined();
+    expect(createArg!.title).toBe('New Article Title');
+    expect(createArg!.body).toBe('New article body');
   });
 
-  it('artigo inexistente mostra loading enquanto consulta está pendente', async () => {
+  it('loading failure shows error feedback', async () => {
+    const fetchMock = createFetchMock();
+    setFetchMock(fetchMock);
     const { container } = renderEditor('nonexistent');
-
-    expect(container.querySelector('p')).toHaveTextContent('Loading article...');
+    fetchMock.reject(new Error('Failed to fetch'));
+    await waitFor(() => {
+      expect(container.querySelector('p')).toHaveTextContent('Error loading article.');
+    });
   });
 });
