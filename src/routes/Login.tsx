@@ -5,10 +5,22 @@ import agent from '../lib/agent';
 import { apiErrors } from '../lib/errors';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
+import type { User } from '../lib/api-schemas';
 
-async function loginAction(prevState, formData) {
+interface LoginState {
+  errors: ReturnType<typeof apiErrors>;
+  user: User | null;
+}
+
+const initialState: LoginState = { errors: null, user: null };
+
+async function loginAction(_prevState: LoginState, formData: FormData): Promise<LoginState> {
   const email = formData.get('email');
   const password = formData.get('password');
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return { errors: { error: ['Invalid form submission'] }, user: null };
+  }
+
   try {
     const payload = await agent.Auth.login(email, password);
     return { errors: null, user: payload.user };
@@ -22,7 +34,7 @@ const Login = () => {
   const navigate = useNavigate();
   const session = useSession();
   const setUser = session.setUser;
-  const [state, formAction, isPending] = useActionState(loginAction, { errors: null, user: null });
+  const [state, formAction, isPending] = useActionState(loginAction, initialState);
 
   useEffect(() => {
     if (state.user) {

@@ -1301,4 +1301,27 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including tags, feeds, and pagination.
 
+## Milestone 48: Convert authentication routes to strict TSX
+
+- Renamed `Login.jsx` and `Register.jsx` to `.tsx`, converting both authentication
+  routes as one cohesive action-form batch.
+- Added local action-state interfaces using the schema-derived `User` type and the
+  existing `apiErrors()` return type. The typed session context now receives the
+  authenticated user without route-level casts or duplicated user shapes.
+- Typed each React 19 action with its previous state, `FormData` payload, and explicit
+  promise result. Form entries are narrowed to strings before reaching the typed
+  agent boundary, with a defensive generic error for malformed programmatic payloads.
+- Preserved required controls, field-level API feedback, pending button state,
+  successful session persistence, and replace navigation to the Home route.
+- Reduced the transitional inventory from 8 to 6 `.jsx` files and increased strict
+  React source from 20 to 22 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: keep similar route actions locally typed until a genuine shared behavior
+  emerges. **Em uma frase:** matching forms do not justify an abstraction when their
+  fields and user-facing flows are still independently understandable.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including registration, login error,
+  session reload, and both axe journeys.
+
 
