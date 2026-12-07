@@ -1492,4 +1492,16 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Decisão: manter `no-console` e `no-unused-vars` como avisos intencionais que não quebram o build. **Em uma frase:** React Compiler na API oficial, typecheck em app/testes/E2E, ESLint type-aware com regras de promessas e unsafe, e dependências legacy removidas.
 - Validação final local: `npm audit` reportou zero vulnerabilidades; `npm run typecheck` passou em app, testes e E2E; `npm run lint` reportou 0 erros e 58 avisos (mesmo nível da base); todos os 25 testes Vitest passaram; a produção build passou; o bundle principal permaneceu em 385,77 kB raw / 118,23 kB gzip.
 
+## Milestone 57: Arquitetura, API, autenticação e correção funcional
+
+- `api.ts`: elimina `return undefined as TResponse` — respostas com corpo vazio agora validam contra o schema Zod via `safeParse(undefined)`, lançando `ResponseValidationError` quando o schema não aceita `undefined`; adicionado suporte a `AbortSignal` na função `request` e propagado para `del`/`get`/`post`/`put`; adicionado `setUnauthorizedHandler` para tratamento centralizado de HTTP 401 sem acoplamento circular
+- `agent.ts`: reexporta `setUnauthorizedHandler` para consumo pelo SessionProvider
+- `session.tsx`: converte `SessionProvider` de classe para componente funcional com `useState`/`useEffect`/`useCallback`; restauração de sessão distingue HTTP 401 (invalida sessão: limpa localStorage, token e queryClient) de falhas transitórias (mantém token); adicionado flag `cancelled` para prevenir race conditions; registrado handler de 401 para invalidar sessão em qualquer resposta 401 da API
+- `Editor.tsx`: removido `Promise.resolve().then()` que contornava `react-hooks/set-state-in-effect`; estado do formulário inicializado diretamente do prop `article`; queryFn não retorna mais `undefined` para parâmetros inválidos (`slug!` com `enabled: Boolean(slug)`)
+- `Profile.tsx`: removido `Promise.resolve().then(() => setPage(0))`; reset de página via `useCallback` estável; queryFn não retorna mais `undefined` (`username!` com `enabled: Boolean(username)`)
+- `Home/index.tsx`: queryFn não retorna mais objeto inventado `{ articles: [], articlesCount: 0 }`; consulta por tag desabilitada via `enabled: feed !== 'tag' || tag !== null` quando não há tag selecionada
+- `api.test.ts`: teste DELETE 204 atualizado para usar `EmptyResponseSchema` (corpo vazio válido apenas quando o schema permite)
+- Decisão: `eslint-disable-next-line react-hooks/set-state-in-effect` usado apenas em casos legítimos de sincronização de estado com parâmetros externos (reset de paginação, marcação de sessão carregada sem token)
+- Validação final local: `npm audit` reportou zero vulnerabilidades; `npm run typecheck` passou em app, testes e E2E; `npm run lint` reportou 0 erros e 56 avisos (mesmo nível da base); todos os 25 testes Vitest passaram; a produção build passou; bundle principal em 386,87 kB raw / 118,72 kB gzip
+
 
