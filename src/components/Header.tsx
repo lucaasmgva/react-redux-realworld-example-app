@@ -1,8 +1,16 @@
-import React from 'react';
 import { Link } from 'react-router';
+import type { User } from '../lib/api-schemas';
 
-const LoggedOutView = props => {
-  if (!props.currentUser) {
+interface UserViewProps {
+  currentUser: User | null;
+}
+
+interface HeaderProps extends UserViewProps {
+  appName: string;
+}
+
+const LoggedOutView = ({ currentUser }: UserViewProps) => {
+  if (!currentUser) {
     return (
       <ul className="nav navbar-nav pull-xs-right">
 
@@ -30,8 +38,8 @@ const LoggedOutView = props => {
   return null;
 };
 
-const LoggedInView = props => {
-  if (props.currentUser) {
+const LoggedInView = ({ currentUser }: UserViewProps) => {
+  if (currentUser) {
     return (
       <ul className="nav navbar-nav pull-xs-right">
 
@@ -55,10 +63,13 @@ const LoggedInView = props => {
 
         <li className="nav-item">
           <Link
-            to={`/@${props.currentUser.username}`}
+            to={`/@${currentUser.username}`}
             className="nav-link">
-            <img src={props.currentUser.image} className="user-pic" alt={props.currentUser.username} />
-            {props.currentUser.username}
+            <img
+              src={currentUser.image ?? undefined}
+              className="user-pic"
+              alt={currentUser.username} />
+            {currentUser.username}
           </Link>
         </li>
 
@@ -69,7 +80,7 @@ const LoggedInView = props => {
   return null;
 };
 
-const Header = ({ appName, currentUser }) => (
+const Header = ({ appName, currentUser }: HeaderProps) => (
   <nav className="navbar navbar-light">
     <div className="container">
 

@@ -1,13 +1,19 @@
-const Tags = props => {
-  const tags = props.tags;
+import type { MouseEvent } from 'react';
+
+interface TagsProps {
+  onClickTag: (tag: string) => void;
+  tags?: string[];
+}
+
+const Tags = ({ onClickTag, tags }: TagsProps) => {
   if (tags) {
     return (
       <div className="tag-list">
         {
           tags.map(tag => {
-            const handleClick = ev => {
+            const handleClick = (ev: MouseEvent<HTMLAnchorElement>) => {
               ev.preventDefault();
-              props.onClickTag(tag);
+              onClickTag(tag);
             };
 
             return (

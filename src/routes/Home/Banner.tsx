@@ -1,4 +1,9 @@
-const Banner = ({ appName, token }) => {
+interface BannerProps {
+  appName: string;
+  token: string | null;
+}
+
+const Banner = ({ appName, token }: BannerProps) => {
   if (token) {
     return null;
   }

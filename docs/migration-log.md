@@ -1217,4 +1217,23 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including the comment flow and axe journeys.
 
+## Milestone 44: Convert shared navigation and Home leaves to strict TSX
+
+- Renamed `Header.jsx`, `Home/Banner.jsx`, and `Home/Tags.jsx` to `.tsx` and added
+  explicit contracts for application name, session token, current user, tag data,
+  selection callback, and anchor click events.
+- Reused the schema-derived `User` type in the header and normalized its nullable
+  image only at the DOM boundary. The logged-in and logged-out navigation branches
+  remain behaviorally unchanged.
+- Preserved the anonymous-only banner and the tag loading/selection behavior without
+  converting the parent Home route in the same batch.
+- Reduced the transitional inventory from 14 to 11 `.jsx` files and increased strict
+  React source from 14 to 17 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: type independent presentation leaves before their stateful route parent.
+  **Em uma frase:** stable child contracts make the later route migration smaller.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including public/authenticated navigation.
+
 
