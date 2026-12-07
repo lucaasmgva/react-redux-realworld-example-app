@@ -1470,4 +1470,16 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   all 25 Vitest tests passed; the production build passed; and all 11 Playwright
   scenarios passed.
 
+## Milestone 55: Encerramento documental
+
+- Reconciliou README.md e migration-log: substituiu "Current milestone" pelos
+  hashes de commit de todos os marcos concluídos (50 a 54).
+- Registrou o inventário final: 0 `.jsx`, 10 `.ts`, 28 `.tsx` em `src/`.
+- Registrou a tag final da migração `v1.0-modernized`, aplicada ao commit `23111fb`.
+- Não houve mudanças de código; apenas documentação e decisão de tag.
+- Decision: encerrar a migração com uma tag no último commit do Marco 54, já que
+  todos os marcos de código foram concluídos e validados. **Em uma frase:** a
+  migração JSX→TSX e lint TS está completa; a tag marca o ponto de estabilidade.
+- Final local validation: workspace limpo, sem mudanças pendentes após o commit.
+
 

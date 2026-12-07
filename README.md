@@ -91,10 +91,10 @@ listed for code changes.
 | 51. TypeScript editor route | Converted article create/update state, tags, route loading, and cache handoff to strict TSX | `05c653a` |
 | 52. TypeScript article route | Converted the article view, Markdown rendering, comment queries/caches, route parameters, and mutation callbacks to strict TSX | `faf0227` |
 | 53. TypeScript closure | Removed the last `.jsx` entry point, updated the HTML script reference, and dropped the `allowJs`/`checkJs` transition from `tsconfig.json` | `e3ce62f` |
-| 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | Current milestone |
+| 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | `23111fb` |
 
-The untouched licensed baseline is tagged `v0-original`; the completed migration
-is tagged `v1.0-modernized`.
+The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
+licensed baseline remains tagged `v0-original`.
 
 ## Decisions
 
