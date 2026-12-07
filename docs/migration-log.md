@@ -1376,4 +1376,34 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   and all 11 Playwright scenarios passed, including the authenticated Settings axe
   audit and the complete behavioral suite.
 
+## Milestone 51: Convert the Editor route to strict TSX
+
+- Renamed `Editor.jsx` to `.tsx` and typed the React 19 action state, `FormData`
+  boundary, editable fields, input events, tag state, route parameter, loaded article,
+  publication callback, and cache handoff.
+- Narrowed every form entry to a string before constructing the schema-derived
+  `ArticleInput`, retaining a defensive generic error for malformed programmatic
+  submissions. Create and update continue to share the same action and API errors.
+- Replaced the agent's overly broad update input with `ArticleInput` plus `slug`.
+  Server-generated article metadata is no longer required merely to edit title,
+  description, body, or tags, while the response remains a validated full `Article`.
+- Extended `articleKeys.detail()` to represent an unresolved route slug. The query
+  function now guards that state before calling the string-only HTTP boundary, and
+  remains disabled until a slug exists.
+- Replaced deprecated numeric `keyCode` handling with `event.key === 'Enter'` and
+  changed tag removal from a click-only icon to a named `type="button"` control with
+  a visible keyboard focus indicator. Existing icon styling and tag behavior remain.
+- Stabilized the publication callback with `useCallback`, preserving detail-cache
+  replacement, article-list invalidation, and replace navigation after success.
+- Reduced the transitional inventory from 3 to 2 `.jsx` files and increased strict
+  React source from 25 to 26 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: model write payloads around editable API fields rather than completed
+  response entities. **Em uma frase:** editing an article should not require fields
+  that only the server can author.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including article creation through the
+  keyboard tag flow and the authenticated Editor axe audit.
+
 

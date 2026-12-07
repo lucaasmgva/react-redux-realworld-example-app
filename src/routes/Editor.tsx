@@ -1,25 +1,54 @@
 import ListErrors from '../components/ListErrors';
-import React, { useActionState, useEffect, useState } from 'react';
+import { useActionState, useCallback, useEffect, useState } from 'react';
+import type { ChangeEvent, KeyboardEvent } from 'react';
 import agent from '../lib/agent';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys } from '../lib/queries';
 import { apiErrors } from '../lib/errors';
 import { PageTitle } from '../lib/title';
+import type { Article, ArticleInput } from '../lib/api-schemas';
 
-async function editorAction(prevState, formData) {
-  const title = formData.get('title') || '';
-  const description = formData.get('description') || '';
-  const body = formData.get('body') || '';
-  const slug = formData.get('slug') || '';
-  const tagListStr = formData.get('tagList') || '';
+interface EditorState {
+  errors: ReturnType<typeof apiErrors>;
+  article: Article | null;
+}
+
+interface EditorViewProps {
+  article?: Article;
+  onPublish: (article: Article) => void;
+}
+
+type ArticleUpdate = Parameters<typeof agent.Articles.update>[0];
+type EditableField = 'title' | 'description' | 'body' | 'tagInput';
+
+const initialState: EditorState = { errors: null, article: null };
+
+async function editorAction(
+  _prevState: EditorState,
+  formData: FormData
+): Promise<EditorState> {
+  const title = formData.get('title');
+  const description = formData.get('description');
+  const body = formData.get('body');
+  const slug = formData.get('slug');
+  const tagListStr = formData.get('tagList');
+  if (
+    typeof title !== 'string' ||
+    typeof description !== 'string' ||
+    typeof body !== 'string' ||
+    typeof slug !== 'string' ||
+    typeof tagListStr !== 'string'
+  ) {
+    return { errors: { error: ['Invalid form submission'] }, article: null };
+  }
   const tagList = tagListStr ? tagListStr.split(',').filter(Boolean) : [];
 
-  const article = { title, description, body, slug, tagList };
+  const article: ArticleInput = { title, description, body, tagList };
 
   try {
     const payload = slug
-      ? await agent.Articles.update(article)
+      ? await agent.Articles.update({ ...article, slug } satisfies ArticleUpdate)
       : await agent.Articles.create(article);
     return { errors: null, article: payload.article };
   } catch (error) {
@@ -28,15 +57,15 @@ async function editorAction(prevState, formData) {
   }
 }
 
-const EditorView = props => {
-  const [title, setTitle] = useState(props.article ? props.article.title : '');
-  const [description, setDescription] = useState(props.article ? props.article.description : '');
-  const [body, setBody] = useState(props.article ? props.article.body : '');
+const EditorView = ({ article, onPublish }: EditorViewProps) => {
+  const [title, setTitle] = useState(article ? article.title : '');
+  const [description, setDescription] = useState(article ? article.description : '');
+  const [body, setBody] = useState(article ? article.body : '');
   const [tagInput, setTagInput] = useState('');
-  const [tagList, setTagList] = useState(props.article ? props.article.tagList : []);
+  const [tagList, setTagList] = useState<string[]>(article ? article.tagList : []);
 
-  const updateField = key => ev => {
-    const value = ev.target.value;
+  const updateField = (key: EditableField) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const value = event.target.value;
     if (key === 'title') setTitle(value);
     else if (key === 'description') setDescription(value);
     else if (key === 'body') setBody(value);
@@ -48,9 +77,9 @@ const EditorView = props => {
   const changeBody = updateField('body');
   const changeTagInput = updateField('tagInput');
 
-  const watchForEnter = ev => {
-    if (ev.keyCode === 13) {
-      ev.preventDefault();
+  const watchForEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
       if (tagInput) {
         setTagInput('');
         setTagList(prev => prev.concat(tagInput));
@@ -59,26 +88,26 @@ const EditorView = props => {
   };
 
   useEffect(() => {
-    if (props.article) {
-      setTitle(props.article.title);
-      setDescription(props.article.description);
-      setBody(props.article.body);
-      setTagList(props.article.tagList);
+    if (article) {
+      setTitle(article.title);
+      setDescription(article.description);
+      setBody(article.body);
+      setTagList(article.tagList);
       setTagInput('');
     }
-  }, [props.article]);
+  }, [article]);
 
-  const removeTag = tag => {
+  const removeTag = (tag: string) => {
     setTagList(prev => prev.filter(item => item !== tag));
   };
 
-  const [state, formAction, isPending] = useActionState(editorAction, { errors: null, article: null });
+  const [state, formAction, isPending] = useActionState(editorAction, initialState);
 
   useEffect(() => {
     if (state.article) {
-      props.onPublish(state.article);
+      onPublish(state.article);
     }
-  }, [state.article, props.onPublish]);
+  }, [state.article, onPublish]);
 
   return (
     <div className="editor-page">
@@ -116,7 +145,7 @@ const EditorView = props => {
                   <textarea
                     name="body"
                     className={`form-control ${state.errors?.body ? 'is-invalid' : ''}`}
-                    rows="8"
+                    rows={8}
                     placeholder="Write your article (in markdown)"
                     value={body}
                     onChange={changeBody}>
@@ -129,7 +158,7 @@ const EditorView = props => {
                   <input
                     name="slug"
                     type="hidden"
-                    value={props.article ? props.article.slug : ''} />
+                    value={article ? article.slug : ''} />
                   <input
                     name="tagList"
                     type="hidden"
@@ -144,10 +173,13 @@ const EditorView = props => {
                   <div className="tag-list">
                     {tagList.map(tag => (
                       <span className="tag-default tag-pill" key={tag}>
-                        <i
-                          className="ion-close-round"
+                        <button
+                          className="tag-remove-button"
+                          type="button"
+                          aria-label={`Remove tag ${tag}`}
                           onClick={() => removeTag(tag)}>
-                        </i>
+                          <i className="ion-close-round" aria-hidden="true"></i>
+                        </button>
                         {tag}
                       </span>
                     ))}
@@ -174,14 +206,19 @@ const Editor = () => {
   const queryClient = useQueryClient();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
-    queryFn: () => agent.Articles.get(slug),
+    queryFn: () => {
+      if (!slug) {
+        return undefined;
+      }
+      return agent.Articles.get(slug);
+    },
     enabled: Boolean(slug)
   });
-  const onPublish = (publishedArticle) => {
+  const onPublish = useCallback((publishedArticle: Article) => {
     queryClient.setQueryData(articleKeys.detail(publishedArticle.slug), { article: publishedArticle });
     queryClient.invalidateQueries({ queryKey: articleKeys.all });
     navigate(`/article/${publishedArticle.slug}`, { replace: true });
-  };
+  }, [navigate, queryClient]);
 
   const article = articleQuery.data?.article;
 
@@ -189,7 +226,7 @@ const Editor = () => {
     <>
       <PageTitle title={article ? article.title : 'New Article - Conduit'} />
       <EditorView
-        article={articleQuery.data && articleQuery.data.article}
+        article={article}
         key={slug || 'new'}
         onPublish={onPublish} />
     </>

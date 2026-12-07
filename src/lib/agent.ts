@@ -26,6 +26,8 @@ type UserUpdate = Partial<Pick<User, 'username' | 'email' | 'bio' | 'image'>> & 
   password?: string;
 };
 
+type ArticleUpdate = ArticleInput & Pick<Article, 'slug'>;
+
 const Auth = {
   current: () => api.get<{ user: User }>('/user', z.object({ user: UserSchema })),
   login: (email: string, password: string) =>
@@ -47,7 +49,7 @@ const Tags = {
 const limit = (count: number, p: number | undefined) =>
   `limit=${count}&offset=${p ? p * count : 0}`;
 
-const omitSlug = (article: Article) => ({ ...article, slug: undefined });
+const omitSlug = ({ slug: _slug, ...article }: ArticleUpdate): ArticleInput => article;
 
 const Articles = {
   all: (page: number) =>
@@ -81,7 +83,7 @@ const Articles = {
   get: (slug: string) => api.get<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema })),
   unfavorite: (slug: string) =>
     api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema })),
-  update: (article: Article) =>
+  update: (article: ArticleUpdate) =>
     api.put<{ article: Article }>(
       `/articles/${article.slug}`,
       z.object({ article: ArticleSchema }),

@@ -86,3 +86,16 @@ a,
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+.editor-page .tag-list .tag-remove-button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.editor-page .tag-list .tag-remove-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

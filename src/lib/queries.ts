@@ -2,7 +2,7 @@ import type { Article } from './api-schemas';
 
 export const articleKeys = {
   all: ['articles'] as const,
-  detail: (slug: string) => ['article', slug] as const,
+  detail: (slug: string | undefined) => ['article', slug] as const,
   list: (scope: string, value: string | null, page: number) =>
     ['articles', scope, value, page] as const
 };
