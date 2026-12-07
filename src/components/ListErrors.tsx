@@ -5,7 +5,7 @@ interface ListErrorsProps {
 const ListErrors = ({ errors }: ListErrorsProps) => {
   if (errors) {
     return (
-      <ul className="error-messages">
+      <ul className="error-messages" data-testid="error-messages">
         {
           Object.keys(errors).map(key => {
             return (

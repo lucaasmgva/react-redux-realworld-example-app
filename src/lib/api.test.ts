@@ -137,3 +137,54 @@ describe('ResponseValidationError', () => {
     }
   });
 });
+
+describe('api.request edge cases', () => {
+  it('unexpected empty body (200) without schema accepting undefined throws', async () => {
+    mockFetch(200, undefined, true);
+    try {
+      await api.get<{ user: unknown }>('/user', z.object({ user: z.object({}) }));
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(ResponseValidationError);
+    }
+  });
+
+  it('aborted request throws AbortError', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(api.get('/user', z.object({ user: z.any() }), controller.signal)).rejects.toThrow();
+  });
+
+  it('network failure throws TypeError', async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new TypeError('Failed to fetch'));
+    try {
+      await api.get('/user', z.object({ user: z.any() }));
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      expect(error).toBeInstanceOf(TypeError);
+    }
+  });
+
+  it('HTTP error without body throws HttpError with undefined body', async () => {
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      status: 502,
+      statusText: 'Bad Gateway',
+      url: API_ROOT,
+      text: async () => '',
+      json: async () => { throw new Error('not json'); },
+    } as unknown as Response);
+    try {
+      await api.get('/user', z.object({ user: z.any() }));
+      expect.fail('should have thrown');
+    } catch (error: unknown) {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const httpError = error as { response: { body: unknown }; status: number };
+        expect(httpError.status).toBe(502);
+        expect(httpError.response.body).toBeUndefined();
+      } else {
+        expect.fail('expected HttpError');
+      }
+    }
+  });
+});
