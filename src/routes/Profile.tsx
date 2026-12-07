@@ -154,7 +154,7 @@ const Profile = ({ favorites = false }: ProfileProps) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    Promise.resolve().then(() => setPage(0));
+    void Promise.resolve().then(() => setPage(0));
   }, [username, favorites]);
 
   const profileQuery = useQuery({

@@ -39,7 +39,7 @@ const Login = () => {
   useEffect(() => {
     if (state.user) {
       setUser(state.user);
-      navigate('/', { replace: true });
+      void navigate('/', { replace: true });
     }
   }, [state.user, setUser, navigate]);
 

@@ -143,7 +143,7 @@ const Settings = () => {
 
   const logout = () => {
     session.logout();
-    navigate('/', { replace: true });
+    void navigate('/', { replace: true });
   };
 
   const currentUser = session.currentUser;

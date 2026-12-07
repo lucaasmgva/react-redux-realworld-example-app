@@ -89,7 +89,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
 
   useEffect(() => {
     if (article) {
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         setTitle(article.title);
         setDescription(article.description);
         setBody(article.body);
@@ -217,9 +217,9 @@ const Editor = () => {
     enabled: Boolean(slug)
   });
   const onPublish = useCallback((publishedArticle: Article) => {
-    queryClient.setQueryData(articleKeys.detail(publishedArticle.slug), { article: publishedArticle });
-    queryClient.invalidateQueries({ queryKey: articleKeys.all });
-    navigate(`/article/${publishedArticle.slug}`, { replace: true });
+    void queryClient.setQueryData(articleKeys.detail(publishedArticle.slug), { article: publishedArticle });
+    void queryClient.invalidateQueries({ queryKey: articleKeys.all });
+    void navigate(`/article/${publishedArticle.slug}`, { replace: true });
   }, [navigate, queryClient]);
 
   const article = articleQuery.data?.article;

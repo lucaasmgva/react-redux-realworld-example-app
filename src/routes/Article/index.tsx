@@ -34,7 +34,7 @@ const ArticleBody = ({ body }: ArticleBodyProps) => {
   useEffect(() => {
     let isCurrent = true;
 
-    Promise.all([import('marked'), import('dompurify')]).then(async ([{ marked }, { default: DOMPurify }]) => {
+    void Promise.all([import('marked'), import('dompurify')]).then(async ([{ marked }, { default: DOMPurify }]) => {
       setMarkup('');
       const html = await marked.parse(body);
       if (isCurrent) {
@@ -169,9 +169,9 @@ const ArticleRoute = () => {
       return agent.Articles.del(slug);
     },
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: articleKeys.detail(slug) });
-      queryClient.invalidateQueries({ queryKey: articleKeys.all });
-      navigate('/', { replace: true });
+      void queryClient.removeQueries({ queryKey: articleKeys.detail(slug) });
+      void queryClient.invalidateQueries({ queryKey: articleKeys.all });
+      void navigate('/', { replace: true });
     }
   });
 

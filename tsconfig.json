@@ -11,6 +11,5 @@
     "target": "ES2022",
     "types": ["vite/client"],
     "verbatimModuleSyntax": true
-  },
-  "include": ["src"]
+  }
 }

@@ -1,8 +1,7 @@
 import eslint from '@eslint/js';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
-import tseslint from '@typescript-eslint/eslint-plugin';
-import tsparser from '@typescript-eslint/parser';
+import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 const baseRules = {
@@ -16,27 +15,11 @@ const baseRules = {
 
 export default [
   {
-    files: ['src/**/*.jsx'],
-    ...react.configs.flat.recommended,
-    languageOptions: {
-      ...react.configs.flat.recommended.languageOptions,
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: globals.browser,
-    },
-    rules: baseRules,
-    settings: {
-      react: {
-        version: '19.3.1',
-      },
-    },
-  },
-  {
     files: ['src/**/*.{ts,tsx}'],
     ...react.configs.flat.recommended,
     languageOptions: {
       ...react.configs.flat.recommended.languageOptions,
-      parser: tsparser,
+      parser: tseslint.parser,
       parserOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
@@ -49,14 +32,21 @@ export default [
     },
     plugins: {
       react,
-      '@typescript-eslint': tseslint,
+      '@typescript-eslint': tseslint.plugin,
       'react-hooks': reactHooks,
     },
     rules: {
       ...baseRules,
-      ...tseslint.configs.recommended.rules,
+      ...tseslint.configs.recommendedTypeChecked.rules,
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'warn',
+      '@typescript-eslint/no-unsafe-member-access': 'warn',
+      '@typescript-eslint/no-unsafe-call': 'warn',
+      '@typescript-eslint/no-unsafe-return': 'warn',
+      '@typescript-eslint/no-unsafe-argument': 'warn',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
     },

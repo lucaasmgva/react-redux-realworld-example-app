@@ -7,7 +7,7 @@ interface AccessibilityAuditProps {
 
 const AccessibilityAudit: React.FC<AccessibilityAuditProps> = ({ children }) => {
   useEffect(() => {
-    auditAccessibility();
+    void auditAccessibility();
   }, []);
 
   return children ?? null;
