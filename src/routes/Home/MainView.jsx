@@ -71,7 +71,6 @@ const MainView = props => {
 
       <ArticleList
         articles={props.articles}
-        loading={props.loading}
         articlesCount={props.articlesCount}
         currentPage={props.currentPage}
         onSetPage={props.onSetPage} />

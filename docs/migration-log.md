@@ -1136,4 +1136,26 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including pagination and both axe journeys.
 
+## Milestone 40: Convert the article-list cluster to strict TSX
+
+- Exported `ArticleListItem` from `src/lib/api-schemas.ts`, deriving the component
+  contract directly from `ArticleListItemSchema` rather than duplicating API fields.
+- Renamed `ArticleList.jsx` and `ArticlePreview.jsx` to `.tsx`. Typed list loading
+  state, pagination inputs, the preview article, and the favorite button mouse event
+  without introducing `any` or changing markup, mutation, cache, or navigation logic.
+- Removed the unused `loading` prop passed by `Home/MainView.jsx`; `ArticleList`
+  already derives its loading state from the absence of `articles`.
+- The first typecheck exposed that the validated profile image is nullable while the
+  DOM `img.src` prop accepts `string | undefined`. `ArticlePreview` now normalizes
+  `null` to `undefined` at the rendering boundary without changing the API schema.
+- Reduced the transitional inventory from 23 to 21 `.jsx` files and increased strict
+  React source from 5 to 7 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: use schema-derived view contracts for server data and keep asynchronous
+  absence explicit at the consuming boundary. **Em uma frase:** validated API types
+  should flow into UI props without being re-declared.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including favorite and pagination flows.
+
 

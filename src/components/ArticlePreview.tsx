@@ -2,12 +2,17 @@ import { Link } from 'react-router';
 import agent from '../lib/agent';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateArticleCaches } from '../lib/queries';
+import type { MouseEvent } from 'react';
+import type { ArticleListItem } from '../lib/api-schemas';
 
 const FAVORITED_CLASS = 'btn btn-sm btn-primary';
 const NOT_FAVORITED_CLASS = 'btn btn-sm btn-outline-primary';
 
-const ArticlePreview = props => {
-  const article = props.article;
+interface ArticlePreviewProps {
+  article: ArticleListItem;
+}
+
+const ArticlePreview = ({ article }: ArticlePreviewProps) => {
   const queryClient = useQueryClient();
   const favoriteMutation = useMutation({
     mutationFn: () => article.favorited ?
@@ -19,7 +24,7 @@ const ArticlePreview = props => {
     FAVORITED_CLASS :
     NOT_FAVORITED_CLASS;
 
-  const handleClick = ev => {
+  const handleClick = (ev: MouseEvent<HTMLButtonElement>) => {
     ev.preventDefault();
     favoriteMutation.mutate();
   };
@@ -28,7 +33,7 @@ const ArticlePreview = props => {
     <div className="article-preview">
       <div className="article-meta">
         <Link to={`/@${article.author.username}`}>
-          <img src={article.author.image} alt={article.author.username} />
+          <img src={article.author.image ?? undefined} alt={article.author.username} />
         </Link>
 
         <div className="info">
@@ -65,6 +70,6 @@ const ArticlePreview = props => {
       </Link>
     </div>
   );
-}
+};
 
 export default ArticlePreview;

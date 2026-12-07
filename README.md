@@ -76,7 +76,8 @@ listed for code changes.
 | 36. Production bundle and CSP | Removed axe from the production bundle and allowed API-provided HTTPS images | See migration log |
 | 37. Accessibility gate | Added Playwright axe journeys and remediated the retained theme's contrast failures | `84ebfee` |
 | 38. Quality gates and documentation | Added lint and Vitest to CI and reconciled the project documentation with the implemented state | `0eb6d3b` |
-| 39. TypeScript component leaves | Converted the error list and pagination leaves to strictly typed TSX | Current milestone |
+| 39. TypeScript component leaves | Converted the error list and pagination leaves to strictly typed TSX | `d9fd080` |
+| 40. TypeScript article-list cluster | Converted article list and preview components to schema-derived TSX contracts | Current milestone |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.
@@ -177,8 +178,8 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
 - **The demo depends on a public third-party API.** It may be slow or unavailable.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
-- **The source migration to TypeScript is incomplete.** There are 23 `.jsx` files,
-  10 `.ts` files, and 5 `.tsx` files under `src/`. JavaScript remains allowed with
+- **The source migration to TypeScript is incomplete.** There are 21 `.jsx` files,
+  10 `.ts` files, and 7 `.tsx` files under `src/`. JavaScript remains allowed with
   `checkJs: false` so the remaining components can move to strict TSX in small,
   compiling batches instead of producing duplicate transitional diagnostics.
 - **Two React component classes remain.** `ErrorBoundary` stays class-based because
@@ -189,7 +190,7 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
 - **Lint is intentionally transitional.** ESLint 9 uses flat config and currently
-  checks the 23 `.jsx` files with JavaScript and React recommended rules. Full
+  checks the 21 `.jsx` files with JavaScript and React recommended rules. Full
   `.ts`/`.tsx` coverage, TypeScript-aware rules, and React Hooks rules are deferred
   to the dedicated lint milestone.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where

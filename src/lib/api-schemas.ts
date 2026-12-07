@@ -65,6 +65,7 @@ export type User = z.infer<typeof UserSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
 export type Comment = z.infer<typeof CommentSchema>;
 export type Article = z.infer<typeof ArticleSchema>;
+export type ArticleListItem = z.infer<typeof ArticleListItemSchema>;
 export type ArticleListResponse = z.infer<typeof ArticleListResponseSchema>;
 export type TagsResponse = z.infer<typeof TagsResponseSchema>;
 export type ArticleInput = z.infer<typeof ArticleInputSchema>;

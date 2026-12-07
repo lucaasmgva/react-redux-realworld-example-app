@@ -1,14 +1,27 @@
 import ArticlePreview from './ArticlePreview';
 import ListPagination from './ListPagination';
+import type { ArticleListItem } from '../lib/api-schemas';
 
-const ArticleList = props => {
-  if (!props.articles) {
+interface ArticleListProps {
+  articles?: ArticleListItem[];
+  articlesCount?: number;
+  currentPage: number;
+  onSetPage: (page: number) => void;
+}
+
+const ArticleList = ({
+  articles,
+  articlesCount,
+  currentPage,
+  onSetPage
+}: ArticleListProps) => {
+  if (!articles) {
     return (
       <div className="article-preview">Loading...</div>
     );
   }
 
-  if (props.articles.length === 0) {
+  if (articles.length === 0) {
     return (
       <div className="article-preview">
         No articles are here... yet.
@@ -19,7 +32,7 @@ const ArticleList = props => {
   return (
     <div>
       {
-        props.articles.map(article => {
+        articles.map(article => {
           return (
             <ArticlePreview article={article} key={article.slug} />
           );
@@ -27,9 +40,9 @@ const ArticleList = props => {
       }
 
       <ListPagination
-        articlesCount={props.articlesCount}
-        currentPage={props.currentPage}
-        onSetPage={props.onSetPage} />
+        articlesCount={articlesCount ?? 0}
+        currentPage={currentPage}
+        onSetPage={onSetPage} />
     </div>
   );
 };
