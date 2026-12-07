@@ -50,6 +50,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "preview": "vite preview --host 127.0.0.1 --port 4100",
+    "check-bundle-budget": "node scripts/check-bundle-budget.mjs",
     "e2e": "node e2e/run.js",
     "e2e:headed": "node e2e/run.js --headed"
   }

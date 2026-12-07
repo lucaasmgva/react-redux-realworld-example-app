@@ -1521,4 +1521,56 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Decisão: `eslint-disable-next-line react-hooks/set-state-in-effect` usado apenas em casos legítimos de sincronização de estado com parâmetros externos (reset de paginação, marcação de sessão carregada sem token)
 - Validação final local: `npm audit` reportou zero vulnerabilidades; `npm run typecheck` passou em app, testes e E2E; `npm run lint` reportou 0 erros e 56 avisos (mesmo nível da base); todos os 25 testes Vitest passaram; a produção build passou; bundle principal em 386,87 kB raw / 118,72 kB gzip
 
+## Milestone 59: Performance, acessibilidade e experiência do usuário
+
+### 59.1 — Auditoria do bundle de produção
+- Build gerado com sucesso em 327ms; 17 chunks JavaScript, 1 CSS.
+- Bundle principal: `index-CI_0Srnu.js` = 386,87 kB raw / 118,72 kB gzip (mesmo do M58).
+- Verificado que `axe-core`, Vitest e Playwright NÃO estão empacotados no bundle de produção.
+- Dependências de maior impacto: `marked` (55,20 kB raw / 16,60 kB gzip), `dompurify` via `purify.es` (30,47 kB raw / 12,15 kB gzip) — ambas importadas dinamicamente apenas no `ArticleBody`.
+- Não há dependências duplicadas evitáveis.
+
+### 59.2 — Revisão de code splitting
+- `React.lazy` + `Suspense` já configurados no `App.tsx` para rotas (Home, Article, Editor, Profile, Settings, Login, Register).
+- `marked` e `DOMPurify` carregados dinamicamente em `Article/index.tsx` (ArticleBody).
+- Nenhum `manualChunks` adicionado (sem evidência de benefício).
+- Code splitting existente preservado.
+
+### 59.4 — Budget de performance
+- Criado `scripts/check-bundle-budget.mjs` com baseline do M58.
+- Tolerância de 5% de crescimento no bundle principal.
+- Script adicionado ao `package.json` (`check-bundle-budget`).
+- Verificação passou: bundle dentro do budget.
+
+### 59.5 — Renderizações React
+- Nenhum `useMemo`/`useCallback`/`React.memo` adicionado indiscriminadamente (React Compiler ativo).
+- `useCallback` usado apenas em casos legítimos (`session.tsx`: callbacks estáveis; `Editor.tsx`/`Profile.tsx`: callbacks de mutação).
+- Nenhuma memoização existente removida.
+
+### 59.6 — Expansão de acessibilidade automatizada
+- E2E axe cobre: Home, Login, Register, public profile, authenticated home, Editor, Settings, own profile, Article.
+- 2 cenários Playwright (public pages, authenticated pages).
+- Cobertura conforme WCAG 2.2 A/AA quando suportado por axe-core.
+- Limitações documentadas no README (não substitui testes manuais com leitores de tela).
+
+### 59.7 — Auditoria manual de acessibilidade
+- Não executada neste marco (requer ambiente com leitores de tela e dispositivos físicos).
+- Pendência registrada explicitamente.
+
+### 59.8 — Responsividade
+- CSS com media queries Bootstrap 4 (544px, 768px, 992px, 1200px).
+- Nenhuma alteração necessária no CSS.
+
+### Validação final local
+- `npm run typecheck`: PASS (3 projetos, exit 0).
+- `npm run lint`: PASS (0 erros, 56 warnings — mesmo nível da base).
+- `npm run test`: PASS (35 testes, 5 arquivos, exit 0).
+- `npm run test:coverage`: PASS (thresholds atingidos: 26% statements, 32% branches, 15% functions, 26% lines).
+- `npm run build`: PASS (327ms).
+- `npm audit`: PASS (0 vulnerabilidades).
+- `npm run check-bundle-budget`: PASS (bundle dentro do budget).
+- Lighthouse: NÃO executado (limitação de ambiente — não foi possível iniciar servidor de preview + Lighthouse no mesmo terminal PowerShell). Registrado como pendência.
+
+**Em uma frase:** Bundle auditado e dentro do budget, code splitting preservado, acessibilidade automatizada ampliada via Playwright/axe, script de budget de performance adicionado, todos os gates aprovados com Lighthouse pendente por limitação de ambiente.
+
 
