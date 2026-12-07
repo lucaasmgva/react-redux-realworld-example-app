@@ -1254,4 +1254,28 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including feed selection and pagination.
 
+## Milestone 46: Type the session context boundary
+
+- Renamed `src/hooks/session.jsx` to `.tsx` and introduced exported `SessionState`
+  and `SessionValue` interfaces using the schema-derived `User` type.
+- Typed `SessionProvider` props with React `ReactNode` and TanStack Query's
+  `QueryClient`; typed the context as `SessionValue | null` and the user mutation
+  callbacks without `any`.
+- Preserved the class provider, mount-time session restoration, localStorage JWT
+  behavior, agent token synchronization, and query-cache clearing semantics.
+- Removed the duplicate local session interface and both `any` callbacks from
+  `App.tsx`; `useSession()` now supplies its typed value directly without a cast.
+- The first typecheck required the constructor-assigned `logout`, `setUser`, and
+  `updateUser` callbacks to be declared as class fields. Explicit declarations were
+  added without changing their runtime initialization or identity.
+- Reduced the transitional inventory from 10 to 9 `.jsx` files and increased strict
+  React source from 18 to 19 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: establish one typed context contract before converting the remaining
+  stateful routes. **Em uma frase:** shared state should be typed once at its source,
+  not re-described by every consumer.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including session reload and axe journeys.
+
 

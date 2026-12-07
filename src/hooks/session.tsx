@@ -1,10 +1,34 @@
-import React, { useContext } from 'react';
+import { Component, createContext, useContext } from 'react';
+import type { ReactNode } from 'react';
+import type { QueryClient } from '@tanstack/react-query';
 import agent from '../lib/agent';
+import type { User } from '../lib/api-schemas';
 
-const SessionContext = React.createContext(null);
+interface SessionState {
+  appLoaded: boolean;
+  currentUser: User | null;
+  token: string | null;
+}
 
-class SessionProvider extends React.Component {
-  constructor(props) {
+interface SessionValue extends SessionState {
+  logout: () => void;
+  setUser: (user: User) => void;
+  updateUser: (user: User) => void;
+}
+
+interface SessionProviderProps {
+  children: ReactNode;
+  queryClient: QueryClient;
+}
+
+const SessionContext = createContext<SessionValue | null>(null);
+
+class SessionProvider extends Component<SessionProviderProps, SessionState> {
+  logout: () => void;
+  setUser: (user: User) => void;
+  updateUser: (user: User) => void;
+
+  constructor(props: SessionProviderProps) {
     super(props);
 
     const token = window.localStorage.getItem('jwt') || null;
@@ -18,7 +42,7 @@ class SessionProvider extends React.Component {
       token
     };
 
-    this.setUser = user => {
+    this.setUser = (user: User) => {
       const nextToken = user.token;
       this.props.queryClient.clear();
       window.localStorage.setItem('jwt', nextToken);
@@ -26,7 +50,7 @@ class SessionProvider extends React.Component {
       this.setState({ currentUser: user, token: nextToken });
     };
 
-    this.updateUser = user => {
+    this.updateUser = (user: User) => {
       this.setState({ currentUser: user });
     };
 
@@ -79,3 +103,4 @@ const useSession = () => {
 };
 
 export { SessionContext, SessionProvider, useSession };
+export type { SessionState, SessionValue };

@@ -6,15 +6,6 @@ import { Route, Routes, useLocation } from 'react-router';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
 
-interface Session {
-  appLoaded: boolean;
-  currentUser: { username: string; email: string; token: string; bio: string | null; image: string | null } | null;
-  token: string | null;
-  logout: () => void;
-  setUser: (user: any) => void;
-  updateUser: (user: any) => void;
-}
-
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Conduit',
   '/login': 'Sign In - Conduit',
@@ -64,7 +55,7 @@ const SettingsRoute = () => {
 };
 
 const App = () => {
-  const session = useSession() as Session;
+  const session = useSession();
   const location = useLocation();
 
   useEffect(() => {
