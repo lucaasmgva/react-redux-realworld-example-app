@@ -1278,4 +1278,27 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including session reload and axe journeys.
 
+## Milestone 47: Convert the Home route to strict TSX
+
+- Renamed `Home/index.jsx` to `.tsx`, completing the Home route cluster. Added the
+  internal feed union `'feed' | 'all' | 'tag'` and its narrower visible-tab union.
+- Typed `HomeView`, article and tag payloads, pagination, selection callbacks, and the
+  `feed`, `tag`, and `page` state using schema-derived article types and the typed
+  session context.
+- Preserved TanStack Query keys and `keepPreviousData`. The tag query branch now
+  returns an explicit empty list if an impossible tag-less tag state is encountered,
+  avoiding a non-null assertion while keeping the normal path unchanged.
+- The first typecheck exposed that the legacy `articlesQuery.data || {}` fallback
+  erased the query result type. Optional chaining now preserves both inference and
+  the existing `undefined` loading state passed to `ArticleList`.
+- Reduced the transitional inventory from 9 to 8 `.jsx` files and increased strict
+  React source from 19 to 20 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: represent route states with literal unions and defend impossible runtime
+  combinations at the query boundary. **Em uma frase:** types narrow the normal path,
+  while defensive code protects persisted or transitional runtime state.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including tags, feeds, and pagination.
+
 

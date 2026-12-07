@@ -1,29 +1,57 @@
 import Banner from './Banner';
 import MainView from './MainView';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Tags from './Tags';
 import agent from '../../lib/agent';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { articleKeys, tagKeys } from '../../lib/queries';
 import { PageTitle } from '../../lib/title';
 import { useSession } from '../../hooks/session';
+import type { ArticleListItem } from '../../lib/api-schemas';
 
-const HomeView = props => (
+type Feed = 'feed' | 'all' | 'tag';
+type FeedTab = Exclude<Feed, 'tag'>;
+
+interface HomeViewProps {
+  articles?: ArticleListItem[];
+  articlesCount?: number;
+  currentPage: number;
+  onClickTag: (tag: string) => void;
+  onSetPage: (page: number) => void;
+  onTabClick: (feed: FeedTab) => void;
+  tab: FeedTab | null;
+  tag: string | null;
+  tags?: string[];
+  token: string | null;
+}
+
+const HomeView = ({
+  articles,
+  articlesCount,
+  currentPage,
+  onClickTag,
+  onSetPage,
+  onTabClick,
+  tab,
+  tag,
+  tags,
+  token
+}: HomeViewProps) => (
   <div className="home-page">
 
-    <Banner token={props.token} appName="Conduit" />
+    <Banner token={token} appName="Conduit" />
 
     <div className="container page">
       <div className="row">
         <MainView
-          articles={props.articles}
-          articlesCount={props.articlesCount}
-          currentPage={props.currentPage}
-          onSetPage={props.onSetPage}
-          onTabClick={props.onTabClick}
-          tab={props.tab}
-          tag={props.tag}
-          token={props.token} />
+          articles={articles}
+          articlesCount={articlesCount}
+          currentPage={currentPage}
+          onSetPage={onSetPage}
+          onTabClick={onTabClick}
+          tab={tab}
+          tag={tag}
+          token={token} />
 
         <div className="col-md-3">
           <div className="sidebar">
@@ -31,8 +59,8 @@ const HomeView = props => (
             <p>Popular Tags</p>
 
             <Tags
-              tags={props.tags}
-              onClickTag={props.onClickTag} />
+              tags={tags}
+              onClickTag={onClickTag} />
 
           </div>
         </div>
@@ -45,8 +73,8 @@ const HomeView = props => (
 const Home = () => {
   const session = useSession();
   const token = session.token;
-  const [feed, setFeed] = useState(token ? 'feed' : 'all');
-  const [tag, setTag] = useState(null);
+  const [feed, setFeed] = useState<Feed>(token ? 'feed' : 'all');
+  const [tag, setTag] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
   const tagsQuery = useQuery({
@@ -61,6 +89,9 @@ const Home = () => {
         return agent.Articles.feed();
       }
       if (feed === 'tag') {
+        if (!tag) {
+          return { articles: [], articlesCount: 0 };
+        }
         return agent.Articles.byTag(tag, page);
       }
       return agent.Articles.all(page);
@@ -68,26 +99,24 @@ const Home = () => {
     placeholderData: keepPreviousData
   });
 
-  const changeFeed = nextFeed => {
+  const changeFeed = (nextFeed: FeedTab) => {
     setFeed(nextFeed);
     setTag(null);
     setPage(0);
   };
 
-  const filterByTag = nextTag => {
+  const filterByTag = (nextTag: string) => {
     setFeed('tag');
     setTag(nextTag);
     setPage(0);
   };
 
-  const articlesPayload = articlesQuery.data || {};
-
   return (
     <>
       <PageTitle path="/" />
       <HomeView
-      articles={articlesPayload.articles}
-      articlesCount={articlesPayload.articlesCount}
+      articles={articlesQuery.data?.articles}
+      articlesCount={articlesQuery.data?.articlesCount}
       currentPage={page}
       onClickTag={filterByTag}
       onSetPage={setPage}
