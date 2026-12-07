@@ -12,7 +12,7 @@ export const commentKeys = {
 };
 
 export const profileKeys = {
-  detail: (username: string) => ['profile', username] as const
+  detail: (username: string | null) => ['profile', username] as const
 };
 
 export const tagKeys = {

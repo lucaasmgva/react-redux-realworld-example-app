@@ -1324,4 +1324,31 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   and all 11 Playwright scenarios passed, including registration, login error,
   session reload, and both axe journeys.
 
+## Milestone 49: Convert profile routes to strict TSX
+
+- Renamed `Profile.jsx` and `ProfileFavorites.jsx` to `.tsx`, converting the profile
+  page, follow control, article tabs, pagination boundary, and favorites wrapper as
+  one cohesive route cluster.
+- Added local component contracts using the schema-derived `Profile`, `User`, and
+  `ArticleListItem` types. The favorites wrapper now exposes no unused prop surface,
+  and the route's optional `favorites` flag has an explicit false default.
+- Removed empty-object query fallbacks that erased inference. Profile and article
+  payloads now retain their validated TanStack Query types through optional chaining,
+  while nullable profile images are normalized only at the DOM boundary.
+- Extended `profileKeys.detail()` to accept `string | null`, matching the unresolved
+  route-parameter state already represented by the query key. The follow mutation
+  also guards both username and profile before calling the string-only agent API.
+- Preserved profile loading behavior, ownership controls, tabs, pagination, title,
+  retry policy, follow/unfollow request selection, and cache replacement semantics.
+- Reduced the transitional inventory from 6 to 4 `.jsx` files and increased strict
+  React source from 22 to 24 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: keep route-specific presentation contracts local and widen shared query
+  keys only to states the route genuinely emits. **Em uma frase:** explicit absence
+  is safer than hiding unresolved server data behind an untyped empty object.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including follow, profile pagination, and
+  both axe journeys.
+
 

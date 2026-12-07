@@ -11,8 +11,36 @@ import {
 import { articleKeys, profileKeys } from '../lib/queries';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
+import type { ArticleListItem, Profile as ProfileData, User } from '../lib/api-schemas';
 
-const EditProfileSettings = props => props.isUser ? (
+interface EditProfileSettingsProps {
+  isUser: boolean;
+}
+
+interface FollowUserButtonProps {
+  disabled: boolean;
+  isUser: boolean;
+  onClick: () => void;
+  user: ProfileData;
+}
+
+interface ProfileViewProps {
+  articles?: ArticleListItem[];
+  articlesCount?: number;
+  currentPage: number;
+  currentUser: User | null;
+  favorites: boolean;
+  followInProgress: boolean;
+  onSetPage: (page: number) => void;
+  onToggleFollow: () => void;
+  profile?: ProfileData;
+}
+
+interface ProfileProps {
+  favorites?: boolean;
+}
+
+const EditProfileSettings = ({ isUser }: EditProfileSettingsProps) => isUser ? (
   <Link
     to="/settings"
     className="btn btn-sm btn-outline-secondary action-btn">
@@ -20,35 +48,48 @@ const EditProfileSettings = props => props.isUser ? (
   </Link>
 ) : null;
 
-const FollowUserButton = props => {
-  if (props.isUser) {
+const FollowUserButton = ({
+  disabled,
+  isUser,
+  onClick,
+  user
+}: FollowUserButtonProps) => {
+  if (isUser) {
     return null;
   }
 
-  const classes = props.user.following ?
+  const classes = user.following ?
     'btn btn-sm action-btn btn-secondary' :
     'btn btn-sm action-btn btn-outline-secondary';
 
   return (
     <button
       className={classes}
-      disabled={props.disabled}
-      onClick={props.onClick}>
+      disabled={disabled}
+      onClick={onClick}>
       <i className="ion-plus-round"></i>
       &nbsp;
-      {props.user.following ? 'Unfollow' : 'Follow'} {props.user.username}
+      {user.following ? 'Unfollow' : 'Follow'} {user.username}
     </button>
   );
 };
 
-const ProfileView = props => {
-  const profile = props.profile;
+const ProfileView = ({
+  articles,
+  articlesCount,
+  currentPage,
+  currentUser,
+  favorites,
+  followInProgress,
+  onSetPage,
+  onToggleFollow,
+  profile
+}: ProfileViewProps) => {
   if (!profile) {
     return null;
   }
 
-  const isUser = props.currentUser &&
-    profile.username === props.currentUser.username;
+  const isUser = Boolean(currentUser && profile.username === currentUser.username);
 
   return (
     <div className="profile-page">
@@ -56,15 +97,15 @@ const ProfileView = props => {
         <div className="container">
           <div className="row">
             <div className="col-xs-12 col-md-10 offset-md-1">
-              <img src={profile.image} className="user-img" alt={profile.username} />
+              <img src={profile.image ?? undefined} className="user-img" alt={profile.username} />
               <h4>{profile.username}</h4>
               <p>{profile.bio}</p>
               <EditProfileSettings isUser={isUser} />
               <FollowUserButton
                 isUser={isUser}
                 user={profile}
-                disabled={props.followInProgress}
-                onClick={props.onToggleFollow} />
+                disabled={followInProgress}
+                onClick={onToggleFollow} />
             </div>
           </div>
         </div>
@@ -77,14 +118,14 @@ const ProfileView = props => {
               <ul className="nav nav-pills outline-active">
                 <li className="nav-item">
                   <Link
-                    className={props.favorites ? 'nav-link' : 'nav-link active'}
+                    className={favorites ? 'nav-link' : 'nav-link active'}
                     to={`/@${profile.username}`}>
                     My Articles
                   </Link>
                 </li>
                 <li className="nav-item">
                   <Link
-                    className={props.favorites ? 'nav-link active' : 'nav-link'}
+                    className={favorites ? 'nav-link active' : 'nav-link'}
                     to={`/@${profile.username}/favorites`}>
                     Favorited Articles
                   </Link>
@@ -92,10 +133,10 @@ const ProfileView = props => {
               </ul>
             </div>
             <ArticleList
-              articles={props.articles}
-              articlesCount={props.articlesCount}
-              currentPage={props.currentPage}
-              onSetPage={props.onSetPage} />
+              articles={articles}
+              articlesCount={articlesCount}
+              currentPage={currentPage}
+              onSetPage={onSetPage} />
           </div>
         </div>
       </div>
@@ -103,12 +144,11 @@ const ProfileView = props => {
   );
 };
 
-const Profile = props => {
+const Profile = ({ favorites = false }: ProfileProps) => {
   const { profileHandle } = useParams();
   const username = profileHandle && profileHandle.startsWith('@') ?
     profileHandle.slice(1) :
     null;
-  const favorites = Boolean(props.favorites);
   const [page, setPage] = useState(0);
   const session = useSession();
   const queryClient = useQueryClient();
@@ -141,7 +181,7 @@ const Profile = props => {
   const followMutation = useMutation({
     mutationFn: () => {
       const profile = profileQuery.data?.profile;
-      if (!profile) {
+      if (!username || !profile) {
         throw new Error('Profile not loaded');
       }
       return profile.following
@@ -152,23 +192,21 @@ const Profile = props => {
       queryClient.setQueryData(profileKeys.detail(username), payload)
   });
 
-  const profilePayload = profileQuery.data || {};
-  const articlesPayload = articlesQuery.data || {};
-  const profile = profilePayload.profile;
+  const profile = profileQuery.data?.profile;
 
   return (
     <>
       {profile && <PageTitle title={`${profile.username} - Conduit`} />}
       <ProfileView
-      articles={articlesPayload.articles}
-      articlesCount={articlesPayload.articlesCount}
+      articles={articlesQuery.data?.articles}
+      articlesCount={articlesQuery.data?.articlesCount}
       currentPage={page}
       currentUser={session.currentUser}
       favorites={favorites}
       followInProgress={followMutation.isPending}
       onSetPage={setPage}
       onToggleFollow={() => followMutation.mutate()}
-      profile={profilePayload.profile} />
+      profile={profile} />
     </>
   );
 };
