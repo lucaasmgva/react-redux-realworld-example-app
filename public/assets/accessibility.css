@@ -73,3 +73,16 @@ a,
   color: #595959 !important;
   border-color: #767676;
 }
+
+.article-page .card .mod-options .comment-delete-button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.article-page .card .mod-options .comment-delete-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

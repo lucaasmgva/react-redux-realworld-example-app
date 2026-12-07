@@ -1177,4 +1177,24 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed.
 
+## Milestone 42: Convert comment display leaves to strict TSX
+
+- Renamed `DeleteButton.jsx`, `Comment.jsx`, and `CommentList.jsx` to `.tsx`, using
+  the schema-derived `Comment` and `User` types and an explicit numeric delete
+  callback throughout the component chain.
+- Normalized nullable comment-author images to `undefined` at the DOM boundary.
+- Replaced the mouse-only clickable trash `<i>` with a semantic `button` named
+  "Delete comment". The icon is decorative, the control is keyboard-operable, and
+  `accessibility.css` preserves the historical visual treatment while adding a
+  visible keyboard focus outline.
+- Reduced the transitional inventory from 19 to 16 `.jsx` files and increased strict
+  React source from 9 to 12 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: accessibility fixes directly exposed by a converted component belong in
+  the same small vertical slice when they preserve intent and require no new design.
+  **Em uma frase:** strict types should not preserve an inaccessible interaction.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including comments and both axe journeys.
+
 

@@ -1,10 +1,16 @@
 import DeleteButton from './DeleteButton';
 import { Link } from 'react-router';
+import type { Comment as CommentModel, User } from '../../lib/api-schemas';
 
-const Comment = props => {
-  const comment = props.comment;
-  const show = props.currentUser &&
-    props.currentUser.username === comment.author.username;
+interface CommentProps {
+  comment: CommentModel;
+  currentUser: User | null;
+  onDelete: (commentId: number) => void;
+}
+
+const Comment = ({ comment, currentUser, onDelete }: CommentProps) => {
+  const show = Boolean(currentUser &&
+    currentUser.username === comment.author.username);
   return (
     <div className="card">
       <div className="card-block">
@@ -14,7 +20,10 @@ const Comment = props => {
         <Link
           to={`/@${comment.author.username}`}
           className="comment-author">
-          <img src={comment.author.image} className="comment-author-img" alt={comment.author.username} />
+          <img
+            src={comment.author.image ?? undefined}
+            className="comment-author-img"
+            alt={comment.author.username} />
         </Link>
         &nbsp;
         <Link
@@ -28,7 +37,7 @@ const Comment = props => {
         <DeleteButton
           show={show}
           commentId={comment.id}
-          onClick={props.onDelete} />
+          onClick={onDelete} />
       </div>
     </div>
   );
