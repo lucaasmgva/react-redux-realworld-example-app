@@ -77,9 +77,10 @@ is tagged `v1.0-modernized`.
 
 ## Decisions
 
-- **Behavior is the migration contract.** The Playwright suite covers registration,
-  login, article creation, Markdown sanitization, favorites, comments, following,
-  and pagination against a disposable local backend.
+- **Behavior and automated accessibility are migration contracts.** The Playwright
+  suite covers registration, login, article creation, Markdown sanitization,
+  favorites, comments, following, and pagination, plus axe audits of public and
+  authenticated pages against a disposable local backend.
 - **Change one axis at a time.** State, build tooling, Router majors, React majors,
   Query, JSX output, transport, security, assets, and delivery were separate
   milestones so regressions and measurements remained attributable.
@@ -148,9 +149,9 @@ npm run e2e
 
 `npm run e2e` builds the pinned Django Ninja RealWorld backend through Docker
 Compose, starts PostgreSQL 18, seeds the fixed follow target, builds the frontend
-with `VITE_API_URL=http://127.0.0.1:8000/api`, runs all seven scenarios, and removes
-the containers, network, and database volume even after failure. Use
-`npm run e2e:headed` for a visible browser.
+with `VITE_API_URL=http://127.0.0.1:8000/api`, runs nine behavior scenarios and two
+axe accessibility scenarios, and removes the containers, network, and database
+volume even after failure. Use `npm run e2e:headed` for a visible browser.
 
 ## Limitations and intentionally deferred work
 
@@ -172,8 +173,10 @@ the containers, network, and database volume even after failure. Use
   separate from dependency and delivery upgrades to avoid an unnecessary rewrite.
 - **Forms do not use `useActionState`.** Existing client-side API mutations work and
   remain behavior-tested; adopting React action forms would change form architecture.
-- **Playwright does not run axe.** Accessibility automation requires agreed rules,
-  baselines, and remediation rather than adding a tool with untriaged failures.
+- **Automated accessibility has defined limits.** Playwright runs axe against the
+  supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
+  authenticated pages. This does not replace keyboard, screen-reader, zoom,
+  reflow, cognitive-accessibility, or other manual testing.
 - **There is no standalone lint script.** TypeScript, build, audit, and E2E are the
   current enforced checks; selecting and configuring lint rules is separate policy.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where

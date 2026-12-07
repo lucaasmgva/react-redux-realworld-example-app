@@ -1062,4 +1062,34 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings), `npm run test` (25 tests), `npm run build`, and all
   nine Playwright scenarios passed.
 
+## Milestone 37: Playwright accessibility gate and contrast remediation
+
+- Added `e2e/accessibility.spec.ts` using the retained
+  `@axe-core/playwright@4.14.1` dependency. The gate runs the axe rules tagged
+  `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a`, and `wcag22aa`,
+  requires zero violations, and reports each failing rule, selector, and failure
+  summary.
+- Added two independent accessibility journeys without editing the existing
+  nine-scenario behavior specification. The public journey audits the home,
+  login, registration, and seeded public-profile states. The authenticated
+  journey registers a disposable user and audits the signed-in home, editor,
+  settings, own profile, and a newly published article with its comment form.
+- The first baseline run failed only the axe `color-contrast` rule. The retained
+  historical theme used light green `#5cb85c`, gray `#b3b3b3`/`#aaaaaa`, and
+  low-opacity outline controls on white, light-gray, and dark banner backgrounds.
+  No rule was disabled and no selector or page was excluded from analysis.
+- Added the 1,462-byte `public/assets/accessibility.css` after the historical
+  theme instead of modifying the vendored source. It introduces accessible
+  green and gray tokens, corrects primary, outline, navigation, profile-action,
+  article-banner, and tag contrast, and preserves the existing layout and assets.
+- The accessibility spec passes both journeys with zero automated WCAG A/AA
+  violations. The original behavior spec remains byte-identical at blob
+  `2762830e34f59feb2dd53ab87ebaadfaa290ad64`.
+- The main production JavaScript remains approximately 383.07 kB raw / 117.27 kB
+  gzip; the accessibility engine remains absent from production. The only new
+  runtime asset is the small static CSS override.
+- Accessibility automation is intentionally not presented as complete conformance:
+  keyboard, screen-reader, zoom, reflow, cognitive-accessibility, and other manual
+  checks remain necessary.
+
 
