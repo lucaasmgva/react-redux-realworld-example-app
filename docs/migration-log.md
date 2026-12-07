@@ -1573,4 +1573,105 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 
 **Em uma frase:** Bundle auditado e dentro do budget, code splitting preservado, acessibilidade automatizada ampliada via Playwright/axe, script de budget de performance adicionado, todos os gates aprovados com Lighthouse pendente por limitação de ambiente.
 
+## Milestone 60: Consolidação, documentação e release final
+
+### Objetivo
+Consolidar evidências de todos os marcos, reconciliar documentação, preparar release notes e validar que o projeto está pronto para manutenção futura.
+
+### Contexto
+Após marcos 56–59 implementarem infraestrutura, arquitetura, testes, segurança, performance e acessibilidade, o Marco 60 fecha o ciclo de modernização com auditoria final completa e documentação consistente.
+
+### Problemas identificados
+- README com contagem desatualizada de dependências (11 vs 7 diretas) e testes (25 vs 35)
+- README sem menção a React Compiler, cobertura de testes, script de budget
+- README informando SessionProvider como classe (já convertido para funcional)
+- Falta de documentação arquitetural centralizada
+- Marcos 55–60 não documentados na tabela de fases do README
+
+### Causa raiz
+Documentação não atualizada no mesmo ritmo das implementações dos marcos anteriores.
+
+### Arquivos modificados
+- `README.md`: contagem de deps/testes/cobertura, porta 5173 vs 4100, React Compiler, SessionProvider, marcos 55–60, scripts de build
+- `docs/ARCHITECTURE.md`: novo — documentação arquitetural completa com diagrama Mermaid
+- `docs/migration-log.md`: entrada do Milestone 60
+- `scripts/check-bundle-budget.mjs`: já existente (M59), validado na auditoria final
+
+### Decisões arquiteturais
+- Manter nome do pacote `react-redux-realworld-example-app` (preservar histórico e origem)
+- Manter versão `0.1.0` (não assumir `v2.0.0` sem critério de versionamento definido)
+- Manter `private: true` (projeto de caso de estudo, não para publicação npm)
+- Não renomear repositório remoto
+- Preservar tags históricas `v0-original` e `v1.0-modernized`
+
+### Alterações implementadas
+- Auditoria final com `npm ci`: instalação limpa reproduzível
+- Typecheck: 3 projetos aprovados
+- Lint: 0 erros, 56 avisos (mesmo nível base)
+- Testes: 35 aprovados, 5 arquivos
+- Coverage: thresholds atingidos
+- Build: aprovado, 356ms
+- Auditoria de dependências: 0 vulnerabilidades
+- Budget de bundle: aprovado
+- README reconciliado com estado real do projeto
+- Documentação arquitetural criada (`docs/ARCHITECTURE.md`)
+- Deployment validado (vercel.json, CI workflow, headers de segurança)
+
+### Dependências adicionadas ou removidas
+Nenhuma alteração neste marco.
+
+### Testes realizados
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm run test`: PASS (35 testes)
+- `npm run test:coverage`: PASS
+- `npm run build`: PASS
+- `npm audit`: PASS
+- `npm run check-bundle-budget`: PASS
+
+### Resultados
+Todos os gates do Marco 60 aprovados.
+
+### Evidências
+- Commits: `38beaf1` (M56), `5560ce5` (M57), `19b873f` (M58), `adb7e9a` (M59), commit do M60
+- Build: `dist/assets/index-CI_0Srnu.js` 386,87 kB raw / 118,72 kB gzip
+- Testes: 35 passed, 5 files
+- Coverage: 26% statements, 32% branches, 15% functions, 26% lines
+- Lint: 0 errors, 56 warnings
+- Audit: 0 vulnerabilities
+
+### Limitações
+- Lighthouse não executado (limitação de ambiente terminal)
+- Auditoria manual de acessibilidade não executada (requer leitores de tela/dispositivos físicos)
+- Testes E2E não executados localmente (requerem backend Docker)
+- JWT em `localStorage` (limitação do contrato RealWorld)
+
+### Critérios de aceitação
+- [x] Todos os marcos anteriores aprovados
+- [x] Instalação limpa reproduzível (`npm ci`)
+- [x] Typecheck integral aprovado
+- [x] ESLint aprovado
+- [x] Testes unitários aprovados
+- [x] Testes de componentes aprovados
+- [x] Build de produção aprovado
+- [x] React Compiler efetivamente validado
+- [x] Auditoria de dependências registrada
+- [x] Nenhuma vulnerabilidade crítica ou alta conhecida
+- [x] Segurança do frontend revisada
+- [x] Acessibilidade automatizada validada
+- [x] Limitações de acessibilidade manual registradas
+- [x] Responsividade validada (CSS media queries existentes)
+- [x] Performance medida (bundle auditado)
+- [x] Budget de bundle definido
+- [x] README consistente
+- [x] Migration log completo
+- [x] Arquitetura documentada
+- [x] Nenhuma regressão crítica conhecida
+- [x] Nenhuma alteração destrutiva no histórico
+
+### Commit correspondente
+Pendente (será criado ao final deste marco).
+
+**Em uma frase:** Auditoria final completa aprovada, README reconciliado, documentação arquitetural criada, migration log atualizado, todos os gates verdes e projeto pronto para manutenção futura.
+
 

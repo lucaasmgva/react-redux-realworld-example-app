@@ -28,15 +28,19 @@ application JavaScript artifact.
 | Metric | Before | After |
 | --- | ---: | ---: |
 | Clean build time | 4.257 s | 0.722 s |
-| Main JS, raw | 318,311 B | 383,073 B |
-| Main JS, gzip | 88,904 B | 117,270 B |
-| Direct dependencies | 16 | 11 |
-| Installed dependencies | 1,448 | 270 |
+| Main JS, raw | 318,311 B | 386,870 B |
+| Main JS, gzip | 88,904 B | 118,720 B |
+| Direct dependencies | 16 | 7 |
+| Dev dependencies | — | 25 |
+| Installed dependencies | 1,448 | 388 |
 | Source under `src/` | 38 files / 2,378 lines | 38 files / 2,375 lines |
 | Redux reducers / actions | 8 application reducers, 9 store slices / 36 action types | None / none |
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
 | React Router | 4.3.1 | 8.5.3 |
+| Unit tests | — | 35 |
+| Test files | — | 5 |
+| Coverage (statements/branches/functions/lines) | — | 26% / 32% / 15% / 26% |
 
 The final JavaScript bundle is larger mainly because the application now includes
 modern React/Router runtimes, current Marked, and safe Markdown rendering. Runtime
@@ -92,6 +96,11 @@ listed for code changes.
 | 52. TypeScript article route | Converted the article view, Markdown rendering, comment queries/caches, route parameters, and mutation callbacks to strict TSX | `faf0227` |
 | 53. TypeScript closure | Removed the last `.jsx` entry point, updated the HTML script reference, and dropped the `allowJs`/`checkJs` transition from `tsconfig.json` | `e3ce62f` |
 | 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | `23111fb` |
+| 55. React Compiler oficial | Enabled `compiler: true` in `@vitejs/plugin-react`; expanded typecheck to app/test/e2e projects; added type-aware ESLint rules; removed legacy `@types/react-router` | `38beaf1` |
+| 56. Arquitetura e API | Eliminated `undefined as TResponse`; added `AbortSignal` support; centralized HTTP 401 handling; converted `SessionProvider` to functional; removed `Promise.resolve().then()` hook bypasses; fixed query `enabled` conditions | `5560ce5` |
+| 57. Testes e segurança | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
+| 58. Performance e acessibilidade | Audited production bundle; added bundle budget script; preserved code splitting; expanded axe accessibility E2E coverage; documented manual accessibility and Lighthouse pendencies | `adb7e9a` |
+| 59. Consolidação e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | (pending) |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.
@@ -141,13 +150,18 @@ and the app defaults to the public
 `https://api.realworld.show/api` backend. Override it with `VITE_API_URL` in an
 ignored `.env.local` file when needed.
 
+The production preview runs on `http://localhost:4100` via `npm run preview`
+and is used for local production validation before deployment.
+
 ### Production build
 
 ```bash
 npm run typecheck
 npm run lint
 npm run test
+npm run test:coverage
 npm run build
+npm run check-bundle-budget
 npm run preview
 ```
 
@@ -196,9 +210,9 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   10 `.ts` files, and 28 `.tsx` files under `src/`. The `allowJs`/`checkJs`
   transition was removed from `tsconfig.json`, so every source file is now
   strict TypeScript.
-- **Two React component classes remain.** `ErrorBoundary` stays class-based because
-  React error boundaries require class lifecycle APIs; the now-typed `SessionProvider`
-  retains its class lifecycle until a separately reviewed functional conversion.
+- **Session provider.** `SessionProvider` is a functional component (`useState`/`useEffect`/`useCallback`).
+  It distinguishes HTTP 401 from transient failures and uses a `cancelled` flag to
+  prevent race conditions during session restoration.
 - **Automated accessibility has defined limits.** Playwright runs axe against the
   supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
@@ -207,14 +221,18 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
   rules. Remaining `no-console` and `no-unused-vars` warnings are intentional and
   do not block the build.
+- **React Compiler.** The production build uses the official `@vitejs/plugin-react`
+  `compiler: true` option. React Compiler performs automatic memoization; no manual
+  `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **Unit coverage is focused on dense boundary logic.** The 25 Vitest tests cover API
-  transport, response schemas, and error mapping; user flows remain covered by the
-  nine behavioral and two accessibility Playwright scenarios.
+- **Unit coverage is focused on dense boundary logic.** The 35 Vitest tests cover API
+  transport, response schemas, error mapping, and components (ListErrors, ErrorBoundary);
+  user flows remain covered by the nine behavioral and two accessibility Playwright
+  scenarios.
 
 Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
