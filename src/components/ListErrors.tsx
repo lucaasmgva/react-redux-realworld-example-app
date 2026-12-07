@@ -1,6 +1,8 @@
-import React from 'react';
+interface ListErrorsProps {
+  errors?: Record<string, string[]> | null;
+}
 
-const ListErrors = ({ errors }) => {
+const ListErrors = ({ errors }: ListErrorsProps) => {
   if (errors) {
     return (
       <ul className="error-messages">

@@ -1117,4 +1117,23 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings from the React root callbacks; all 25 Vitest tests passed;
   the production build passed; and all 11 Playwright scenarios passed.
 
+## Milestone 39: Convert shared component leaves to strict TSX
+
+- Renamed `src/components/ListErrors.jsx` to `ListErrors.tsx` and typed its optional
+  error map as `Record<string, string[]> | null`, matching the `apiErrors()` boundary
+  consumed by the editor, login, and registration routes.
+- Renamed `src/components/ListPagination.jsx` to `ListPagination.tsx`. Added explicit
+  numeric props, page callback, numeric range, and React mouse-event types without
+  changing pagination markup or click behavior.
+- Reduced the transitional JavaScript inventory from 25 to 23 `.jsx` files and
+  increased strict React source from 3 to 5 `.tsx` files. The 10 `.ts` files and
+  `checkJs: false` transition policy remain unchanged.
+- Decision: begin with dependency-light component leaves before converting article,
+  route, or session clusters. **Em uma frase:** type the edges first so later batches
+  inherit explicit contracts.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including pagination and both axe journeys.
+
 

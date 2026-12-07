@@ -1,15 +1,23 @@
-const ListPagination = props => {
-  if (props.articlesCount <= 10) {
+import type { MouseEvent } from 'react';
+
+interface ListPaginationProps {
+  articlesCount: number;
+  currentPage: number;
+  onSetPage: (page: number) => void;
+}
+
+const ListPagination = ({ articlesCount, currentPage, onSetPage }: ListPaginationProps) => {
+  if (articlesCount <= 10) {
     return null;
   }
 
-  const range = [];
-  for (let i = 0; i < Math.ceil(props.articlesCount / 10); ++i) {
+  const range: number[] = [];
+  for (let i = 0; i < Math.ceil(articlesCount / 10); ++i) {
     range.push(i);
   }
 
-  const setPage = page => {
-    props.onSetPage(page);
+  const setPage = (page: number) => {
+    onSetPage(page);
   };
 
   return (
@@ -18,8 +26,8 @@ const ListPagination = props => {
 
         {
           range.map(v => {
-            const isCurrent = v === props.currentPage;
-            const onClick = ev => {
+            const isCurrent = v === currentPage;
+            const onClick = (ev: MouseEvent<HTMLLIElement>) => {
               ev.preventDefault();
               setPage(v);
             };
