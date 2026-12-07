@@ -1,5 +1,3 @@
-import axe from 'axe-core';
-
 interface AxeViolation {
   id: string;
   help: string;
@@ -18,11 +16,12 @@ interface AxeResults {
 }
 
 export const auditAccessibility = async (): Promise<void> => {
-  if (import.meta.env.MODE !== 'development') {
+  if (!import.meta.env.DEV) {
     return;
   }
 
   try {
+    const { default: axe } = await import('axe-core');
     const results = (await axe.run(document)) as AxeResults;
     const violations = results.violations;
 

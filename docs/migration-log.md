@@ -1037,4 +1037,29 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `7931da9e67b1bf0f768d90c3cf3f884953c41185`; the two approved scenarios are
   appended without editing those original tests.
 
+## Milestone 36: Keep axe out of production and allow HTTPS profile images
+
+- Measured the production bundle before the change: the main JavaScript chunk
+  was 1,044,092 B raw / 305.53 kB gzip. `src/lib/accessibility.ts` imported
+  `axe-core` statically even though the audit returned immediately outside
+  development, so the complete accessibility engine remained in production.
+- Replaced the static import with `await import('axe-core')` behind
+  `import.meta.env.DEV`. Vite now removes that branch from production entirely:
+  no axe chunk or axe marker is emitted, while the transformed development
+  module retains a separate dynamic `/node_modules/.vite/deps/axe-core.js`
+  import.
+- Removed unused `@axe-core/react` and declared the directly imported
+  `axe-core@4.14.1` dependency explicitly. `@axe-core/playwright` remains for
+  the separately planned Playwright accessibility milestone.
+- The main production chunk fell to 383,073 B raw / 117.27 kB gzip, a reduction
+  of 661,019 B raw (63.3%) and 188.26 kB gzip (61.6%).
+- Updated the Vercel CSP from `img-src 'self' data:` to
+  `img-src 'self' data: https:`. This permits HTTPS profile/article-author
+  images supplied by the API without allowing insecure HTTP images or changing
+  the remaining script, style, font, connection, or framing policies.
+- Final local validation from a clean `npm ci`: `npm audit` reported zero
+  vulnerabilities; `npm run typecheck`, `npm run lint` (0 errors, two existing
+  `no-console` warnings), `npm run test` (25 tests), `npm run build`, and all
+  nine Playwright scenarios passed.
+
 
