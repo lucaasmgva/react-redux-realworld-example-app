@@ -140,7 +140,7 @@ const EditorView = props => {
                     placeholder="Enter tags"
                     value={tagInput}
                     onChange={changeTagInput}
-                    onKeyUp={watchForEnter} />
+                    onKeyDown={watchForEnter} />
                   <div className="tag-list">
                     {tagList.map(tag => (
                       <span className="tag-default tag-pill" key={tag}>

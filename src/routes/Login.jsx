@@ -21,14 +21,15 @@ async function loginAction(prevState, formData) {
 const Login = () => {
   const navigate = useNavigate();
   const session = useSession();
+  const setUser = session.setUser;
   const [state, formAction, isPending] = useActionState(loginAction, { errors: null, user: null });
 
   useEffect(() => {
     if (state.user) {
-      session.setUser(state.user);
+      setUser(state.user);
       navigate('/', { replace: true });
     }
-  }, [state.user, session, navigate]);
+  }, [state.user, setUser, navigate]);
 
   return (
     <>

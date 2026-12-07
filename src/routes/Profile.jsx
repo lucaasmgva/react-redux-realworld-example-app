@@ -1,5 +1,5 @@
 import ArticleList from '../components/ArticleList';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import agent from '../lib/agent';
 import {
@@ -42,28 +42,6 @@ const FollowUserButton = props => {
 };
 
 const ProfileView = props => {
-  const renderTabs = useCallback(() => {
-    const username = props.profile.username;
-    return (
-      <ul className="nav nav-pills outline-active">
-        <li className="nav-item">
-          <Link
-            className={props.favorites ? 'nav-link' : 'nav-link active'}
-            to={`/@${username}`}>
-            My Articles
-          </Link>
-        </li>
-        <li className="nav-item">
-          <Link
-            className={props.favorites ? 'nav-link active' : 'nav-link'}
-            to={`/@${username}/favorites`}>
-            Favorited Articles
-          </Link>
-        </li>
-      </ul>
-    );
-  }, [props.profile.username, props.favorites]);
-
   const profile = props.profile;
   if (!profile) {
     return null;
@@ -96,7 +74,22 @@ const ProfileView = props => {
         <div className="row">
           <div className="col-xs-12 col-md-10 offset-md-1">
             <div className="articles-toggle">
-              {renderTabs()}
+              <ul className="nav nav-pills outline-active">
+                <li className="nav-item">
+                  <Link
+                    className={props.favorites ? 'nav-link' : 'nav-link active'}
+                    to={`/@${profile.username}`}>
+                    My Articles
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link
+                    className={props.favorites ? 'nav-link active' : 'nav-link'}
+                    to={`/@${profile.username}/favorites`}>
+                    Favorited Articles
+                  </Link>
+                </li>
+              </ul>
             </div>
             <ArticleList
               articles={props.articles}
