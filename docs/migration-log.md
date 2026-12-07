@@ -1236,4 +1236,22 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including public/authenticated navigation.
 
+## Milestone 45: Convert the Home feed view to strict TSX
+
+- Renamed `Home/MainView.jsx` to `.tsx` and introduced the constrained visible-tab
+  union `'feed' | 'all'` for the authenticated and global feed controls.
+- Typed token, selected tag, optional article-list payload, pagination, tab callback,
+  and anchor click events. Article props reuse the schema-derived `ArticleListItem`.
+- Preserved the existing anchors, active classes, tag indicator, feed visibility,
+  and `ArticleList` composition without converting the stateful Home route.
+- Reduced the transitional inventory from 11 to 10 `.jsx` files and increased strict
+  React source from 17 to 18 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: model only the states accepted by a component instead of passing the
+  route's wider internal feed union through every child. **Em uma frase:** narrow UI
+  contracts prevent impossible states at component boundaries.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including feed selection and pagination.
+
 

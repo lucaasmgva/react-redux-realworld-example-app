@@ -81,7 +81,8 @@ listed for code changes.
 | 41. TypeScript article metadata | Converted article actions and metadata components to schema-derived TSX contracts | `30a9565` |
 | 42. TypeScript comment leaves | Converted comment display leaves to TSX and made comment deletion keyboard-operable | `3b1da1c` |
 | 43. TypeScript comment container | Converted comment input/container to TSX and restored typed API error rendering | `e3af44d` |
-| 44. TypeScript shared navigation | Converted the header, banner, and tag selector to strict TSX | Current milestone |
+| 44. TypeScript shared navigation | Converted the header, banner, and tag selector to strict TSX | `f16c358` |
+| 45. TypeScript Home feed view | Converted feed tabs and article-list composition to strict TSX | Current milestone |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.
@@ -182,8 +183,8 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
 - **The demo depends on a public third-party API.** It may be slow or unavailable.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
-- **The source migration to TypeScript is incomplete.** There are 11 `.jsx` files,
-  10 `.ts` files, and 17 `.tsx` files under `src/`. JavaScript remains allowed with
+- **The source migration to TypeScript is incomplete.** There are 10 `.jsx` files,
+  10 `.ts` files, and 18 `.tsx` files under `src/`. JavaScript remains allowed with
   `checkJs: false` so the remaining components can move to strict TSX in small,
   compiling batches instead of producing duplicate transitional diagnostics.
 - **Two React component classes remain.** `ErrorBoundary` stays class-based because
@@ -194,7 +195,7 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
 - **Lint is intentionally transitional.** ESLint 9 uses flat config and currently
-  checks the 11 `.jsx` files with JavaScript and React recommended rules. Full
+  checks the 10 `.jsx` files with JavaScript and React recommended rules. Full
   `.ts`/`.tsx` coverage, TypeScript-aware rules, and React Hooks rules are deferred
   to the dedicated lint milestone.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
