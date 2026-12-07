@@ -1020,9 +1020,20 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   identify a first bad commit honestly. The source boundary for the later
   list-schema regression is still `251133b` by diff and blame, but it is not
   reported as a successful automated bisect result.
-- Final local validation: `npm run typecheck`, `npm run lint` (0 errors, two
-  existing `no-console` warnings), `npm run test` (25 tests), `npm run build`,
-  and all nine Playwright scenarios passed. The original seven-test blob remains
+- Correction (Milestone 35): the quality CI job for `9bae600` failed only at
+  `npm audit`. ESLint 8's transitive chain `file-entry-cache` -> `flat-cache` ->
+  `rimraf` -> `glob` exposed GHSA-c6wh-w8c3-cv3g. ESLint `8.57.1` retained the
+  vulnerable chain, while `npm audit fix --force` proposed ESLint 10, which is
+  outside `eslint-plugin-react@7.37.5`'s supported peer range. Updated to the
+  latest compatible ESLint 9 release (`9.39.5`) and migrated `.eslintrc.json`
+  to `eslint.config.js`, preserving the same browser/JSX scope, recommended
+  rules, React settings, and project overrides. The lockfile now resolves
+  `file-entry-cache@8.0.0` and `flat-cache@4.0.1`, without the vulnerable
+  `glob`/`rimraf` path.
+- Final local validation from a clean `npm ci`: `npm audit` reported zero
+  vulnerabilities; `npm run typecheck`, `npm run lint` (0 errors, two existing
+  `no-console` warnings), `npm run test` (25 tests), `npm run build`, and all
+  nine Playwright scenarios passed. The original seven-test blob remains
   `7931da9e67b1bf0f768d90c3cf3f884953c41185`; the two approved scenarios are
   appended without editing those original tests.
 
