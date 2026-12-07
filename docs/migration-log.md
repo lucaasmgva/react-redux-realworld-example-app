@@ -1012,11 +1012,14 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `props.profile.username` before the profile query had produced data. The
   effects now depend on the stable `setUser` callback, the tag handler uses
   `keydown`, and the profile view returns before reading profile fields.
-- Historical worktrees did not produce a valid first-bad-commit result: the
-  parent of the Zod commit (`8e83153`) also reproduced two failures in the
-  current environment, contradicting its recorded historical green run. The
-  source boundary for the list-schema regression is still `251133b` by diff and
-  blame, but it is not reported as a successful automated bisect result.
+- Historical worktrees did not produce a valid first-bad-commit result. Clean
+  `npm ci` runs of both the requested lower bound `e9313bd` (Milestone 26) and
+  `8e83153` reproduced the favorite/profile failures in the current backend
+  environment, contradicting their recorded historical green runs. Because the
+  bisect interval has no currently reproducible good endpoint, Git cannot
+  identify a first bad commit honestly. The source boundary for the later
+  list-schema regression is still `251133b` by diff and blame, but it is not
+  reported as a successful automated bisect result.
 - Final local validation: `npm run typecheck`, `npm run lint` (0 errors, two
   existing `no-console` warnings), `npm run test` (25 tests), `npm run build`,
   and all nine Playwright scenarios passed. The original seven-test blob remains
