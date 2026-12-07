@@ -1,12 +1,23 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
+import type { User } from '../../lib/api-schemas';
 
-const CommentInput = ({ currentUser, onSubmit }) => {
+interface CommentInputProps {
+  currentUser: User;
+  onSubmit: (body: string) => void;
+}
+
+const CommentInput = ({ currentUser, onSubmit }: CommentInputProps) => {
   const [body, setBody] = useState('');
 
-  const createComment = ev => {
+  const createComment = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     onSubmit(body);
     setBody('');
+  };
+
+  const changeBody = (ev: ChangeEvent<HTMLTextAreaElement>) => {
+    setBody(ev.target.value);
   };
 
   return (
@@ -15,13 +26,13 @@ const CommentInput = ({ currentUser, onSubmit }) => {
         <textarea className="form-control"
           placeholder="Write a comment..."
           value={body}
-          onChange={ev => setBody(ev.target.value)}
-          rows="3">
+          onChange={changeBody}
+          rows={3}>
         </textarea>
       </div>
       <div className="card-footer">
         <img
-          src={currentUser.image}
+          src={currentUser.image ?? undefined}
           className="comment-author-img"
           alt={currentUser.username} />
         <button

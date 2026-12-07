@@ -1197,4 +1197,24 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including comments and both axe journeys.
 
+## Milestone 43: Convert comment input and container to strict TSX
+
+- Renamed `CommentInput.jsx` and `CommentContainer.jsx` to `.tsx`, completing the
+  article comment component cluster. Props now use the existing `User`, `Comment`,
+  and `HttpErrorBody` types, with explicit string-submit and numeric-delete callbacks.
+- Typed the form-submit and textarea-change events, converted the numeric `rows`
+  attribute to a number, and normalized nullable current-user images at the DOM edge.
+- Replaced the lone invalid `<list-errors>` custom element with the existing typed
+  `<ListErrors>` component. Comment API errors from `apiErrors(addComment.error)` are
+  now rendered instead of being assigned as an inert property on an unknown element.
+- Reduced the transitional inventory from 16 to 14 `.jsx` files and increased strict
+  React source from 12 to 14 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: remove accidental pseudo-components when a real typed component already
+  defines the intended contract. **Em uma frase:** migration should expose and repair
+  silent rendering mistakes, not encode them into TypeScript.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including the comment flow and axe journeys.
+
 
