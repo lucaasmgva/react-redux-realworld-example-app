@@ -115,11 +115,20 @@ licensed baseline remains tagged `v0-original`.
   suite covers registration, login, article creation, Markdown sanitization,
   favorites, comments, following, and pagination, plus axe audits of public and
   authenticated pages against a disposable local backend.
+- **Keep legacy-theme accessibility fixes scoped to affected surfaces.** Contrast
+  overrides target article previews and home-page tags without changing the same
+  metadata classes on dark article banners. **Em uma frase:** accessibility fixes
+  override the smallest legacy-theme surface that proves the cross-browser issue.
 - **Change one axis at a time.** State, build tooling, Router majors, React majors,
   Query, JSX output, transport, security, assets, and delivery were separate
   milestones so regressions and measurements remained attributable.
 - **Use TanStack Query for server state and context for the session.** The small JWT
   session did not justify retaining a global Redux store.
+- **Keep session mutation callbacks stable across generation changes.** Session
+  actions read the authoritative authentication snapshot when invoked instead of
+  capturing the rendered generation, preventing completed authentication effects
+  from repeatedly replacing browser history. **Em uma frase:** session callbacks
+  stay stable while generation changes remain monotonic and authoritative.
 - **Preserve public behavior and URLs.** The original UI, English copy, RealWorld API
   shapes, JWT storage behavior, and routes such as `/@username` remain compatible.
 - **Sanitize after parsing Markdown.** Marked parses article bodies and DOMPurify

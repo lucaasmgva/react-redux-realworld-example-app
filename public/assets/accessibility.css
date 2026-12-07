@@ -74,6 +74,18 @@ a,
   border-color: #767676;
 }
 
+.article-preview .article-meta .info .date,
+.article-preview .preview-link p,
+.article-preview .preview-link span {
+  color: #595959;
+}
+
+.home-page .sidebar .tag-default.tag-pill {
+  color: #ffffff !important;
+  background-color: #2f7d32;
+  border-color: #2f7d32;
+}
+
 .article-page .card .mod-options .comment-delete-button {
   padding: 0;
   border: 0;

@@ -36,13 +36,13 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   const setUser = useCallback(
     (user: User) => {
       const nextToken = user.token;
-      const nextGeneration = state.generation + 1;
+      const nextGeneration = getAuthSnapshot().generation + 1;
       queryClient.clear();
       window.localStorage.setItem('jwt', nextToken);
       agent.setAuthSnapshot(nextToken, nextGeneration);
       setState({ currentUser: user, token: nextToken, appLoaded: true, generation: nextGeneration });
     },
-    [queryClient, state.generation]
+    [queryClient]
   );
 
   // Centraliza a invalidação de sessão para ser usada por logout, HTTP 401
@@ -67,13 +67,13 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
 
   const updateUser = useCallback((user: User) => {
     const nextToken = user.token;
-    const nextGeneration = state.generation + 1;
+    const nextGeneration = getAuthSnapshot().generation + 1;
     if (nextToken) {
       window.localStorage.setItem('jwt', nextToken);
       agent.setAuthSnapshot(nextToken, nextGeneration);
     }
     setState(prev => ({ ...prev, currentUser: user, token: nextToken, generation: nextGeneration }));
-  }, [state.generation]);
+  }, []);
 
   const logout = useCallback(() => {
     invalidateSession();
