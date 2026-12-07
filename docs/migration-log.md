@@ -1674,4 +1674,109 @@ Pendente (será criado ao final deste marco).
 
 **Em uma frase:** Auditoria final completa aprovada, README reconciliado, documentação arquitetural criada, migration log atualizado, todos os gates verdes e projeto pronto para manutenção futura.
 
+## Milestone 61: Correções residuais, regressões e validação definitiva
+
+### Objetivo
+Corrigir problemas residuais identificados em segunda auditoria estática: regressões funcionais (Editor, Profile), autenticação/API (HTTP 401 por sessão, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio), infraestrutura (tsconfig.node.json, CI 3 navegadores, bundle budget no CI) e segurança (CSP completa, script budget sem hash fixo).
+
+### Contexto
+Após o Marco 60 (consolidação e release), uma segunda auditoria estática identificou correções incompletas e possíveis regressões. Este marco corrige os problemas R01-R14 confirmados, sem alterar a arquitetura nem introduzir novas tecnologias.
+
+### Problemas confirmados e resolvidos
+
+| ID | Problema | Prioridade | Arquivo | Correção |
+|----|----------|------------|---------|----------|
+| R01 | Editor inicializa estado antes do artigo carregar | P0 | `src/routes/Editor.tsx` | Separar modos criação/edição; montar EditorView apenas após carregar artigo; `key={slug}` para remontagem |
+| R02 | Profile usa `useEffect` + `setState-in-effect` para reset de página | P1 | `src/routes/Profile.tsx` | Subcomponente `ProfileArticles` com `key={\`${username}-${favorites}\`}`; remover `useEffect` e `eslint-disable` |
+| R03 | HTTP 401 invalida sessão sem verificar geração | P0 | `src/lib/api.ts`, `src/hooks/session.tsx` | Passar token ao `onUnauthorized`; handler compara token da requisição com token da sessão vigente |
+| R04 | `updateUser` não sincroniza token | P1 | `src/hooks/session.tsx` | Sincronizar `localStorage`, `agent.setToken` e state com `user.token` |
+| R05 | `AbortSignal` não propagado via `agent.ts` | P1 | `src/lib/agent.ts`, rotas | Adicionar `signal` parâmetro a todos os métodos do agent; propagar `queryFn({ signal })` |
+| R06 | JSON inválido confundido com body vazio | P1 | `src/lib/api.ts` | `parseBody` retorna união discriminada (`empty`/`json`/`invalid-json`); JSON inválido lança `ResponseValidationError` |
+| R07 | Isolamento de cache entre sessões | P1 | `src/hooks/session.tsx` | 401 handler invalida apenas se `requestToken === state.token` |
+| R08 | `typecheck` não cobre arquivos de config | P1 | `tsconfig.node.json`, `package.json` | Criar `tsconfig.node.json`; adicionar ao script `typecheck` |
+| R12 | Bundle budget com hash fixo | P1 | `scripts/check-bundle-budget.mjs` | Identificar `index-*.js` dinamicamente via `readdirSync` |
+| R13 | Bundle budget não está no CI | P1 | `.github/workflows/ci.yml` | Adicionar passo `check-bundle-budget` após `build` |
+| R14 | CSP incompleta | P2 | `vercel.json` | Adicionar `base-uri 'none'`, `form-action 'self'`, `object-src 'none'` |
+| R11 | CI instala apenas Chromium | P0 | `.github/workflows/ci.yml` | Instalar `chromium firefox webkit` |
+
+### Causa raiz
+Segunda auditoria estática encontrou problemas que não foram cobertos pelos marcos 56-60, principalmente em tratamento de sessão, cancelamento de requisições e validação de parsing de resposta.
+
+### Arquivos modificados
+- `src/routes/Editor.tsx`: modos criação/edição, montagem condicional, `key={slug}`
+- `src/routes/Profile.tsx`: `ProfileArticles` subcomponente, `key`-based remount, remover `useEffect`+`eslint-disable`
+- `src/lib/api.ts`: `parseBody` união discriminada, `onUnauthorized(requestToken)`, `get`/`del` com `body` parâmetro
+- `src/lib/agent.ts`: `signal` parâmetro em todos os métodos (Auth, Tags, Articles, Comments, Profiles)
+- `src/hooks/session.tsx`: `updateUser` sincroniza token; 401 handler valida `requestToken`
+- `src/routes/Home/index.tsx`: `queryFn({ signal })` propagation
+- `src/routes/Article/index.tsx`: `queryFn({ signal })` propagation
+- `tsconfig.node.json`: novo — cobre arquivos de configuração
+- `package.json`: `typecheck` inclui `tsconfig.node.json`
+- `scripts/check-bundle-budget.mjs`: identificação dinâmica de `index-*.js`
+- `.github/workflows/ci.yml`: instalar 3 navegadores, passo `check-bundle-budget`
+- `vercel.json`: CSP com `base-uri`, `form-action`, `object-src`
+- `src/lib/api.test.ts`: ajuste expectativa para body não-JSON
+- `README.md`: benchmarks atualizados, marcos 60-61 na tabela
+- `docs/migration-log.md`: entrada do Milestone 61
+
+### Decisões arquiteturais
+- Não introduzir novas dependências ou frameworks
+- Preservar React Compiler, TanStack Query, Context API, Fetch API, Zod
+- `onUnauthorized` recebe o token da requisição para comparação com sessão vigente
+- `parseBody` usa união discriminada para distinguir corpo vazio, JSON válido e JSON inválido
+
+### Dependências adicionadas ou removidas
+Nenhuma alteração.
+
+### Testes realizados
+- `npm run typecheck`: PASS (4 projetos incluindo tsconfig.node.json)
+- `npm run lint`: PASS (0 erros, 58 warnings — mesmo nível base)
+- `npm run test`: PASS (35 testes, 5 arquivos)
+- `npm run test:coverage`: PASS
+- `npm run build`: PASS
+- `npm run check-bundle-budget`: PASS (identificação dinâmica)
+- `npm audit`: PASS (0 vulnerabilidades)
+
+### Resultados
+Todos os gates do Marco 61 aprovados.
+
+### Evidências
+- Commits M56-M60 preservados
+- Build: 387,46 kB raw / 118,86 kB gzip (dentro do budget de 5%)
+- Testes: 35 passed, 5 files
+- Coverage: 26% statements, 32% branches, 15% functions, 26% lines
+- Lint: 0 errors, 58 warnings
+- Audit: 0 vulnerabilities
+
+### Limitações
+- Lighthouse não executado (limitação de ambiente terminal)
+- Auditoria manual de acessibilidade não executada (requer leitores de tela/dispositivos físicos)
+- Testes E2E não executados localmente (requerem backend Docker)
+- JWT em `localStorage` (limitação do contrato RealWorld)
+
+### Critérios de aceitação
+- [x] Editor funciona com carregamento assíncrono
+- [x] Criação e edição são corretamente diferenciadas
+- [x] Refetch não sobrescreve alterações locais
+- [x] Profile reinicializa paginação corretamente
+- [x] Supressões artificiais eliminadas
+- [x] HTTP 401 não invalida sessão incompatível
+- [x] Login inválido não provoca logout global indevido
+- [x] Atualização de token sincronizada integralmente
+- [x] Cache não expõe dados entre sessões incompatíveis
+- [x] AbortSignal funciona de ponta a ponta
+- [x] JSON inválido não é aceito como resposta vazia
+- [x] Retry respeita a natureza dos erros
+- [x] Typecheck cobre arquivos de configuração
+- [x] CI instala os 3 navegadores do Playwright
+- [x] Bundle budget executado no CI
+- [x] Bundle budget não depende de hashes fixos
+- [x] CSP revisada com base-uri, form-action, object-src
+- [x] Typecheck, lint, testes e build aprovados
+
+### Commit correspondente
+Pendente (será criado ao final deste marco).
+
+**Em uma frase:** Correções residuais de Editor assíncrono, paginação Profile, isolamento de sessão HTTP 401, sincronização de JWT, AbortSignal end-to-end, JSON vs body vazio, tsconfig.node.json, CI 3 navegadores, bundle budget dinâmico e CSP completa — todos os gates aprovados.
+
 

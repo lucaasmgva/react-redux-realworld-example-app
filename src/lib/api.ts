@@ -12,9 +12,9 @@ import {
 const API_ROOT = import.meta.env.VITE_API_URL || 'https://api.realworld.show/api';
 
 let token: string | null = null;
-let onUnauthorized: (() => void) | null = null;
+let onUnauthorized: ((_requestToken: string | null) => void) | null = null;
 
-export const setUnauthorizedHandler = (handler: (() => void) | null) => {
+export const setUnauthorizedHandler = (handler: ((_requestToken: string | null) => void) | null) => {
   onUnauthorized = handler;
 };
 
@@ -41,16 +41,15 @@ export class ResponseValidationError extends Error {
   }
 }
 
-const parseBody = async (response: Response): Promise<unknown> => {
+const parseBody = async (response: Response): Promise<{ type: 'empty'; value: undefined } | { type: 'json'; value: unknown } | { type: 'invalid-json'; text: string }> => {
   const text = await response.text();
   if (!text) {
-    return undefined;
+    return { type: 'empty', value: undefined };
   }
   try {
-    return JSON.parse(text);
+    return { type: 'json', value: JSON.parse(text) };
   } catch {
-    // Corpo não-JSON (ex.: HTML de 500/502): trata como corpo indefinido.
-    return undefined;
+    return { type: 'invalid-json', text };
   }
 };
 
@@ -79,16 +78,17 @@ const request = async <TResponse>(
   });
 
   if (!response.ok) {
-    const errorBody = await parseBody(response);
+    const parsedBody = await parseBody(response);
+    const errorBody = parsedBody.type === 'json' ? parsedBody.value : parsedBody.type === 'invalid-json' ? parsedBody.text : undefined;
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
     if (response.status === 401) {
-      onUnauthorized?.();
+      onUnauthorized?.(token);
     }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
   }
 
   const parsedBody = await parseBody(response);
-  if (parsedBody === undefined) {
+  if (parsedBody.type === 'empty') {
     const validation = schema.safeParse(undefined);
     if (!validation.success) {
       throw new ResponseValidationError(
@@ -97,8 +97,13 @@ const request = async <TResponse>(
     }
     return validation.data;
   }
+  if (parsedBody.type === 'invalid-json') {
+    throw new ResponseValidationError(
+      `Response validation failed for ${response.url}: invalid JSON in response body`
+    );
+  }
   try {
-    return schema.parse(parsedBody);
+    return schema.parse(parsedBody.value);
   } catch (error) {
     throw new ResponseValidationError(
       `Response validation failed for ${response.url}: ${error instanceof Error ? error.message : String(error)}`
@@ -106,11 +111,11 @@ const request = async <TResponse>(
   }
 };
 
-const del = <TResponse>(url: string, schema: z.ZodType<TResponse>, signal?: AbortSignal): Promise<TResponse> =>
-  request<TResponse>('DELETE', url, schema, undefined, signal);
+const del = <TResponse>(url: string, schema: z.ZodType<TResponse>, body?: unknown, signal?: AbortSignal): Promise<TResponse> =>
+  request<TResponse>('DELETE', url, schema, body, signal);
 
-const get = <TResponse>(url: string, schema: z.ZodType<TResponse>, signal?: AbortSignal): Promise<TResponse> =>
-  request<TResponse>('GET', url, schema, undefined, signal);
+const get = <TResponse>(url: string, schema: z.ZodType<TResponse>, body?: unknown, signal?: AbortSignal): Promise<TResponse> =>
+  request<TResponse>('GET', url, schema, body, signal);
 
 const post = <TResponse>(
   url: string,

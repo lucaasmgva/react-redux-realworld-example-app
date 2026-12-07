@@ -114,21 +114,21 @@ const ArticleRoute = () => {
   const session = useSession();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!slug) {
         throw new Error('Article slug not loaded');
       }
-      return agent.Articles.get(slug);
+      return agent.Articles.get(slug, signal);
     },
     enabled: Boolean(slug)
   });
   const commentsQuery = useQuery({
     queryKey: commentKeys.list(slug),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!slug) {
         throw new Error('Article slug not loaded');
       }
-      return agent.Comments.forArticle(slug);
+      return agent.Comments.forArticle(slug, signal);
     },
     enabled: Boolean(slug)
   });

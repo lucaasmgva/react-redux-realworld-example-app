@@ -28,8 +28,8 @@ application JavaScript artifact.
 | Metric | Before | After |
 | --- | ---: | ---: |
 | Clean build time | 4.257 s | 0.722 s |
-| Main JS, raw | 318,311 B | 386,870 B |
-| Main JS, gzip | 88,904 B | 118,720 B |
+| Main JS, raw | 318,311 B | 387,463 B |
+| Main JS, gzip | 88,904 B | 118,860 B |
 | Direct dependencies | 16 | 7 |
 | Dev dependencies | — | 25 |
 | Installed dependencies | 1,448 | 388 |
@@ -101,6 +101,8 @@ listed for code changes.
 | 57. Testes e segurança | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
 | 58. Performance e acessibilidade | Audited production bundle; added bundle budget script; preserved code splitting; expanded axe accessibility E2E coverage; documented manual accessibility and Lighthouse pendencies | `adb7e9a` |
 | 59. Consolidação e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | (pending) |
+| 60. Correções residuais A-B | Editor assíncrono, paginação Profile sem useEffect, HTTP 401 por sessão, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | (pending) |
+| 61. Correções residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | (pending) |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.

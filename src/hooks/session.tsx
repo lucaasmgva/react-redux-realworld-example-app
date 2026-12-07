@@ -44,7 +44,12 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   );
 
   const updateUser = useCallback((user: User) => {
-    setState(prev => ({ ...prev, currentUser: user }));
+    const nextToken = user.token;
+    if (nextToken) {
+      window.localStorage.setItem('jwt', nextToken);
+      agent.setToken(nextToken);
+    }
+    setState(prev => ({ ...prev, currentUser: user, token: nextToken }));
   }, []);
 
   const logout = useCallback(() => {
@@ -55,7 +60,12 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   }, [queryClient]);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((requestToken) => {
+      // Somente invalida a sessão se o token da requisição 401 for o token da sessão vigente.
+      // Respostas atrasadas de sessões anteriores não deslogam o usuário atual.
+      if (requestToken !== state.token) {
+        return;
+      }
       queryClient.clear();
       window.localStorage.setItem('jwt', '');
       agent.setToken(null);
@@ -65,7 +75,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     return () => {
       setUnauthorizedHandler(null);
     };
-  }, [queryClient]);
+  }, [queryClient, state.token]);
 
   const handleSessionRestored = useCallback(
     (payload: { user: User }) => {

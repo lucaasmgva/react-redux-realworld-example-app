@@ -114,7 +114,7 @@ describe('api.request error paths', () => {
       if (error && typeof error === 'object' && 'response' in error) {
         const httpError = error as { response: { body: unknown }; status: number };
         expect(httpError.status).toBe(500);
-        expect(httpError.response.body).toBeUndefined();
+        expect(httpError.response.body).toBe('<html><body>Internal Server Error</body></html>');
       } else {
         expect.fail('expected HttpError, not SyntaxError');
       }

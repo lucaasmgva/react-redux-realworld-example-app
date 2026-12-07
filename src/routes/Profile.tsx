@@ -1,5 +1,5 @@
 import ArticleList from '../components/ArticleList';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import agent from '../lib/agent';
 import {
@@ -144,36 +144,30 @@ const ProfileView = ({
   );
 };
 
-const Profile = ({ favorites = false }: ProfileProps) => {
-  const { profileHandle } = useParams();
-  const username = profileHandle && profileHandle.startsWith('@') ?
-    profileHandle.slice(1) :
-    null;
+const ProfileArticles = ({
+  username,
+  favorites,
+  currentUser
+}: {
+  username: string;
+  favorites: boolean;
+  currentUser: User | null;
+}) => {
   const [page, setPage] = useState(0);
-  const session = useSession();
   const queryClient = useQueryClient();
-
-  const resetPage = useCallback(() => {
-    setPage(0);
-  }, [setPage]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    resetPage();
-  }, [username, favorites, resetPage]);
 
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(username),
-    queryFn: () => agent.Profiles.get(username!),
+    queryFn: ({ signal }) => agent.Profiles.get(username, signal),
     retry: 3,
     enabled: Boolean(username)
   });
   const articlesQuery = useQuery({
     queryKey: articleKeys.list(favorites ? 'favorites' : 'author', username, page),
-    queryFn: async () => {
-      return favorites ?
-        agent.Articles.favoritedBy(username!, page) :
-        agent.Articles.byAuthor(username!, page);
+    queryFn: async ({ signal }) => {
+      return favorites
+        ? agent.Articles.favoritedBy(username, page, signal)
+        : agent.Articles.byAuthor(username, page, signal);
     },
     retry: false,
     placeholderData: keepPreviousData,
@@ -182,7 +176,7 @@ const Profile = ({ favorites = false }: ProfileProps) => {
   const followMutation = useMutation({
     mutationFn: () => {
       const profile = profileQuery.data?.profile;
-      if (!username || !profile) {
+      if (!profile) {
         throw new Error('Profile not loaded');
       }
       return profile.following
@@ -199,15 +193,35 @@ const Profile = ({ favorites = false }: ProfileProps) => {
     <>
       {profile && <PageTitle title={`${profile.username} - Conduit`} />}
       <ProfileView
-      articles={articlesQuery.data?.articles}
-      articlesCount={articlesQuery.data?.articlesCount}
-      currentPage={page}
-      currentUser={session.currentUser}
-      favorites={favorites}
-      followInProgress={followMutation.isPending}
-      onSetPage={setPage}
-      onToggleFollow={() => followMutation.mutate()}
-      profile={profile} />
+        articles={articlesQuery.data?.articles}
+        articlesCount={articlesQuery.data?.articlesCount}
+        currentPage={page}
+        currentUser={currentUser}
+        favorites={favorites}
+        followInProgress={followMutation.isPending}
+        onSetPage={setPage}
+        onToggleFollow={() => followMutation.mutate()}
+        profile={profile} />
+    </>
+  );
+};
+
+const Profile = ({ favorites = false }: ProfileProps) => {
+  const { profileHandle } = useParams();
+  const username = profileHandle && profileHandle.startsWith('@')
+    ? profileHandle.slice(1)
+    : null;
+  const session = useSession();
+
+  return (
+    <>
+      {username && (
+        <ProfileArticles
+          key={`${username}-${favorites}`}
+          username={username}
+          favorites={favorites}
+          currentUser={session.currentUser} />
+      )}
     </>
   );
 };

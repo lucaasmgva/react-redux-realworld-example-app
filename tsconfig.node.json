@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "scripts/check-bundle-budget.mjs",
+    "e2e/**/*.ts",
+    "e2e/**/*.tsx",
+    "e2e/run.js",
+    "e2e/server.js"
+  ]
+}

@@ -15,7 +15,7 @@ interface EditorState {
 }
 
 interface EditorViewProps {
-  article?: Article;
+  article: Article;
   onPublish: (article: Article) => void;
 }
 
@@ -58,11 +58,11 @@ async function editorAction(
 }
 
 const EditorView = ({ article, onPublish }: EditorViewProps) => {
-  const [title, setTitle] = useState(article ? article.title : '');
-  const [description, setDescription] = useState(article ? article.description : '');
-  const [body, setBody] = useState(article ? article.body : '');
+  const [title, setTitle] = useState(article.title);
+  const [description, setDescription] = useState(article.description);
+  const [body, setBody] = useState(article.body);
   const [tagInput, setTagInput] = useState('');
-  const [tagList, setTagList] = useState<string[]>(article ? article.tagList : []);
+  const [tagList, setTagList] = useState<string[]>(article.tagList);
 
   const updateField = (key: EditableField) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const value = event.target.value;
@@ -148,7 +148,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
                   <input
                     name="slug"
                     type="hidden"
-                    value={article ? article.slug : ''} />
+                    value={article.slug} />
                   <input
                     name="tagList"
                     type="hidden"
@@ -196,7 +196,7 @@ const Editor = () => {
   const queryClient = useQueryClient();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
-    queryFn: () => agent.Articles.get(slug!),
+    queryFn: ({ signal }) => agent.Articles.get(slug!, signal),
     enabled: Boolean(slug)
   });
   const onPublish = useCallback((publishedArticle: Article) => {
@@ -206,14 +206,55 @@ const Editor = () => {
   }, [navigate, queryClient]);
 
   const article = articleQuery.data?.article;
+  const isLoading = articleQuery.isPending;
+
+  const isNewArticle = !slug;
 
   return (
     <>
-      <PageTitle title={article ? article.title : 'New Article - Conduit'} />
-      <EditorView
-        article={article}
-        key={slug || 'new'}
-        onPublish={onPublish} />
+      <PageTitle title={isNewArticle ? 'New Article - Conduit' : (article ? article.title : 'Loading...')} />
+
+      {isNewArticle ? (
+        <EditorView
+          article={{
+            title: '',
+            description: '',
+            body: '',
+            tagList: [],
+            slug: '',
+            author: { username: '', bio: '', image: '', following: false },
+            createdAt: '',
+            updatedAt: '',
+            favorited: false,
+            favoritesCount: 0
+          }}
+          onPublish={onPublish} />
+      ) : isLoading ? (
+        <div className="editor-page">
+          <div className="container page">
+            <div className="row">
+              <div className="col-md-10 offset-md-1 col-xs-12">
+                <p>Loading article...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : article ? (
+        <EditorView
+          key={slug}
+          article={article}
+          onPublish={onPublish} />
+      ) : (
+        <div className="editor-page">
+          <div className="container page">
+            <div className="row">
+              <div className="col-md-10 offset-md-1 col-xs-12">
+                <p>Error loading article.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
