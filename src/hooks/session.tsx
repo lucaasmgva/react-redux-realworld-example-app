@@ -1,7 +1,7 @@
-import { Component, createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import agent from '../lib/agent';
+import agent, { setUnauthorizedHandler } from '../lib/agent';
 import type { User } from '../lib/api-schemas';
 
 interface SessionState {
@@ -23,76 +23,114 @@ interface SessionProviderProps {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
-class SessionProvider extends Component<SessionProviderProps, SessionState> {
-  logout: () => void;
-  setUser: (user: User) => void;
-  updateUser: (user: User) => void;
-
-  constructor(props: SessionProviderProps) {
-    super(props);
-
+const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
+  const [state, setState] = useState<SessionState>(() => {
     const token = window.localStorage.getItem('jwt') || null;
     if (token) {
       agent.setToken(token);
     }
+    return { appLoaded: false, currentUser: null, token };
+  });
 
-    this.state = {
-      appLoaded: false,
-      currentUser: null,
-      token
-    };
-
-    this.setUser = (user: User) => {
+  const setUser = useCallback(
+    (user: User) => {
       const nextToken = user.token;
-      this.props.queryClient.clear();
+      queryClient.clear();
       window.localStorage.setItem('jwt', nextToken);
       agent.setToken(nextToken);
-      this.setState({ currentUser: user, token: nextToken });
-    };
+      setState({ currentUser: user, token: nextToken, appLoaded: true });
+    },
+    [queryClient]
+  );
 
-    this.updateUser = (user: User) => {
-      this.setState({ currentUser: user });
-    };
+  const updateUser = useCallback((user: User) => {
+    setState(prev => ({ ...prev, currentUser: user }));
+  }, []);
 
-    this.logout = () => {
-      this.props.queryClient.clear();
+  const logout = useCallback(() => {
+    queryClient.clear();
+    window.localStorage.setItem('jwt', '');
+    agent.setToken(null);
+    setState({ currentUser: null, token: null, appLoaded: true });
+  }, [queryClient]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      queryClient.clear();
       window.localStorage.setItem('jwt', '');
       agent.setToken(null);
-      this.setState({ currentUser: null, token: null });
-    };
-  }
+      setState({ currentUser: null, token: null, appLoaded: true });
+    });
 
-  componentDidMount() {
-    if (!this.state.token) {
-      this.setState({ appLoaded: true });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, [queryClient]);
+
+  const handleSessionRestored = useCallback(
+    (payload: { user: User }) => {
+      setState({ appLoaded: true, currentUser: payload.user, token: state.token });
+    },
+    [state.token]
+  );
+
+  const handleSessionError = useCallback(
+    (error: unknown) => {
+      // Distinguir HTTP 401 (token inválido/expirado) de falhas transitórias.
+      const isUnauthorized =
+        error && typeof error === 'object' && 'status' in error && (error as { status?: number }).status === 401;
+
+      if (isUnauthorized) {
+        window.localStorage.setItem('jwt', '');
+        agent.setToken(null);
+        setState({ appLoaded: true, currentUser: null, token: null });
+      } else {
+        // Falha transitória: manter token, não invalidar sessão automaticamente.
+        setState(prev => ({ ...prev, appLoaded: true }));
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!state.token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setState(prev => ({ ...prev, appLoaded: true }));
       return;
     }
 
+    let cancelled = false;
+
     agent.Auth.current().then(
-      payload => this.setState({ appLoaded: true, currentUser: payload.user }),
-      () => {
-        window.localStorage.setItem('jwt', '');
-        agent.setToken(null);
-        this.setState({ appLoaded: true, currentUser: null, token: null });
+      payload => {
+        if (!cancelled) {
+          handleSessionRestored(payload);
+        }
+      },
+      error => {
+        if (cancelled) return;
+        handleSessionError(error);
       }
     );
-  }
 
-  render() {
-    const value = {
-      ...this.state,
-      logout: this.logout,
-      setUser: this.setUser,
-      updateUser: this.updateUser
+    return () => {
+      cancelled = true;
     };
+  }, [state.token, handleSessionRestored, handleSessionError]);
 
-    return (
-      <SessionContext.Provider value={value}>
-        {this.props.children}
-      </SessionContext.Provider>
-    );
-  }
-}
+  const value: SessionValue = {
+    ...state,
+    logout,
+    setUser,
+    updateUser
+  };
+
+  return (
+    <SessionContext.Provider value={value}>
+      {children}
+    </SessionContext.Provider>
+  );
+};
 
 const useSession = () => {
   const session = useContext(SessionContext);

@@ -12,6 +12,11 @@ import {
 const API_ROOT = import.meta.env.VITE_API_URL || 'https://api.realworld.show/api';
 
 let token: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export const setUnauthorizedHandler = (handler: (() => void) | null) => {
+  onUnauthorized = handler;
+};
 
 interface HttpErrorResponse {
   body: unknown;
@@ -53,7 +58,8 @@ const request = async <TResponse>(
   method: string,
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown
+  body?: unknown,
+  signal?: AbortSignal
 ): Promise<TResponse> => {
   const headers = new Headers();
 
@@ -68,18 +74,28 @@ const request = async <TResponse>(
   const response = await fetch(`${API_ROOT}${url}`, {
     body: body === undefined ? undefined : JSON.stringify(body),
     headers,
-    method
+    method,
+    signal
   });
 
   if (!response.ok) {
     const errorBody = await parseBody(response);
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
+    if (response.status === 401) {
+      onUnauthorized?.();
+    }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
   }
 
   const parsedBody = await parseBody(response);
   if (parsedBody === undefined) {
-    return undefined as TResponse;
+    const validation = schema.safeParse(undefined);
+    if (!validation.success) {
+      throw new ResponseValidationError(
+        `Response validation failed for ${response.url}: empty body is not valid for the expected schema`
+      );
+    }
+    return validation.data;
   }
   try {
     return schema.parse(parsedBody);
@@ -90,23 +106,25 @@ const request = async <TResponse>(
   }
 };
 
-const del = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>
-  request<TResponse>('DELETE', url, schema);
+const del = <TResponse>(url: string, schema: z.ZodType<TResponse>, signal?: AbortSignal): Promise<TResponse> =>
+  request<TResponse>('DELETE', url, schema, undefined, signal);
 
-const get = <TResponse>(url: string, schema: z.ZodType<TResponse>): Promise<TResponse> =>
-  request<TResponse>('GET', url, schema);
+const get = <TResponse>(url: string, schema: z.ZodType<TResponse>, signal?: AbortSignal): Promise<TResponse> =>
+  request<TResponse>('GET', url, schema, undefined, signal);
 
 const post = <TResponse>(
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown
-): Promise<TResponse> => request<TResponse>('POST', url, schema, body);
+  body?: unknown,
+  signal?: AbortSignal
+): Promise<TResponse> => request<TResponse>('POST', url, schema, body, signal);
 
 const put = <TResponse>(
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown
-): Promise<TResponse> => request<TResponse>('PUT', url, schema, body);
+  body?: unknown,
+  signal?: AbortSignal
+): Promise<TResponse> => request<TResponse>('PUT', url, schema, body, signal);
 
 const setToken = (nextToken: string | null) => {
   token = nextToken;

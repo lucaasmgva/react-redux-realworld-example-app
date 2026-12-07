@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import api from './api';
+import api, { setUnauthorizedHandler } from './api';
 import type {
   Article,
   ArticleInput,
@@ -131,8 +131,10 @@ export default {
   Comments,
   Profiles,
   Tags,
-  setToken: api.setToken
+  setToken: api.setToken,
+  setUnauthorizedHandler
 };
 
 export { Auth, Tags, Articles, Comments, Profiles };
+export { setUnauthorizedHandler };
 export type { Profile };

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { z } from 'zod';
 import api, { ResponseValidationError } from './api';
+import { EmptyResponseSchema } from './api-schemas';
 
 const API_ROOT = 'http://127.0.0.1:8000/api';
 
@@ -44,7 +45,7 @@ describe('api.request success paths', () => {
 
   it('DELETE with empty body (204) returns undefined', async () => {
     mockFetch(204, undefined, true);
-    const result = await api.del<{ article: unknown }>('/articles/t', z.object({ article: z.object({}) }));
+    const result = await api.del<undefined>('/articles/t', EmptyResponseSchema);
     expect(result).toBeUndefined();
   });
 

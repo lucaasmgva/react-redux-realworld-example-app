@@ -84,19 +84,17 @@ const Home = () => {
 
   const articlesQuery = useQuery({
     queryKey: articleKeys.list(feed, tag, page),
-    queryFn: () => {
+    queryFn: async () => {
       if (feed === 'feed') {
         return agent.Articles.feed();
       }
       if (feed === 'tag') {
-        if (!tag) {
-          return { articles: [], articlesCount: 0 };
-        }
-        return agent.Articles.byTag(tag, page);
+        return agent.Articles.byTag(tag!, page);
       }
       return agent.Articles.all(page);
     },
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    enabled: feed !== 'tag' || tag !== null
   });
 
   const changeFeed = (nextFeed: FeedTab) => {

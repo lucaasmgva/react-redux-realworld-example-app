@@ -87,18 +87,6 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
     }
   };
 
-  useEffect(() => {
-    if (article) {
-      void Promise.resolve().then(() => {
-        setTitle(article.title);
-        setDescription(article.description);
-        setBody(article.body);
-        setTagList(article.tagList);
-        setTagInput('');
-      });
-    }
-  }, [article]);
-
   const removeTag = (tag: string) => {
     setTagList(prev => prev.filter(item => item !== tag));
   };
@@ -208,12 +196,7 @@ const Editor = () => {
   const queryClient = useQueryClient();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
-    queryFn: () => {
-      if (!slug) {
-        return undefined;
-      }
-      return agent.Articles.get(slug);
-    },
+    queryFn: () => agent.Articles.get(slug!),
     enabled: Boolean(slug)
   });
   const onPublish = useCallback((publishedArticle: Article) => {

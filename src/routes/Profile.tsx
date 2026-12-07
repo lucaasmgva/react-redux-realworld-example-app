@@ -1,5 +1,5 @@
 import ArticleList from '../components/ArticleList';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import agent from '../lib/agent';
 import {
@@ -153,32 +153,31 @@ const Profile = ({ favorites = false }: ProfileProps) => {
   const session = useSession();
   const queryClient = useQueryClient();
 
+  const resetPage = useCallback(() => {
+    setPage(0);
+  }, [setPage]);
+
   useEffect(() => {
-    void Promise.resolve().then(() => setPage(0));
-  }, [username, favorites]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    resetPage();
+  }, [username, favorites, resetPage]);
 
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(username),
-    queryFn: () => {
-      if (!username) {
-        return undefined;
-      }
-      return agent.Profiles.get(username);
-    },
-    retry: 3
+    queryFn: () => agent.Profiles.get(username!),
+    retry: 3,
+    enabled: Boolean(username)
   });
   const articlesQuery = useQuery({
     queryKey: articleKeys.list(favorites ? 'favorites' : 'author', username, page),
     queryFn: async () => {
-      if (!username) {
-        return undefined;
-      }
       return favorites ?
-        agent.Articles.favoritedBy(username, page) :
-        agent.Articles.byAuthor(username, page);
+        agent.Articles.favoritedBy(username!, page) :
+        agent.Articles.byAuthor(username!, page);
     },
     retry: false,
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    enabled: Boolean(username)
   });
   const followMutation = useMutation({
     mutationFn: () => {
