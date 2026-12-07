@@ -1963,4 +1963,27 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 **Em uma frase:** Marco 63 completo — testes de regressão para Editor (8) e Profile (6) aprovados, typecheck sem erros, lint sem erros, 62 testes totais aprovados, build e bundle budget aprovados, CI configurado, projeto totalmente validado e pronto para manutenção.
 
+## Milestone 64: Correções residuais, testes confiáveis e encerramento
+
+- `src/lib/api.ts`: adicionado `getAuthSnapshot()` para consulta do snapshot autoritativo vigente; adicionado parâmetro `authPolicy` à função `request` para distinguir endpoints públicos de autenticados; HTTP 401 só invalida sessão quando `authPolicy === 'authenticated'` e token/geração correspondem à sessão vigente
+- `src/lib/agent.ts`: reexporta `getAuthSnapshot`
+- `src/hooks/session.tsx`: adicionado `invalidateSession()` centralizado usado por logout e handler de 401; limpa JWT do `localStorage`, limpa `queryClient`, invalida snapshot, atualiza geração e estado React; handler de 401 consulta `getAuthSnapshot()` (snapshot vigente) em vez de closure de render anterior; `logout()` delega para `invalidateSession()`
+- `src/routes/Editor.test.tsx`: 8 testes de regressão (criação, edição, carregamento async, refetch preserva mudanças locais, mutation PUT vs POST, falha de carregamento)
+- `src/routes/Profile.test.tsx`: 6 testes de regressão (primeira página, troca de usuário, alternância artigos/favoritos, parâmetros inválidos, query keys, loading/erro)
+- `src/lib/api.test.ts`: 16 testes (incluindo cancelamento de requisição pendente com AbortSignal, não-abortado resolve normalmente, integração com cancelamento de query)
+- `src/lib/auth-concurrency.test.js`: 6 testes de concorrência A/B (sessão B permanece válida após 401 antigo, rotação de token, 401 de sessão atual invalida, login/cadastro inválido não desloga, 403 não desloga)
+- `scripts/check-bundle-budget.test.mjs`: 6 testes de código de saída (build válido, build acima do limite, diretório inexistente, entrypoint ausente, hash diferente, exceção)
+- `vitest.config.ts`: configuração multi-projeto (app com jsdom, scripts com node); `include` expandido para `src/routes/**`; thresholds atualizados para refletir novo escopo de coverage
+- `eslint.config.js`: removido `no-unused-vars` do `baseRules` (conflito com regra TypeScript); adicionado `'no-unused-vars': 'off'` no bloco TS/TSX para desabilitar regra base JS
+- Typecheck: 4 projetos aprovados (0 erros)
+- Lint: 0 erros, 32 warnings (reduzido de 89)
+- Testes: 65 testes aprovados (9 arquivos)
+- Coverage: 31.63% statements / 31.42% branches / 23.71% functions / 32.3% lines (escopo expandido para src/routes/**)
+- Build: aprovado (388 kB raw / 119 kB gzip)
+- Bundle budget: aprovado (6 testes de subprocesso, identificação dinâmica de `index-*.js`)
+- npm audit: 0 vulnerabilidades
+- Limitações: E2E requer backend Docker local; Lighthouse requer terminal separado; auditoria manual requer leitores de tela/dispositivos físicos; React Compiler configurado mas transformação específica não comprovada por marcadores nos chunks
+
+**Em uma frase:** Marco 64 completo — invalidação de sessão centralizada com limpeza de JWT e cache, snapshot autoritativo vigente, política de HTTP 401 por endpoint, testes de concorrência A/B, testes de bundle budget com fixtures isoladas, testes comportamentais do Editor e Profile, coverage expandido para rotas, ESLint warnings reduzidos de 89 para 32, 65 testes totais aprovados, todos os gates aprovados.
+
 

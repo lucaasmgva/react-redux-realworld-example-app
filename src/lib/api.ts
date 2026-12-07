@@ -24,6 +24,11 @@ export const setAuthSnapshot = (nextToken: string | null, nextGeneration: number
   sessionGeneration = nextGeneration;
 };
 
+export const getAuthSnapshot = (): { token: string | null; generation: number } => ({
+  token,
+  generation: sessionGeneration
+});
+
 export const setSessionGeneration = (generation: number) => {
   sessionGeneration = generation;
 };
@@ -70,7 +75,8 @@ const request = async <TResponse>(
   url: string,
   schema: z.ZodType<TResponse>,
   body?: unknown,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  authPolicy: 'public' | 'authenticated' | 'optional' = 'authenticated'
 ): Promise<TResponse> => {
   // Captura o contexto de autenticação ANTES de enviar a requisição.
   // Isso garante que o token e a geração usados nesta requisição sejam
@@ -100,7 +106,7 @@ const request = async <TResponse>(
     const parsedBody = await parseBody(response);
     const errorBody = parsedBody.type === 'json' ? parsedBody.value : parsedBody.type === 'invalid-json' ? parsedBody.text : undefined;
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
-    if (response.status === 401 && requestToken) {
+    if (response.status === 401 && authPolicy === 'authenticated' && requestToken) {
       onUnauthorized?.({ token: requestToken, generation: requestGeneration });
     }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);

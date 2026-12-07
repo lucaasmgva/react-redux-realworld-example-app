@@ -10,7 +10,6 @@ const baseRules = {
   'react/react-in-jsx-scope': 'off',
   'react/prop-types': 'off',
   'no-console': 'warn',
-  'no-unused-vars': 'warn',
 };
 
 export default [
@@ -39,6 +38,7 @@ export default [
       ...baseRules,
       ...tseslint.configs.recommendedTypeChecked.rules,
       ...reactHooks.configs.recommended.rules,
+      'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': 'warn',
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',

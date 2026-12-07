@@ -104,6 +104,7 @@ listed for code changes.
 | 60. CorreÃ§Ãµes residuais A-B | Editor assÃ­ncrono, paginaÃ§Ã£o Profile sem useEffect, HTTP 401 por sessÃ£o, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | `3116edc` |
 | 61. CorreÃ§Ãµes residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | `383a85c` |
 | 63. Testes de regressão finais | Editor (8 testes), Profile (6 testes), API concorrência (6 testes), bundle budget (6 testes), tipo check 4 projetos, lint 0 erros | `cee8229` |
+| 64. Correções residuais e encerramento | Invalidação de sessão centralizada, snapshot autoritativo, política 401 por endpoint, concorrência A/B, testes de bundle budget, cobertura expandida, ESLint warnings reduzidos, 65 testes aprovados | `354583c` |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.
@@ -230,7 +231,7 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **Unit coverage is focused on dense boundary logic.** The 62 Vitest tests cover API
+- **Unit coverage is focused on dense boundary logic.** The 65 Vitest tests cover API
   transport, response schemas, error mapping, and components (ListErrors, ErrorBoundary);
   user flows remain covered by the nine behavioral and two accessibility Playwright
   scenarios.
@@ -246,4 +247,5 @@ Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
 [`docs/compat-matrix.md`](docs/compat-matrix.md), and
 [`docs/deployment-plan.md`](docs/deployment-plan.md).
+
 

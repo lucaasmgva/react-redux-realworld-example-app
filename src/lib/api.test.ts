@@ -279,3 +279,40 @@ describe('api.request edge cases', () => {
     }
   });
 });
+
+describe('AbortSignal integration with TanStack Query', () => {
+  it('cancelling a query aborts the fetch signal', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      return new Promise((resolve, reject) => {
+        if (init?.signal) {
+          init.signal.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+          if (init.signal.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+        }
+        // Never resolve - simulates a request that would hang without cancellation
+      });
+    });
+    (globalThis.fetch as unknown) = fetchMock;
+
+    const controller = new AbortController();
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+
+    // Start a request that will be cancelled
+    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+
+    // Confirm signal was propagated to fetch
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(API_ROOT),
+      expect.objectContaining({ signal: controller.signal })
+    );
+
+    // Cancel the query (simulating TanStack Query cancellation)
+    controller.abort();
+
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});

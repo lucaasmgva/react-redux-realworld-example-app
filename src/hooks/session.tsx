@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import agent, { setUnauthorizedHandler, setAuthSnapshot } from '../lib/agent';
+import agent, { setUnauthorizedHandler, setAuthSnapshot, getAuthSnapshot } from '../lib/agent';
 import type { User } from '../lib/api-schemas';
 
 interface SessionState {
@@ -45,6 +45,26 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     [queryClient, state.generation]
   );
 
+  // Centraliza a invalidação de sessão para ser usada por logout, HTTP 401
+  // e restauração inválida. Garante que JWT, cache e estado React sejam
+  // limpos de forma coerente e idempotente.
+  const invalidateSession = useCallback(() => {
+    const current = getAuthSnapshot();
+    const nextGeneration = current.generation + 1;
+
+    // 1. Invalidar snapshot de autenticação
+    agent.setAuthSnapshot(null, nextGeneration);
+
+    // 2. Remover JWT persistido
+    window.localStorage.setItem('jwt', '');
+
+    // 3. Limpar dados privados do cache da sessão anterior
+    queryClient.clear();
+
+    // 4. Atualizar estado React
+    setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
+  }, [queryClient]);
+
   const updateUser = useCallback((user: User) => {
     const nextToken = user.token;
     const nextGeneration = state.generation + 1;
@@ -56,30 +76,32 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   }, [state.generation]);
 
   const logout = useCallback(() => {
-    const nextGeneration = state.generation + 1;
-    queryClient.clear();
-    window.localStorage.setItem('jwt', '');
-    agent.setAuthSnapshot(null, nextGeneration);
-    setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
-  }, [queryClient, state.generation]);
+    invalidateSession();
+  }, [invalidateSession]);
 
   useEffect(() => {
     setUnauthorizedHandler((context) => {
       if (!context) {
         return;
       }
-      if (context.token !== state.token || context.generation !== state.generation) {
+
+      // Consultar snapshot autoritativo vigente, não closure de render anterior
+      const currentAuth = getAuthSnapshot();
+
+      // Somente invalida se token e geração da requisição 401 corresponderem
+      // à sessão vigente. Respostas atrasadas de sessões anteriores não
+      // deslogam o usuário atual.
+      if (context.token !== currentAuth.token || context.generation !== currentAuth.generation) {
         return;
       }
-      const nextGeneration = state.generation + 1;
-      agent.setAuthSnapshot(null, nextGeneration);
-      setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
+
+      invalidateSession();
     });
 
     return () => {
       setUnauthorizedHandler(null);
     };
-  }, [queryClient, state.token, state.generation]);
+  }, [invalidateSession]);
 
   const handleSessionRestored = useCallback(
     (payload: { user: User }) => {
