@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import agent, { setUnauthorizedHandler, setSessionGeneration } from '../lib/agent';
+import agent, { setUnauthorizedHandler, setAuthSnapshot } from '../lib/agent';
 import type { User } from '../lib/api-schemas';
 
 interface SessionState {
@@ -28,17 +28,10 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   const [state, setState] = useState<SessionState>(() => {
     const token = window.localStorage.getItem('jwt') || null;
     if (token) {
-      agent.setToken(token);
+      agent.setAuthSnapshot(token, 0);
     }
     return { appLoaded: false, currentUser: null, token, generation: 0 };
   });
-
-  const [sessionGeneration, setSessionGenerationState] = useState(0);
-
-  // Inicializa a geração de sessão no módulo de API para comparar com requisições pendentes.
-  useEffect(() => {
-    setSessionGeneration(sessionGeneration);
-  }, [sessionGeneration]);
 
   const setUser = useCallback(
     (user: User) => {
@@ -46,8 +39,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
       const nextGeneration = state.generation + 1;
       queryClient.clear();
       window.localStorage.setItem('jwt', nextToken);
-      agent.setToken(nextToken);
-      setSessionGenerationState(nextGeneration);
+      agent.setAuthSnapshot(nextToken, nextGeneration);
       setState({ currentUser: user, token: nextToken, appLoaded: true, generation: nextGeneration });
     },
     [queryClient, state.generation]
@@ -58,9 +50,8 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     const nextGeneration = state.generation + 1;
     if (nextToken) {
       window.localStorage.setItem('jwt', nextToken);
-      agent.setToken(nextToken);
+      agent.setAuthSnapshot(nextToken, nextGeneration);
     }
-    setSessionGenerationState(nextGeneration);
     setState(prev => ({ ...prev, currentUser: user, token: nextToken, generation: nextGeneration }));
   }, [state.generation]);
 
@@ -68,16 +59,12 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     const nextGeneration = state.generation + 1;
     queryClient.clear();
     window.localStorage.setItem('jwt', '');
-    agent.setToken(null);
-    setSessionGenerationState(nextGeneration);
+    agent.setAuthSnapshot(null, nextGeneration);
     setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
   }, [queryClient, state.generation]);
 
   useEffect(() => {
     setUnauthorizedHandler((context) => {
-      // Somente invalida a sessão se o token e a geração da requisição 401
-      // corresponderem à sessão vigente. Respostas atrasadas de sessões
-      // anteriores não deslogam o usuário atual.
       if (!context) {
         return;
       }
@@ -85,10 +72,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
         return;
       }
       const nextGeneration = state.generation + 1;
-      setSessionGenerationState(nextGeneration);
-      queryClient.clear();
-      window.localStorage.setItem('jwt', '');
-      agent.setToken(null);
+      agent.setAuthSnapshot(null, nextGeneration);
       setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
     });
 
@@ -99,6 +83,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
 
   const handleSessionRestored = useCallback(
     (payload: { user: User }) => {
+      agent.setAuthSnapshot(payload.user.token, state.generation);
       setState({ appLoaded: true, currentUser: payload.user, token: state.token, generation: state.generation });
     },
     [state.token, state.generation]

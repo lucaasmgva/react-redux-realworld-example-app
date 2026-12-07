@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import api, { setUnauthorizedHandler, setSessionGeneration, getSessionGeneration } from './api';
+import api, { setUnauthorizedHandler, setSessionGeneration, getSessionGeneration, setAuthSnapshot } from './api';
 import type {
   Article,
   ArticleInput,
@@ -152,11 +152,13 @@ export default {
   setToken: api.setToken,
   setUnauthorizedHandler,
   setSessionGeneration,
-  getSessionGeneration
+  getSessionGeneration,
+  setAuthSnapshot
 };
 
 export { Auth, Tags, Articles, Comments, Profiles };
 export { setUnauthorizedHandler };
 export { setSessionGeneration };
 export { getSessionGeneration };
+export { setAuthSnapshot };
 export type { Profile };

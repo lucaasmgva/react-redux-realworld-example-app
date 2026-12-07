@@ -19,6 +19,11 @@ export const setUnauthorizedHandler = (handler: ((context: { token: string | nul
   onUnauthorized = handler;
 };
 
+export const setAuthSnapshot = (nextToken: string | null, nextGeneration: number) => {
+  token = nextToken;
+  sessionGeneration = nextGeneration;
+};
+
 export const setSessionGeneration = (generation: number) => {
   sessionGeneration = generation;
 };
@@ -95,7 +100,7 @@ const request = async <TResponse>(
     const parsedBody = await parseBody(response);
     const errorBody = parsedBody.type === 'json' ? parsedBody.value : parsedBody.type === 'invalid-json' ? parsedBody.text : undefined;
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
-    if (response.status === 401) {
+    if (response.status === 401 && requestToken) {
       onUnauthorized?.({ token: requestToken, generation: requestGeneration });
     }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
