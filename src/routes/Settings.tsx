@@ -1,17 +1,41 @@
-import React, { useActionState, useEffect } from 'react';
+import { useActionState, useEffect } from 'react';
 import agent from '../lib/agent';
 import { apiErrors } from '../lib/errors';
 import { useSession } from '../hooks/session';
 import { useNavigate } from 'react-router';
+import type { User } from '../lib/api-schemas';
+import type { SessionValue } from '../hooks/session';
 
-async function settingsAction(prevState, formData) {
-  const image = formData.get('image') || undefined;
-  const username = formData.get('username') || undefined;
-  const bio = formData.get('bio') || undefined;
-  const email = formData.get('email') || undefined;
-  const password = formData.get('password') || undefined;
+interface SettingsState {
+  errors: ReturnType<typeof apiErrors>;
+  user: User | null;
+}
 
-  const user = {};
+interface SettingsFormProps {
+  currentUser: User | null;
+  session: SessionValue;
+}
+
+type UserUpdate = Parameters<typeof agent.Auth.save>[0];
+
+const initialState: SettingsState = { errors: null, user: null };
+
+const optionalString = (formData: FormData, name: string): string | undefined => {
+  const value = formData.get(name);
+  return typeof value === 'string' && value ? value : undefined;
+};
+
+async function settingsAction(
+  _prevState: SettingsState,
+  formData: FormData
+): Promise<SettingsState> {
+  const image = optionalString(formData, 'image');
+  const username = optionalString(formData, 'username');
+  const bio = optionalString(formData, 'bio');
+  const email = optionalString(formData, 'email');
+  const password = optionalString(formData, 'password');
+
+  const user: UserUpdate = {};
   if (image) user.image = image;
   if (username) user.username = username;
   if (bio) user.bio = bio;
@@ -27,14 +51,15 @@ async function settingsAction(prevState, formData) {
   }
 }
 
-const SettingsForm = props => {
-  const [state, formAction, isPending] = useActionState(settingsAction, { errors: null, user: null });
+const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
+  const [state, formAction, isPending] = useActionState(settingsAction, initialState);
+  const updateUser = session.updateUser;
 
   useEffect(() => {
     if (state.user) {
-      props.session.updateUser(state.user);
+      updateUser(state.user);
     }
-  }, [state.user, props.session]);
+  }, [state.user, updateUser]);
 
   return (
     <form action={formAction}>
@@ -46,7 +71,7 @@ const SettingsForm = props => {
             className={`form-control ${state.errors?.image ? 'is-invalid' : ''}`}
             type="text"
             placeholder="URL of profile picture"
-            defaultValue={props.currentUser ? props.currentUser.image || '' : ''} />
+            defaultValue={currentUser ? currentUser.image || '' : ''} />
           {state.errors?.image && (
             <div className="invalid-feedback">{state.errors.image.join(', ')}</div>
           )}
@@ -58,7 +83,7 @@ const SettingsForm = props => {
             className={`form-control form-control-lg ${state.errors?.username ? 'is-invalid' : ''}`}
             type="text"
             placeholder="Username"
-            defaultValue={props.currentUser ? props.currentUser.username : ''} />
+            defaultValue={currentUser ? currentUser.username : ''} />
           {state.errors?.username && (
             <div className="invalid-feedback">{state.errors.username.join(', ')}</div>
           )}
@@ -68,9 +93,9 @@ const SettingsForm = props => {
           <textarea
             name="bio"
             className={`form-control form-control-lg ${state.errors?.bio ? 'is-invalid' : ''}`}
-            rows="8"
+            rows={8}
             placeholder="Short bio about you"
-            defaultValue={props.currentUser ? props.currentUser.bio : ''}>
+            defaultValue={currentUser ? currentUser.bio || '' : ''}>
           </textarea>
           {state.errors?.bio && (
             <div className="invalid-feedback">{state.errors.bio.join(', ')}</div>
@@ -83,7 +108,7 @@ const SettingsForm = props => {
             className={`form-control form-control-lg ${state.errors?.email ? 'is-invalid' : ''}`}
             type="email"
             placeholder="Email"
-            defaultValue={props.currentUser ? props.currentUser.email : ''} />
+            defaultValue={currentUser ? currentUser.email : ''} />
           {state.errors?.email && (
             <div className="invalid-feedback">{state.errors.email.join(', ')}</div>
           )}

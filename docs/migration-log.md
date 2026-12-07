@@ -1351,4 +1351,29 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   and all 11 Playwright scenarios passed, including follow, profile pagination, and
   both axe journeys.
 
+## Milestone 50: Convert the Settings route to strict TSX
+
+- Renamed `Settings.jsx` to `.tsx` and typed the React 19 action state, `FormData`
+  boundary, current user, session callbacks, and successful user handoff.
+- Added a request-only `UserUpdate` contract beside the agent boundary. It is limited
+  to editable `User` fields plus the write-only password, while the response remains
+  the schema-derived `User` validated by Zod.
+- Derived the route payload from `agent.Auth.save` so the request contract has one
+  source of truth. Form entries are narrowed to non-empty strings and preserve the
+  existing behavior of omitting blank fields from the update request.
+- Preserved field defaults, API validation messages, pending state, successful
+  in-memory session replacement, logout behavior, and replace navigation to Home.
+- Changed the textarea `rows` property from the JSX string `"8"` to the equivalent
+  typed DOM number `{8}`; no rendered behavior changes.
+- Reduced the transitional inventory from 4 to 3 `.jsx` files and increased strict
+  React source from 24 to 25 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: separate API write models from validated response models when a field is
+  write-only. **Em uma frase:** a password belongs to the update request, not to the
+  authenticated user returned to application state.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including the authenticated Settings axe
+  audit and the complete behavioral suite.
+
 

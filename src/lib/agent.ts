@@ -22,6 +22,10 @@ import {
 
 const encode = encodeURIComponent;
 
+type UserUpdate = Partial<Pick<User, 'username' | 'email' | 'bio' | 'image'>> & {
+  password?: string;
+};
+
 const Auth = {
   current: () => api.get<{ user: User }>('/user', z.object({ user: UserSchema })),
   login: (email: string, password: string) =>
@@ -32,7 +36,7 @@ const Auth = {
     api.post<{ user: User }>('/users', z.object({ user: UserSchema }), {
       user: { username, email, password }
     }),
-  save: (user: Partial<User>) =>
+  save: (user: UserUpdate) =>
     api.put<{ user: User }>('/user', z.object({ user: UserSchema }), { user })
 };
 
