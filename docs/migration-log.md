@@ -1482,4 +1482,14 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   migração JSX→TSX e lint TS está completa; a tag marca o ponto de estabilidade.
 - Final local validation: workspace limpo, sem mudanças pendentes após o commit.
 
+## Milestone 56: React Compiler oficial, typecheck ampliado, ESLint type-aware, limpeza de dependências
+
+- `vite.config.ts`: substituiu a configuração legada `babel.plugins: [reactCompiler]` pela opção oficial `compiler: true` do `@vitejs/plugin-react@6.3.1`; adicionado `oxc-transform-react@^0.156.0` como devDependency (requerido pela nova API).
+- `tsconfig.json`: removido `include` para tornar o arquivo base; criados `tsconfig.app.json` (`src/`), `tsconfig.test.json` (testes Vitest) e `tsconfig.e2e.json` (Playwright); script `typecheck` agora executa os três projetos em sequência.
+- `eslint.config.js`: adotou `typescript-eslint` com `configs.recommendedTypeChecked` e `projectService`-style `project` opção; adicionadas regras `no-floating-promises`, `no-misused-promises`, `no-unsafe-assignment`, `no-unsafe-member-access`, `no-unsafe-call`, `no-unsafe-return`, `no-unsafe-argument` como `error`/`warn`; removido bloco JSX obsoleto (não há mais arquivos `.jsx` em `src/`).
+- Dependências: adicionado `typescript-eslint@^8.74.0` e `@types/node@^22.14.0` como devDependencies; removido `@types/react-router` (React Router 8.5.3 embarca tipos próprios) e `@types/react-router` (`react-router` fornece tipos nativos).
+- Corrigidas promessas flutuantes detectadas pelo `no-floating-promises`: `void auditAccessibility()` em `AccessibilityAudit.tsx`, `void Promise.resolve().then()` em `Editor.tsx` e `Profile.tsx`, `void queryClient.setQueryData()`/`void queryClient.invalidateQueries()` em `Editor.tsx`, `void navigate()` em `Article/index.tsx`, `Editor.tsx`, `Login.tsx`, `Register.tsx` e `Settings.tsx`.
+- Decisão: manter `no-console` e `no-unused-vars` como avisos intencionais que não quebram o build. **Em uma frase:** React Compiler na API oficial, typecheck em app/testes/E2E, ESLint type-aware com regras de promessas e unsafe, e dependências legacy removidas.
+- Validação final local: `npm audit` reportou zero vulnerabilidades; `npm run typecheck` passou em app, testes e E2E; `npm run lint` reportou 0 erros e 58 avisos (mesmo nível da base); todos os 25 testes Vitest passaram; a produção build passou; o bundle principal permaneceu em 385,77 kB raw / 118,23 kB gzip.
+
 
