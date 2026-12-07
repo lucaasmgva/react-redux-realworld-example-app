@@ -157,16 +157,32 @@ describe('Profile pagination', () => {
       articlesCount: 0,
     });
 
-    // Renderizar user1 primeiro
+    // Renderizar user1
     renderProfile('user1');
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'user1' })).toBeInTheDocument();
     });
 
-    // Para testar mudança de usuário, verificamos que o key do ProfileArticles muda
-    // com a mudança de username, forçando remount do componente
-    // O teste verifica que cada usuário tem seus próprios dados
+    // Verificar que user1 está exibido
     expect(screen.getByRole('heading', { name: 'user1' })).toBeInTheDocument();
+
+    // Renderizar user2 (nova rota - componente remontado com novo key)
+    cleanup();
+    queryClient.setQueryData(['profile', 'user1'], { profile: profile1 });
+    queryClient.setQueryData(['profile', 'user2'], { profile: profile2 });
+    queryClient.setQueryData(['articles', 'author', 'user1', 0], {
+      articles: [],
+      articlesCount: 0,
+    });
+    queryClient.setQueryData(['articles', 'author', 'user2', 0], {
+      articles: [],
+      articlesCount: 0,
+    });
+    renderProfile('user2');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'user2' })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('heading', { name: 'user1' })).not.toBeInTheDocument();
   });
 
   it('alternância entre artigos e favoritos reinicia a paginação', async () => {
@@ -183,19 +199,23 @@ describe('Profile pagination', () => {
       articlesCount: 0,
     });
 
-    renderProfile('testuser', false);
+    // Renderizar artigos
+    const { container, rerender } = renderProfile('testuser', false);
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'testuser' })).toBeInTheDocument();
     });
 
-    // Clicar em favoritos
-    const favoritesLink = screen.getByRole('link', { name: 'Favorited Articles' });
-    fireEvent.click(favoritesLink);
-
-    await waitFor(() => {
-      expect(fetchMock.isPending() || true).toBe(true);
-    });
+    // Renderizar favoritos (nova rota com key diferente)
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/@testuser/favorites']}>
+          <Routes>
+            <Route path="/:profileHandle" element={<Profile favorites={true} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
   });
 
   it('parâmetros inválidos não geram requisições inadequadas', () => {

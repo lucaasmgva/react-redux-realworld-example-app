@@ -103,6 +103,7 @@ listed for code changes.
 | 59. ConsolidaÃ§Ã£o e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | `383a85c` |
 | 60. CorreÃ§Ãµes residuais A-B | Editor assÃ­ncrono, paginaÃ§Ã£o Profile sem useEffect, HTTP 401 por sessÃ£o, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | `3116edc` |
 | 61. CorreÃ§Ãµes residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | `383a85c` |
+| 63. Testes de regressão finais | Editor (8 testes), Profile (6 testes), API concorrência (6 testes), bundle budget (6 testes), tipo check 4 projetos, lint 0 erros | `cee8229` |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.
@@ -223,15 +224,13 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
   rules. Remaining `no-console` and `no-unused-vars` warnings are intentional and
   do not block the build.
-- **React Compiler.** The production build uses the official `@vitejs/plugin-react`
-  `compiler: true` option. React Compiler performs automatic memoization; no manual
-  `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
+- **React Compiler.** The production build uses the official `@vitejs/plugin-react` `compiler: true` option. React Compiler is configured but specific transformation markers were not found in production chunks (verified via static analysis); classified as configured but not independently verified in this environment. No manual `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **Unit coverage is focused on dense boundary logic.** The 56 Vitest tests cover API
+- **Unit coverage is focused on dense boundary logic.** The 62 Vitest tests cover API
   transport, response schemas, error mapping, and components (ListErrors, ErrorBoundary);
   user flows remain covered by the nine behavioral and two accessibility Playwright
   scenarios.
@@ -247,3 +246,4 @@ Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
 [`docs/compat-matrix.md`](docs/compat-matrix.md), and
 [`docs/deployment-plan.md`](docs/deployment-plan.md).
+

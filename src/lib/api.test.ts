@@ -165,6 +165,67 @@ describe('api.request edge cases', () => {
     await expect(api.get('/user', z.object({ user: userSchema }), undefined, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   });
 
+  it('aborting a pending request rejects with AbortError', async () => {
+    const controller = new AbortController();
+    let pendingResolve: ((response: Response) => void) | null = null;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      return new Promise((resolve, reject) => {
+        if (init?.signal) {
+          init.signal.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+          if (init.signal.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+        }
+        pendingResolve = resolve as (response: Response) => void;
+      });
+    });
+    (globalThis.fetch as unknown) = fetchMock;
+
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+
+    // Confirmar que a requisição está pendente
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(API_ROOT),
+      expect.objectContaining({ signal: controller.signal })
+    );
+
+    // Cancelar enquanto está pendente
+    controller.abort();
+
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('non-aborted pending request resolves normally', async () => {
+    const controller = new AbortController();
+    let pendingResolve: ((response: Response) => void) | null = null;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      return new Promise((resolve, reject) => {
+        pendingResolve = resolve as (response: Response) => void;
+      });
+    });
+    (globalThis.fetch as unknown) = fetchMock;
+
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+
+    // Resolver normalmente sem cancelar
+    pendingResolve!({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      url: API_ROOT,
+      text: async () => JSON.stringify({ user: { username: 'test', email: 't@e.com', token: 'tok', bio: null, image: null } }),
+      json: async () => ({ user: { username: 'test', email: 't@e.com', token: 'tok', bio: null, image: null } })
+    } as unknown as Response);
+
+    const result = await promise;
+    expect(result.user.username).toBe('test');
+  });
+
   it('signal is propagated to fetch', async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn();

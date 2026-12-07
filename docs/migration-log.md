@@ -1940,7 +1940,7 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - Build: aprovado
 - Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
 - npm audit: 0 vulnerabilidades
-- React Compiler: evidência de transformação confirmada (marcadores `_slicedToArray`, `_defineProperty`, `_toConsumableArray` em todos os 10 chunks de produção)
+- React Compiler: `compiler: true` configurado; build aprovado. Transformação específica não comprovada por marcadores nos chunks de produção (ver MARCO 63.6.2)
 - Limitações: E2E requer backend Docker; Lighthouse requer terminal diferente; auditoria manual requer leitores de tela
 
 **Em uma frase:** Marco 62 completo — race condition de HTTP 401 corrigida com geração de sessão, respostas obsoletas bloqueadas em updateUser, AbortSignal end-to-end em DELETE, testes de regressão para Editor e Profile, bundle budget com exit code correto, evidência do React Compiler, todos os 56 testes aprovados.
@@ -1957,7 +1957,7 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - Build: aprovado (388 kB raw / 119 kB gzip)
 - Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
 - npm audit: 0 vulnerabilidades
-- React Compiler: `compiler: true` configurado em `vite.config.ts`; build aprovado com otimizações do compilador
+- React Compiler: `compiler: true` configurado em `vite.config.ts`; build aprovado. Transformação específica não comprovada por marcadores nos chunks de produção (ver MARCO 63.6.2 - classificado como NÃO COMPROVADO)
 - CI: workflow configurado com actions por SHA, 3 navegadores (chromium, firefox, webkit), `npm ci`, typecheck, lint, teste, cobertura, build, budget, audit
 - Limitações: E2E requer backend Docker local (não disponível neste ambiente); Lighthouse requer terminal separado; auditoria manual de acessibilidade requer leitores de tela/dispositivos físicos
 

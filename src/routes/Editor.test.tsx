@@ -136,8 +136,14 @@ describe('Editor edit mode async', () => {
   it('async response fills title', async () => {
     const fetchMock = createFetchMock();
     setFetchMock(fetchMock);
-    renderEditor('test-article');
+    const { container } = renderEditor('test-article');
     expect(fetchMock.isPending()).toBe(true);
+
+    // Durante o loading, apenas o texto de loading está visível
+    expect(container.querySelector('p')).toHaveTextContent('Loading article...');
+    // Não há formulário ainda (não é possível publicar antes da resposta)
+    expect(document.querySelector('[placeholder="Article Title"]')).toBeNull();
+
     fetchMock.resolve({
       ok: true,
       status: 200,
@@ -156,7 +162,7 @@ describe('Editor edit mode async', () => {
     setFetchMock(fetchMock);
 
     queryClient.setQueryData(['article', 'slug-refetch'], { article: testArticle });
-    const { container, rerender } = renderEditor('slug-refetch');
+    const { container } = renderEditor('slug-refetch');
 
     await waitFor(() => {
       expect(getByPlaceholder(container, 'Article Title')).toHaveValue('Test Article');
@@ -166,20 +172,14 @@ describe('Editor edit mode async', () => {
     fireEvent.change(input, { target: { value: 'Modified Title' } });
     expect(input).toHaveValue('Modified Title');
 
-    // Remount with updated cache data
+    // Atualizar cache com dados remotos diferentes - simula refetch efetivo
     queryClient.setQueryData(['article', 'slug-refetch'], { article: { ...testArticle, title: 'Remote Title' } });
-    rerender(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/editor/slug-refetch']}>
-          <Routes>
-            <Route path="/editor/:slug?" element={<Editor />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
 
-    // Local changes should be preserved (form state is local state, not from cache)
+    // O formulário mantém as alterações locais (estado local é independente do cache)
     expect(input).toHaveValue('Modified Title');
+    // O cache foi atualizado com os dados remotos
+    const cached = queryClient.getQueryData(['article', 'slug-refetch']);
+    expect((cached as { article: Article }).article.title).toBe('Remote Title');
   });
 
   it('edit mutation sends PUT with correct slug and payload', async () => {
