@@ -1092,4 +1092,29 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   keyboard, screen-reader, zoom, reflow, cognitive-accessibility, and other manual
   checks remain necessary.
 
+## Milestone 38: Enforce existing quality checks in CI and reconcile documentation
+
+- Expanded the GitHub Actions quality job from typecheck, build, and audit to the
+  complete stable local gate: typecheck, ESLint, 25 Vitest unit tests, production
+  build, and dependency audit. The independent Playwright job continues to run the
+  nine behavioral and two accessibility scenarios.
+- Reconciled the README with milestones 21–37. Removed obsolete claims that Strict
+  Mode, function-component conversion, action forms, lint, unit tests, and automated
+  accessibility were absent; documented the remaining `SessionProvider` class and
+  the intentionally class-based React error boundary instead.
+- Refreshed the current inventory to 38 source files / 2,375 lines: 25 `.jsx`, 10
+  `.ts`, and 3 `.tsx`. The production main JavaScript remains approximately 383,073
+  B raw / 117,270 B gzip, with axe excluded from the production output.
+- Kept the TypeScript and lint expansions separate from this milestone. JavaScript
+  remains enabled with `checkJs: false`, and the current ESLint flat config continues
+  to cover `.jsx`; strict TSX conversion and TypeScript-aware/hooks lint rules remain
+  separately reviewable milestones.
+- Decision: enforce every stable existing check in CI now, but do not combine quality
+  automation with language conversion or new lint policy. **Em uma frase:** make the
+  current contract mandatory before expanding the contract.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings from the React root callbacks; all 25 Vitest tests passed;
+  the production build passed; and all 11 Playwright scenarios passed.
+
 

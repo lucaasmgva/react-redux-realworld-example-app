@@ -28,11 +28,11 @@ application JavaScript artifact.
 | Metric | Before | After |
 | --- | ---: | ---: |
 | Clean build time | 4.257 s | 0.722 s |
-| Main JS, raw | 318,311 B | 377,910 B |
-| Main JS, gzip | 88,904 B | 114,180 B |
+| Main JS, raw | 318,311 B | 383,073 B |
+| Main JS, gzip | 88,904 B | 117,270 B |
 | Direct dependencies | 16 | 11 |
-| Installed dependencies | 1,448 | 83 |
-| Source under `src/` | 38 files / 2,378 lines | 30 files / 1,679 lines |
+| Installed dependencies | 1,448 | 270 |
+| Source under `src/` | 38 files / 2,378 lines | 38 files / 2,375 lines |
 | Redux reducers / actions | 8 application reducers, 9 store slices / 36 action types | None / none |
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
@@ -71,6 +71,11 @@ listed for code changes.
 | 18. Deployment plan | Selected and documented Vercel delivery | `f22b3a0` |
 | 19. Delivery | Added GitHub Actions, SPA routing, and production deployment | `615df78`, `70dfc78`, `c0e34cc` |
 | 20. Closure | Final documentation, production screenshot, and honest backlog | `c41333a` |
+| 21–34. Application hardening | Added strict TypeScript foundations, Strict Mode, function components, typed API schemas, error handling, unit tests, code splitting, React Compiler, and action forms | See migration log |
+| 35. Data-layer stabilization | Aligned schemas and error handling with the real backend; expanded unit and E2E regression coverage | See migration log |
+| 36. Production bundle and CSP | Removed axe from the production bundle and allowed API-provided HTTPS images | See migration log |
+| 37. Accessibility gate | Added Playwright axe journeys and remediated the retained theme's contrast failures | `84ebfee` |
+| 38. Quality gates and documentation | Added lint and Vitest to CI and reconciled the project documentation with the implemented state | Current milestone |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.
@@ -97,6 +102,11 @@ is tagged `v1.0-modernized`.
   and E2E checks. Vercel publishes the static SPA without a deployment token in CI.
 - **Keep previews protected.** Vercel Preview URLs intentionally require Vercel
   login; production validation uses the public production alias after CI passes.
+- **Keep static analysis incremental during the TypeScript migration.** CI runs the
+  existing strict TypeScript boundary, JSX lint, and unit suite now; TypeScript-aware
+  lint and hooks rules will be introduced with the dedicated lint milestone rather
+  than mixed into this documentation and CI change. **Em uma frase:** first enforce
+  every stable check, then widen each check in a reviewable milestone.
 
 ## Running locally
 
@@ -119,6 +129,8 @@ ignored `.env.local` file when needed.
 
 ```bash
 npm run typecheck
+npm run lint
+npm run test
 npm run build
 npm run preview
 ```
@@ -164,28 +176,29 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
 - **The demo depends on a public third-party API.** It may be slow or unavailable.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
-- **13 React classes remain.** They were retained to keep the completed migration
-  bounded and behavior-preserving; converting them deserves component-sized review
-  rather than a closing-documentation change.
-- **Strict Mode is not enabled.** Development remount/effect checks should be
-  introduced together with lifecycle and effect hardening, not silently at closure.
-- **Class components were not converted to functions.** This was explicitly kept
-  separate from dependency and delivery upgrades to avoid an unnecessary rewrite.
-- **Forms do not use `useActionState`.** Existing client-side API mutations work and
-  remain behavior-tested; adopting React action forms would change form architecture.
+- **The source migration to TypeScript is incomplete.** There are 25 `.jsx` files,
+  10 `.ts` files, and 3 `.tsx` files under `src/`. JavaScript remains allowed with
+  `checkJs: false` so the remaining components can move to strict TSX in small,
+  compiling batches instead of producing duplicate transitional diagnostics.
+- **Two React component classes remain.** `ErrorBoundary` stays class-based because
+  React error boundaries require class lifecycle APIs; `SessionProvider` remains the
+  final application class and is part of the upcoming TSX conversion.
 - **Automated accessibility has defined limits.** Playwright runs axe against the
   supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
-- **There is no standalone lint script.** TypeScript, build, audit, and E2E are the
-  current enforced checks; selecting and configuring lint rules is separate policy.
+- **Lint is intentionally transitional.** ESLint 9 uses flat config and currently
+  checks the 25 `.jsx` files with JavaScript and React recommended rules. Full
+  `.ts`/`.tsx` coverage, TypeScript-aware rules, and React Hooks rules are deferred
+  to the dedicated lint milestone.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **No unit-test suite was added.** The migration deliberately used user-visible E2E
-  behavior as its regression contract.
+- **Unit coverage is focused on dense boundary logic.** The 25 Vitest tests cover API
+  transport, response schemas, and error mapping; user flows remain covered by the
+  nine behavioral and two accessibility Playwright scenarios.
 
 Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
