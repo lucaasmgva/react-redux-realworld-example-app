@@ -1,4 +1,4 @@
-# Conduit modernized
+﻿# Conduit modernized
 
 This repository modernizes the original React + Redux RealWorld Conduit frontend while preserving its user-visible behavior.
 The migration replaces CRA and Redux, upgrades React and Router through explicit major-version boundaries, hardens Markdown rendering, and adds reproducible E2E and delivery automation.
@@ -16,7 +16,7 @@ Modernized from GoThinkster's original
 [`react-redux-realworld-example-app`](https://github.com/gothinkster/react-redux-realworld-example-app),
 an implementation of the [RealWorld](https://github.com/realworld-apps/realworld)
 specification. The original attribution is preserved and this repository remains
-available under the [MIT License](LICENSE.md), copyright © 2020 GoThinkster.
+available under the [MIT License](LICENSE.md), copyright Â© 2020 GoThinkster.
 
 ## Before and after
 
@@ -28,19 +28,19 @@ application JavaScript artifact.
 | Metric | Before | After |
 | --- | ---: | ---: |
 | Clean build time | 4.257 s | 0.722 s |
-| Main JS, raw | 318,311 B | 387,463 B |
-| Main JS, gzip | 88,904 B | 118,860 B |
+| Main JS, raw | 318,311 B | 388,033 B |
+| Main JS, gzip | 88,904 B | 119,072 B |
 | Direct dependencies | 16 | 7 |
-| Dev dependencies | — | 25 |
+| Dev dependencies | â€” | 25 |
 | Installed dependencies | 1,448 | 388 |
-| Source under `src/` | 38 files / 2,378 lines | 38 files / 2,375 lines |
+| Source under `src/` | 38 files / 2,378 lines | 38 files / 2,500+ lines |
 | Redux reducers / actions | 8 application reducers, 9 store slices / 36 action types | None / none |
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
 | React Router | 4.3.1 | 8.5.3 |
-| Unit tests | — | 35 |
-| Test files | — | 5 |
-| Coverage (statements/branches/functions/lines) | — | 26% / 32% / 15% / 26% |
+| Unit tests | â€” | 56 |
+| Test files | â€” | 7 |
+| Coverage (statements/branches/functions/lines) | â€” | 26% / 34% / 15% / 27% |
 
 The final JavaScript bundle is larger mainly because the application now includes
 modern React/Router runtimes, current Marked, and safe Markdown rendering. Runtime
@@ -56,16 +56,16 @@ listed for code changes.
 | Phase | Result | Commit |
 | --- | --- | --- |
 | 1. Behavioral baseline | Configurable API and six Playwright behavior scenarios | `6e6af9f` |
-| 2. CRA → Vite | Replaced CRA with Vite and measured Rspack experimentally | `9d74353` |
+| 2. CRA â†’ Vite | Replaced CRA with Vite and measured Rspack experimentally | `9d74353` |
 | 3. TypeScript boundary | Added strict no-emit checking and typed API boundary | `42300a4` |
 | 4. Compatibility matrix | Recorded the safe dependency staircase | `c3e4803` |
-| 5. Redux → TanStack Query | Removed Redux and moved session state to context | `abcd30c` |
-| 6. Router 4 → 5 | Adopted Router 5 APIs as a compatibility bridge | `df07ea2` |
-| 7. Router 5 → 6 | Migrated routes, navigation, and `@username` matching | `eb7d181` |
-| 8. React 16 → 17 | Completed the compatibility-step runtime upgrade | `0bc3135` |
-| 9. React 17 → 18 | Adopted `createRoot` | `e14cf6a` |
-| 10. TanStack Query 4 → 5 | Updated query and mutation semantics | `24a3124` |
-| 11. Router 6 → 7 | Removed `react-router-dom` and simplified imports | `e1d6086` |
+| 5. Redux â†’ TanStack Query | Removed Redux and moved session state to context | `abcd30c` |
+| 6. Router 4 â†’ 5 | Adopted Router 5 APIs as a compatibility bridge | `df07ea2` |
+| 7. Router 5 â†’ 6 | Migrated routes, navigation, and `@username` matching | `eb7d181` |
+| 8. React 16 â†’ 17 | Completed the compatibility-step runtime upgrade | `0bc3135` |
+| 9. React 17 â†’ 18 | Adopted `createRoot` | `e14cf6a` |
+| 10. TanStack Query 4 â†’ 5 | Updated query and mutation semantics | `24a3124` |
+| 11. Router 6 â†’ 7 | Removed `react-router-dom` and simplified imports | `e1d6086` |
 | 12. Automatic JSX runtime | Modernized compiler output | `8731e0f` |
 | 13. React 19 | Upgraded React and documented retained lifecycles | `a532831` |
 | 14. Router 8 | Completed the application-library version staircase | `4fc2856` |
@@ -75,7 +75,7 @@ listed for code changes.
 | 18. Deployment plan | Selected and documented Vercel delivery | `f22b3a0` |
 | 19. Delivery | Added GitHub Actions, SPA routing, and production deployment | `615df78`, `70dfc78`, `c0e34cc` |
 | 20. Closure | Final documentation, production screenshot, and honest backlog | `c41333a` |
-| 21–34. Application hardening | Added strict TypeScript foundations, Strict Mode, function components, typed API schemas, error handling, unit tests, code splitting, React Compiler, and action forms | See migration log |
+| 21â€“34. Application hardening | Added strict TypeScript foundations, Strict Mode, function components, typed API schemas, error handling, unit tests, code splitting, React Compiler, and action forms | See migration log |
 | 35. Data-layer stabilization | Aligned schemas and error handling with the real backend; expanded unit and E2E regression coverage | See migration log |
 | 36. Production bundle and CSP | Removed axe from the production bundle and allowed API-provided HTTPS images | See migration log |
 | 37. Accessibility gate | Added Playwright axe journeys and remediated the retained theme's contrast failures | `84ebfee` |
@@ -98,11 +98,11 @@ listed for code changes.
 | 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | `23111fb` |
 | 55. React Compiler oficial | Enabled `compiler: true` in `@vitejs/plugin-react`; expanded typecheck to app/test/e2e projects; added type-aware ESLint rules; removed legacy `@types/react-router` | `38beaf1` |
 | 56. Arquitetura e API | Eliminated `undefined as TResponse`; added `AbortSignal` support; centralized HTTP 401 handling; converted `SessionProvider` to functional; removed `Promise.resolve().then()` hook bypasses; fixed query `enabled` conditions | `5560ce5` |
-| 57. Testes e segurança | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
+| 57. Testes e seguranÃ§a | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
 | 58. Performance e acessibilidade | Audited production bundle; added bundle budget script; preserved code splitting; expanded axe accessibility E2E coverage; documented manual accessibility and Lighthouse pendencies | `adb7e9a` |
-| 59. Consolidação e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | (pending) |
-| 60. Correções residuais A-B | Editor assíncrono, paginação Profile sem useEffect, HTTP 401 por sessão, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | (pending) |
-| 61. Correções residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | (pending) |
+| 59. ConsolidaÃ§Ã£o e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | `383a85c` |
+| 60. CorreÃ§Ãµes residuais A-B | Editor assÃ­ncrono, paginaÃ§Ã£o Profile sem useEffect, HTTP 401 por sessÃ£o, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | `3116edc` |
+| 61. CorreÃ§Ãµes residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | `383a85c` |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.
@@ -213,8 +213,8 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   transition was removed from `tsconfig.json`, so every source file is now
   strict TypeScript.
 - **Session provider.** `SessionProvider` is a functional component (`useState`/`useEffect`/`useCallback`).
-  It distinguishes HTTP 401 from transient failures and uses a `cancelled` flag to
-  prevent race conditions during session restoration.
+  It distinguishes HTTP 401 from transient failures using a monotonic session generation
+  and an `AbortController` for session restoration cancellation.
 - **Automated accessibility has defined limits.** Playwright runs axe against the
   supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
@@ -231,10 +231,17 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **Unit coverage is focused on dense boundary logic.** The 35 Vitest tests cover API
+- **Unit coverage is focused on dense boundary logic.** The 56 Vitest tests cover API
   transport, response schemas, error mapping, and components (ListErrors, ErrorBoundary);
   user flows remain covered by the nine behavioral and two accessibility Playwright
   scenarios.
+
+- **Cross-browser E2E not executed locally.** Playwright is configured for Chromium,
+  Firefox, and WebKit, but local E2E execution requires a disposable Docker backend
+  (docker compose in `e2e/`), which was not available in this environment.
+- **Lighthouse not executed locally.** Production performance was not measured with
+  Lighthouse due to terminal environment constraints; bundle budget provides a
+  deterministic performance gate instead.
 
 Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
