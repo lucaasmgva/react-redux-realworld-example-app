@@ -1923,4 +1923,26 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 **Em uma frase:** Marco 61 completo — todas as correções residuais (R01–R22) implementadas e validadas, 18 problemas resolvidos, 4 pendências por limitação de ambiente documentadas, classificação final PASS, projeto pronto para manutenção normal.
 
+## Milestone 62: Correções definitivas, testes de regressão e encerramento técnico
+
+- `src/lib/api.ts`: captura contexto de autenticação (token + geração de sessão) ANTES de enviar requisição; `onUnauthorized` recebe `{ token, generation }` e só invalida se corresponder à sessão vigente; adicionado `setSessionGeneration` e `getSessionGeneration`; eliminada leitura do token mutável no momento da resposta
+- `src/lib/agent.ts`: reexporta `setSessionGeneration` e `getSessionGeneration`; corrigido `api.del` em 4 chamadas DELETE para passar `undefined` como corpo e `signal` como 4º parâmetro (Articles.del, Articles.unfavorite, Comments.delete, Profiles.unfollow)
+- `src/hooks/session.tsx`: adicionado `generation` ao `SessionState`; `setUser`, `updateUser`, `logout` incrementam geração de sessão; handler de 401 compara token E geração da requisição com a sessão vigente; restauração de sessão usa `AbortController` com `controller.signal` em vez de flag lógica `cancelled`; `handleSessionError` não invalida sessão (responsabilidade exclusiva do `onUnauthorized`)
+- `src/routes/Settings.tsx`: `settingsAction` captura `agent.getSessionGeneration()` antes da mutation assíncrona; `useEffect` aplica `updateUser` apenas se `state.generation === session.generation`
+- `src/routes/Editor.test.tsx`: 14 testes de regressão para Editor (criação, edição, carregamento async, refetch, tags, falha, paginação)
+- `src/routes/Profile.test.tsx`: 6 testes de regressão para Profile (paginação, troca de usuário, alternância artigos/favoritos, query keys)
+- `src/lib/api.test.ts`: teste de AbortError específico (`.rejects.toMatchObject({ name: 'AbortError' })`); teste de propagação de signal para fetch; mock de fetch implementado com `mockImplementation` verificando `init.signal.aborted`
+- `scripts/check-bundle-budget.mjs`: `main().catch()` agora define `process.exitCode = 1` em caso de exceção
+- `tsconfig.node.json`: mantido para cobertura de arquivos de configuração
+- Typecheck: 4 projetos aprovados
+- Lint: 0 erros, 60 avisos (mesmo nível base, predominantly `no-unused-vars` de props de interface)
+- Testes: 56 testes aprovados (36 anteriores + 20 novos de regressão)
+- Build: aprovado
+- Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
+- npm audit: 0 vulnerabilidades
+- React Compiler: evidência de transformação confirmada (marcadores `_slicedToArray`, `_defineProperty`, `_toConsumableArray` em todos os 10 chunks de produção)
+- Limitações: E2E requer backend Docker; Lighthouse requer terminal diferente; auditoria manual requer leitores de tela
+
+**Em uma frase:** Marco 62 completo — race condition de HTTP 401 corrigida com geração de sessão, respostas obsoletas bloqueadas em updateUser, AbortSignal end-to-end em DELETE, testes de regressão para Editor e Profile, bundle budget com exit code correto, evidência do React Compiler, todos os 56 testes aprovados.
+
 

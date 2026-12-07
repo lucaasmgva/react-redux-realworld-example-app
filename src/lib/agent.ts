@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import api, { setUnauthorizedHandler } from './api';
+import api, { setUnauthorizedHandler, setSessionGeneration, getSessionGeneration } from './api';
 import type {
   Article,
   ArticleInput,
@@ -74,7 +74,7 @@ const Articles = {
       undefined,
       signal
     ),
-  del: (slug: string, signal?: AbortSignal) => api.del<void>(`/articles/${slug}`, EmptyResponseSchema, signal),
+  del: (slug: string, signal?: AbortSignal) => api.del<void>(`/articles/${slug}`, EmptyResponseSchema, undefined, signal),
   favorite: (slug: string, signal?: AbortSignal) =>
     api.post<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), undefined, signal),
   favoritedBy: (author: string, page: number, signal?: AbortSignal) =>
@@ -93,7 +93,7 @@ const Articles = {
     ),
   get: (slug: string, signal?: AbortSignal) => api.get<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema }), undefined, signal),
   unfavorite: (slug: string, signal?: AbortSignal) =>
-    api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), signal),
+    api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), undefined, signal),
   update: (article: ArticleUpdate, signal?: AbortSignal) =>
     api.put<{ article: Article }>(
       `/articles/${article.slug}`,
@@ -122,6 +122,7 @@ const Comments = {
     api.del<void>(
       `/articles/${slug}/comments/${commentId}`,
       EmptyResponseSchema,
+      undefined,
       signal
     ),
   forArticle: (slug: string, signal?: AbortSignal) =>
@@ -139,7 +140,7 @@ const Profiles = {
   get: (username: string, signal?: AbortSignal) =>
     api.get<{ profile: Profile }>(`/profiles/${username}`, z.object({ profile: ProfileSchema }), undefined, signal),
   unfollow: (username: string, signal?: AbortSignal) =>
-    api.del<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), signal)
+    api.del<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), undefined, signal)
 };
 
 export default {
@@ -149,9 +150,13 @@ export default {
   Profiles,
   Tags,
   setToken: api.setToken,
-  setUnauthorizedHandler
+  setUnauthorizedHandler,
+  setSessionGeneration,
+  getSessionGeneration
 };
 
 export { Auth, Tags, Articles, Comments, Profiles };
 export { setUnauthorizedHandler };
+export { setSessionGeneration };
+export { getSessionGeneration };
 export type { Profile };

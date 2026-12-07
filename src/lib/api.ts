@@ -12,11 +12,18 @@ import {
 const API_ROOT = import.meta.env.VITE_API_URL || 'https://api.realworld.show/api';
 
 let token: string | null = null;
-let onUnauthorized: ((_requestToken: string | null) => void) | null = null;
+let onUnauthorized: ((context: { token: string | null; generation: number } | null) => void) | null = null;
+let sessionGeneration = 0;
 
-export const setUnauthorizedHandler = (handler: ((_requestToken: string | null) => void) | null) => {
+export const setUnauthorizedHandler = (handler: ((context: { token: string | null; generation: number } | null) => void) | null) => {
   onUnauthorized = handler;
 };
+
+export const setSessionGeneration = (generation: number) => {
+  sessionGeneration = generation;
+};
+
+export const getSessionGeneration = (): number => sessionGeneration;
 
 interface HttpErrorResponse {
   body: unknown;
@@ -60,10 +67,17 @@ const request = async <TResponse>(
   body?: unknown,
   signal?: AbortSignal
 ): Promise<TResponse> => {
+  // Captura o contexto de autenticação ANTES de enviar a requisição.
+  // Isso garante que o token e a geração usados nesta requisição sejam
+  // os mesmos usados para avaliar um eventual HTTP 401, mesmo que o
+  // token global tenha sido alterado enquanto a requisição estava pendente.
+  const requestToken = token;
+  const requestGeneration = sessionGeneration;
+
   const headers = new Headers();
 
-  if (token) {
-    headers.set('authorization', `Token ${token}`);
+  if (requestToken) {
+    headers.set('authorization', `Token ${requestToken}`);
   }
 
   if (body !== undefined) {
@@ -82,7 +96,7 @@ const request = async <TResponse>(
     const errorBody = parsedBody.type === 'json' ? parsedBody.value : parsedBody.type === 'invalid-json' ? parsedBody.text : undefined;
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
     if (response.status === 401) {
-      onUnauthorized?.(token);
+      onUnauthorized?.({ token: requestToken, generation: requestGeneration });
     }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
   }
@@ -135,4 +149,5 @@ const setToken = (nextToken: string | null) => {
   token = nextToken;
 };
 
+export { setToken };
 export default { del, get, post, put, setToken };

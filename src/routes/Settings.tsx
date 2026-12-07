@@ -9,6 +9,7 @@ import type { SessionValue } from '../hooks/session';
 interface SettingsState {
   errors: ReturnType<typeof apiErrors>;
   user: User | null;
+  generation: number;
 }
 
 interface SettingsFormProps {
@@ -18,7 +19,7 @@ interface SettingsFormProps {
 
 type UserUpdate = Parameters<typeof agent.Auth.save>[0];
 
-const initialState: SettingsState = { errors: null, user: null };
+const initialState: SettingsState = { errors: null, user: null, generation: 0 };
 
 const optionalString = (formData: FormData, name: string): string | undefined => {
   const value = formData.get(name);
@@ -42,12 +43,14 @@ async function settingsAction(
   if (email) user.email = email;
   if (password) user.password = password;
 
+  const generation = agent.getSessionGeneration();
+
   try {
     const payload = await agent.Auth.save(user);
-    return { errors: null, user: payload.user };
+    return { errors: null, user: payload.user, generation };
   } catch (error) {
     const errors = apiErrors(error);
-    return { errors, user: null };
+    return { errors, user: null, generation };
   }
 }
 
@@ -56,10 +59,10 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
   const updateUser = session.updateUser;
 
   useEffect(() => {
-    if (state.user) {
+    if (state.user && state.generation === session.generation) {
       updateUser(state.user);
     }
-  }, [state.user, updateUser]);
+  }, [state.user, state.generation, session.generation, updateUser]);
 
   return (
     <form action={formAction}>

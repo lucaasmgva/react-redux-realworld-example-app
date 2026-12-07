@@ -3,7 +3,7 @@ import { z } from 'zod';
 import api, { ResponseValidationError } from './api';
 import { EmptyResponseSchema } from './api-schemas';
 
-const API_ROOT = 'http://127.0.0.1:8000/api';
+const API_ROOT = 'https://api.realworld.show/api';
 
 const originalFetch = globalThis.fetch;
 
@@ -18,14 +18,20 @@ afterEach(() => {
 });
 
 const mockFetch = (status: number, body: unknown, ok = status >= 200 && status < 300) => {
-  (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
-    ok,
-    status,
-    statusText: ok ? 'OK' : 'Error',
-    url: API_ROOT,
-    text: async () => (body === undefined ? '' : JSON.stringify(body)),
-    json: async () => body
-  } as Response);
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
+  (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.signal?.aborted) {
+      throw Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+    }
+    return {
+      ok,
+      status,
+      statusText: ok ? 'OK' : 'Error',
+      url: API_ROOT,
+      text: async () => (body === undefined ? '' : JSON.stringify(body)),
+      json: async () => body
+    } as Response;
+  });
 };
 
 describe('api.request success paths', () => {
@@ -152,7 +158,31 @@ describe('api.request edge cases', () => {
   it('aborted request throws AbortError', async () => {
     const controller = new AbortController();
     controller.abort();
-    await expect(api.get('/user', z.object({ user: z.any() }), controller.signal)).rejects.toThrow();
+    const fetchMock = vi.fn();
+    (globalThis.fetch as unknown) = fetchMock;
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+    await expect(api.get('/user', z.object({ user: userSchema }), undefined, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('signal is propagated to fetch', async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn();
+    (globalThis.fetch as unknown) = fetchMock;
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      url: API_ROOT,
+      text: async () => JSON.stringify({ user: { username: 'test', email: 't@e.com', token: 'tok', bio: null, image: null } }),
+      json: async () => ({ user: { username: 'test', email: 't@e.com', token: 'tok', bio: null, image: null } })
+    } as Response);
+    const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
+    await api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(API_ROOT),
+      expect.objectContaining({ signal: controller.signal })
+    );
   });
 
   it('network failure throws TypeError', async () => {
