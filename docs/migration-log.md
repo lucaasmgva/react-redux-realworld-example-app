@@ -1387,6 +1387,23 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Replaced the agent's overly broad update input with `ArticleInput` plus `slug`.
   Server-generated article metadata is no longer required merely to edit title,
   description, body, or tags, while the response remains a validated full `Article`.
+
+## Milestone 58: Testes, segurança e DevSecOps
+
+- `vitest.config.ts`: ambiente jsdom, coverage com thresholds progressivos (statements 26, branches 32, functions 15, lines 26)
+- `src/test/setup.ts`: configuração `@testing-library/jest-dom/vitest`
+- `src/test/jest-dom.d.ts`: aumento de tipos globais para matchers customizados do jest-dom
+- `tsconfig.test.json`: inclui tipos de teste para matchers do jest-dom
+- `src/lib/api.test.ts`: casos extremos (corpo vazio inesperado, abort de requisição, falha de rede, HTTP sem corpo)
+- `src/components/ListErrors.test.tsx`: testes de componente para lista de erros
+- `src/components/ErrorBoundary.test.tsx`: testes de componente para error boundary
+- `ListErrors.tsx`: atributo `data-testid` para testabilidade
+- `playwright.config.ts`: projetos Firefox e WebKit adicionados (cross-browser)
+- `vercel.json`: header `Permissions-Policy` adicionado (camera, microphone, geolocation, payment desabilitados)
+- `.github/dependabot.yml`: atualizações semanais de dependências npm
+- `ci.yml`: actions pinadas por SHA completo (checkout, setup-node, upload-artifact), passo de coverage adicionado
+- Decisão: thresholds de coverage definidos com base na cobertura real obtida (progressivos, não artificiais)
+- Validação final local: `npm audit` reportou zero vulnerabilidades; `npm run typecheck` passou em app, testes e E2E; `npm run lint` reportou 0 erros e 56 avisos; todos os 35 testes Vitest passaram (5 arquivos, +10 testes novos); a produção build passou; cobertura atende aos thresholds configurados
 - Extended `articleKeys.detail()` to represent an unresolved route slug. The query
   function now guards that state before calling the string-only HTTP boundary, and
   remains disabled until a slug exists.
