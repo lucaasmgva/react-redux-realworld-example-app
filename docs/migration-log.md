@@ -980,9 +980,15 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
 - Found that `CommentSchema.author` and `ArticleSchema.author` used
   `UserSchema` (with `email`/`token`), but the real backend returns a `Profile`
   (without `email`/`token`) for article/comment authors. Changed both schemas
-  to `ProfileSchema`. Fixed callers in `agent.ts` to unwrap the correct
-  envelopes: `Auth.current` → `{ user }`, `Articles.get/del/favorite/unfavorite`
-  → `{ article }`, `Profile.get/follow/unfollow` → `{ profile }`.
+  to `ProfileSchema`. Aligned `agent.ts` with the real envelopes returned by
+  `Auth.current`, article detail/favorite endpoints, and profile endpoints.
+  Added a separate list-item schema because the fixed backend omits `body` from
+  article-list responses even though detail/create responses include it; the
+  missing field had caused successful profile and global-list responses to be
+  discarded by Zod and left both screens at `Loading...`.
+- Correction (Milestone 35): DELETE article and comment responses are empty in
+  the fixed backend. They now use an explicit empty-response schema instead of
+  article/comment success schemas.
 - Removed dead code: 5 unused `queryOptions()` stubs from `src/lib/queries.ts`
   (`articleListOptions`, `articleDetailOptions`, `profileDetailOptions`,
   `commentsListOptions`, `tagsAllOptions`) that returned `undefined` and were
@@ -992,15 +998,29 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   envelopes {user}/{article}, DELETE 204 empty body, list response, 401/422
   HttpError with response.body.errors for apiErrors mapping, non-JSON 500 error
   body without SyntaxError, ResponseValidationError on success-body validation
-  failure) and `src/lib/api-schemas.test.ts` (8 tests with real backend response
-  shapes: Profile author without email/token, envelopes, HttpErrorBody).
+  failure), `src/lib/api-schemas.test.ts` (real backend response shapes,
+  including list items without `body` and empty DELETE responses), and an
+  `apiErrors` test proving `ResponseValidationError` maps to the generic
+  "Something went wrong" UI message.
 - Added 2 new Playwright E2E tests (without modifying the 7 existing ones):
   "invalid login shows error message" and "reload page keeps session".
-- All existing callers already unwrapped the correct envelopes
-  (`session.jsx` used `payload.user`, `Editor.jsx`/`Article/index.jsx` used
-  `.article`, `Profile.jsx` used `.profile`), so typecheck passed with no
-  caller changes.
-- Build and typecheck: clean `npm run typecheck` (passed), `npm run build`
-  (passed), `npm run lint` (0 errors), `npm run test` (22 tests passed).
+- Correction (Milestone 35): the seven original E2E failures were not an
+  infrastructure issue. Traces proved three application causes: successful
+  login/register effects depended on the recreated `session` context object and
+  repeated after `setUser`; the editor handled tag Enter on `keyup`, after the
+  submit event had already started; and `ProfileView` read
+  `props.profile.username` before the profile query had produced data. The
+  effects now depend on the stable `setUser` callback, the tag handler uses
+  `keydown`, and the profile view returns before reading profile fields.
+- Historical worktrees did not produce a valid first-bad-commit result: the
+  parent of the Zod commit (`8e83153`) also reproduced two failures in the
+  current environment, contradicting its recorded historical green run. The
+  source boundary for the list-schema regression is still `251133b` by diff and
+  blame, but it is not reported as a successful automated bisect result.
+- Final local validation: `npm run typecheck`, `npm run lint` (0 errors, two
+  existing `no-console` warnings), `npm run test` (25 tests), `npm run build`,
+  and all nine Playwright scenarios passed. The original seven-test blob remains
+  `7931da9e67b1bf0f768d90c3cf3f884953c41185`; the two approved scenarios are
+  appended without editing those original tests.
 
 
