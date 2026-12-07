@@ -1,6 +1,6 @@
 import ArticleMeta from '../../components/Article/ArticleMeta';
 import CommentContainer from '../../components/Article/CommentContainer';
-import React from 'react';
+import { useEffect, useState } from 'react';
 import agent from '../../lib/agent';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
@@ -8,24 +8,35 @@ import { articleKeys, commentKeys } from '../../lib/queries';
 import { apiErrors } from '../../lib/errors';
 import { PageTitle } from '../../lib/title';
 import { useSession } from '../../hooks/session';
+import type { Article, Comment, User } from '../../lib/api-schemas';
 
-const ArticleBody = ({ body }) => {
-  const [markup, setMarkup] = React.useState('');
-  const [markedModule, setMarkedModule] = React.useState(null);
+interface ArticleBodyProps {
+  body: string;
+}
 
-  React.useEffect(() => {
+interface ArticleViewProps {
+  article?: Article;
+  commentErrors: ReturnType<typeof apiErrors>;
+  comments?: Comment[];
+  currentUser: User | null;
+  onAddComment: (body: string) => void;
+  onDeleteArticle: () => void;
+  onDeleteComment: (commentId: number) => void;
+}
+
+interface CommentsPayload {
+  comments: Comment[];
+}
+
+const ArticleBody = ({ body }: ArticleBodyProps) => {
+  const [markup, setMarkup] = useState('');
+
+  useEffect(() => {
     let isCurrent = true;
-    if (!markedModule) {
-      import('marked').then(mod => {
-        setMarkedModule(mod);
-      });
-      return;
-    }
-    const { marked } = markedModule;
-    const html = marked.parse(body);
 
     setMarkup('');
-    import('dompurify').then(({ default: DOMPurify }) => {
+    Promise.all([import('marked'), import('dompurify')]).then(async ([{ marked }, { default: DOMPurify }]) => {
+      const html = await marked.parse(body);
       if (isCurrent) {
         setMarkup(DOMPurify.sanitize(html));
       }
@@ -34,19 +45,26 @@ const ArticleBody = ({ body }) => {
     return () => {
       isCurrent = false;
     };
-  }, [body, markedModule]);
+  }, [body]);
 
   return <div dangerouslySetInnerHTML={{ __html: markup }}></div>;
 };
 
-const ArticleView = props => {
-  const article = props.article;
+const ArticleView = ({
+  article,
+  commentErrors,
+  comments,
+  currentUser,
+  onAddComment,
+  onDeleteArticle,
+  onDeleteComment
+}: ArticleViewProps) => {
   if (!article) {
     return null;
   }
 
-  const canModify = props.currentUser &&
-    props.currentUser.username === article.author.username;
+  const canModify = Boolean(currentUser &&
+    currentUser.username === article.author.username);
 
   return (
     <div className="article-page">
@@ -56,7 +74,7 @@ const ArticleView = props => {
           <ArticleMeta
             article={article}
             canModify={canModify}
-            onDelete={props.onDeleteArticle} />
+              onDelete={onDeleteArticle} />
         </div>
       </div>
 
@@ -78,11 +96,11 @@ const ArticleView = props => {
         <div className="article-actions"></div>
         <div className="row">
           <CommentContainer
-            comments={props.comments || []}
-            currentUser={props.currentUser}
-            errors={props.commentErrors}
-            onDelete={props.onDeleteComment}
-            onSubmit={props.onAddComment} />
+            comments={comments || []}
+            currentUser={currentUser}
+            errors={commentErrors}
+            onDelete={onDeleteComment}
+            onSubmit={onAddComment} />
         </div>
       </div>
     </div>
@@ -96,33 +114,60 @@ const Article = () => {
   const session = useSession();
   const articleQuery = useQuery({
     queryKey: articleKeys.detail(slug),
-    queryFn: () => agent.Articles.get(slug)
+    queryFn: () => {
+      if (!slug) {
+        throw new Error('Article slug not loaded');
+      }
+      return agent.Articles.get(slug);
+    },
+    enabled: Boolean(slug)
   });
   const commentsQuery = useQuery({
     queryKey: commentKeys.list(slug),
-    queryFn: () => agent.Comments.forArticle(slug)
+    queryFn: () => {
+      if (!slug) {
+        throw new Error('Article slug not loaded');
+      }
+      return agent.Comments.forArticle(slug);
+    },
+    enabled: Boolean(slug)
   });
   const addComment = useMutation({
-    mutationFn: body => agent.Comments.create(slug, { body }),
+    mutationFn: (body: string) => {
+      if (!slug) {
+        throw new Error('Article slug not loaded');
+      }
+      return agent.Comments.create(slug, { body });
+    },
     onSuccess: payload => queryClient.setQueryData(
       commentKeys.list(slug),
-      previous => ({
-        comments: ((previous && previous.comments) || []).concat(payload.comment)
+      (previous: CommentsPayload | undefined): CommentsPayload => ({
+        comments: (previous?.comments || []).concat(payload.comment)
       })
     )
   });
   const deleteComment = useMutation({
-    mutationFn: commentId => agent.Comments.delete(slug, commentId).then(() => commentId),
+    mutationFn: (commentId: number) => {
+      if (!slug) {
+        throw new Error('Article slug not loaded');
+      }
+      return agent.Comments.delete(slug, commentId).then(() => commentId);
+    },
     onSuccess: commentId => queryClient.setQueryData(
       commentKeys.list(slug),
-      previous => ({
-        comments: ((previous && previous.comments) || [])
+      (previous: CommentsPayload | undefined): CommentsPayload => ({
+        comments: (previous?.comments || [])
           .filter(comment => comment.id !== commentId)
       })
     )
   });
   const deleteArticle = useMutation({
-    mutationFn: () => agent.Articles.del(slug),
+    mutationFn: () => {
+      if (!slug) {
+        throw new Error('Article slug not loaded');
+      }
+      return agent.Articles.del(slug);
+    },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: articleKeys.detail(slug) });
       queryClient.invalidateQueries({ queryKey: articleKeys.all });
@@ -130,21 +175,19 @@ const Article = () => {
     }
   });
 
-  const articlePayload = articleQuery.data || {};
-  const commentsPayload = commentsQuery.data || {};
-  const article = articlePayload.article;
+  const article = articleQuery.data?.article;
 
   return (
     <>
       {article && <PageTitle title={article.title} />}
       <ArticleView
-      article={articlePayload.article}
+      article={article}
       commentErrors={apiErrors(addComment.error)}
-      comments={commentsPayload.comments}
+      comments={commentsQuery.data?.comments}
       currentUser={session.currentUser}
-      onAddComment={body => addComment.mutate(body)}
+      onAddComment={(body: string) => addComment.mutate(body)}
       onDeleteArticle={() => deleteArticle.mutate()}
-      onDeleteComment={commentId => deleteComment.mutate(commentId)} />
+      onDeleteComment={(commentId: number) => deleteComment.mutate(commentId)} />
     </>
   );
 };

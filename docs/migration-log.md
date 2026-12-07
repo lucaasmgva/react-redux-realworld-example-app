@@ -1406,4 +1406,18 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   and all 11 Playwright scenarios passed, including article creation through the
   keyboard tag flow and the authenticated Editor axe audit.
 
+## Milestone 52: Convert the Article route to strict TSX
+
+- Renamed `src/routes/Article/index.jsx` to `.tsx` and typed `ArticleBody`, `ArticleView`, route parameters, query cache payloads, and all three mutation callbacks without `any`.
+- `ArticleBody` accepts `body: string`, loads `marked` and `dompurify` in parallel with `Promise.all`, awaits `marked.parse(body)`, sanitizes with `DOMPurify`, and cancels stale renders via `isCurrent`.
+- Query functions guard against an unresolved slug by throwing inside `queryFn` (never reached because `enabled: Boolean(slug)`), preserving the TanStack Query return type instead of returning `undefined`.
+- Comment cache updaters are typed with a local `CommentsPayload` interface and optional chaining, removing the `{}` fallbacks that erased inference.
+- `commentKeys.list` and `articleKeys.detail` now accept `slug: string | undefined` to match the optional route parameter.
+- Behavior, queries, cache invalidation, Markdown sanitization, and rendering are preserved.
+- Decision: keep the async Markdown pipeline inside a single cancelable effect rather than splitting module loading from parsing. **Em uma frase:** carregar e sanitar o Markdown num efeito cancelável evita estados inconsistentes entre o módulo e o HTML gerado.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed, including markdown sanitization and comment submission.
+
 

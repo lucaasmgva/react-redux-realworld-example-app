@@ -88,7 +88,8 @@ listed for code changes.
 | 48. TypeScript auth routes | Converted login and registration actions, form payloads, and session handoff to strict TSX | `83f3a61` |
 | 49. TypeScript profile routes | Converted profile views, follow mutation, article tabs, and favorites wrapper to strict TSX | `2481bae` |
 | 50. TypeScript settings route | Converted the settings action, editable-user payload, session update, and form to strict TSX | `527d9d6` |
-| 51. TypeScript editor route | Converted article create/update state, tags, route loading, and cache handoff to strict TSX | Current milestone |
+| 51. TypeScript editor route | Converted article create/update state, tags, route loading, and cache handoff to strict TSX | `05c653a` |
+| 52. TypeScript article route | Converted the article view, Markdown rendering, comment queries/caches, route parameters, and mutation callbacks to strict TSX | Current milestone |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.
@@ -189,9 +190,9 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
 - **The demo depends on a public third-party API.** It may be slow or unavailable.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
-- **The source migration to TypeScript is incomplete.** There are 2 `.jsx` files,
-  10 `.ts` files, and 26 `.tsx` files under `src/`. JavaScript remains allowed with
-  `checkJs: false` so the remaining components can move to strict TSX in small,
+- **The source migration to TypeScript is incomplete.** There is 1 `.jsx` file,
+  10 `.ts` files, and 27 `.tsx` files under `src/`. JavaScript remains allowed with
+  `checkJs: false` so the remaining component can move to strict TSX in small,
   compiling batches instead of producing duplicate transitional diagnostics.
 - **Two React component classes remain.** `ErrorBoundary` stays class-based because
   React error boundaries require class lifecycle APIs; the now-typed `SessionProvider`
@@ -201,7 +202,7 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
 - **Lint is intentionally transitional.** ESLint 9 uses flat config and currently
-  checks the 2 `.jsx` files with JavaScript and React recommended rules. Full
+  checks the 1 `.jsx` file with JavaScript and React recommended rules. Full
   `.ts`/`.tsx` coverage, TypeScript-aware rules, and React Hooks rules are deferred
   to the dedicated lint milestone.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where

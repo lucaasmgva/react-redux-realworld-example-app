@@ -8,7 +8,7 @@ export const articleKeys = {
 };
 
 export const commentKeys = {
-  list: (slug: string) => ['comments', slug] as const
+  list: (slug: string | undefined) => ['comments', slug] as const
 };
 
 export const profileKeys = {
