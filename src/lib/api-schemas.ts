@@ -35,14 +35,20 @@ export const ArticleSchema = z.object({
   author: ProfileSchema
 });
 
+export const ArticleListItemSchema = ArticleSchema.extend({
+  body: z.string().default('')
+});
+
 export const ArticleListResponseSchema = z.object({
-  articles: z.array(ArticleSchema),
+  articles: z.array(ArticleListItemSchema),
   articlesCount: z.number()
 });
 
 export const TagsResponseSchema = z.object({
   tags: z.array(z.string())
 });
+
+export const EmptyResponseSchema = z.undefined();
 
 export const ArticleInputSchema = z.object({
   title: z.string(),

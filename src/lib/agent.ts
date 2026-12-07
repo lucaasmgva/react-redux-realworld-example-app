@@ -13,6 +13,7 @@ import {
   ArticleListResponseSchema,
   ArticleSchema,
   CommentSchema,
+  EmptyResponseSchema,
   HttpErrorBodySchema,
   ProfileSchema,
   TagsResponseSchema,
@@ -60,7 +61,7 @@ const Articles = {
       `/articles?tag=${encode(tag)}&${limit(10, page)}`,
       ArticleListResponseSchema
     ),
-  del: (slug: string) => api.del<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema })),
+  del: (slug: string) => api.del<void>(`/articles/${slug}`, EmptyResponseSchema),
   favorite: (slug: string) =>
     api.post<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema })),
   favoritedBy: (author: string, page: number) =>
@@ -98,9 +99,9 @@ const Comments = {
       { comment }
     ),
   delete: (slug: string, commentId: number) =>
-    api.del<Comment>(
+    api.del<void>(
       `/articles/${slug}/comments/${commentId}`,
-      CommentSchema
+      EmptyResponseSchema
     ),
   forArticle: (slug: string) =>
     api.get<{ comments: Comment[] }>(

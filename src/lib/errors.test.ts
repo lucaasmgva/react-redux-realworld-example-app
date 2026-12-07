@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { apiErrors } from './errors';
+import { ResponseValidationError } from './api';
 
 describe('apiErrors', () => {
   it('returns null for non-error values', () => {
@@ -57,5 +58,11 @@ describe('apiErrors', () => {
       }
     };
     expect(apiErrors(error)).toEqual({ email: [] });
+  });
+
+  it('returns a generic message for invalid success responses', () => {
+    expect(apiErrors(new ResponseValidationError('invalid response'))).toEqual({
+      error: ['Something went wrong']
+    });
   });
 });

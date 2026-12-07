@@ -1,8 +1,14 @@
+import { ResponseValidationError } from './api';
+
 interface HttpErrorBody {
   errors?: Record<string, string[]>;
 }
 
 const apiErrors = (error: unknown): HttpErrorBody['errors'] | null => {
+  if (error instanceof ResponseValidationError) {
+    return { error: ['Something went wrong'] };
+  }
+
   if (
     error &&
     typeof error === 'object' &&
