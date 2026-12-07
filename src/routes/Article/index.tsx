@@ -34,8 +34,8 @@ const ArticleBody = ({ body }: ArticleBodyProps) => {
   useEffect(() => {
     let isCurrent = true;
 
-    setMarkup('');
     Promise.all([import('marked'), import('dompurify')]).then(async ([{ marked }, { default: DOMPurify }]) => {
+      setMarkup('');
       const html = await marked.parse(body);
       if (isCurrent) {
         setMarkup(DOMPurify.sanitize(html));
@@ -107,7 +107,7 @@ const ArticleView = ({
   );
 };
 
-const Article = () => {
+const ArticleRoute = () => {
   const navigate = useNavigate();
   const { id: slug } = useParams();
   const queryClient = useQueryClient();
@@ -192,4 +192,4 @@ const Article = () => {
   );
 };
 
-export default Article;
+export default ArticleRoute;

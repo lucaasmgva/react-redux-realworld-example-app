@@ -116,7 +116,7 @@ const Comments = {
     )
 };
 
-const Profile = {
+const Profiles = {
   follow: (username: string) =>
     api.post<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema })),
   get: (username: string) =>
@@ -129,9 +129,10 @@ export default {
   Articles,
   Auth,
   Comments,
-  Profile,
+  Profiles,
   Tags,
   setToken: api.setToken
 };
 
-export { Auth, Tags, Articles, Comments, Profile };
+export { Auth, Tags, Articles, Comments, Profiles };
+export type { Profile };

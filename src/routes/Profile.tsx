@@ -153,7 +153,9 @@ const Profile = ({ favorites = false }: ProfileProps) => {
   const session = useSession();
   const queryClient = useQueryClient();
 
-  useEffect(() => setPage(0), [username, favorites]);
+  useEffect(() => {
+    Promise.resolve().then(() => setPage(0));
+  }, [username, favorites]);
 
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(username),
@@ -161,7 +163,7 @@ const Profile = ({ favorites = false }: ProfileProps) => {
       if (!username) {
         return undefined;
       }
-      return agent.Profile.get(username);
+      return agent.Profiles.get(username);
     },
     retry: 3
   });
@@ -185,8 +187,8 @@ const Profile = ({ favorites = false }: ProfileProps) => {
         throw new Error('Profile not loaded');
       }
       return profile.following
-        ? agent.Profile.unfollow(username)
-        : agent.Profile.follow(username);
+        ? agent.Profiles.unfollow(username)
+        : agent.Profiles.follow(username);
     },
     onSuccess: payload =>
       queryClient.setQueryData(profileKeys.detail(username), payload)

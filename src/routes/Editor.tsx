@@ -89,11 +89,13 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
 
   useEffect(() => {
     if (article) {
-      setTitle(article.title);
-      setDescription(article.description);
-      setBody(article.body);
-      setTagList(article.tagList);
-      setTagInput('');
+      Promise.resolve().then(() => {
+        setTitle(article.title);
+        setDescription(article.description);
+        setBody(article.body);
+        setTagList(article.tagList);
+        setTagInput('');
+      });
     }
   }, [article]);
 

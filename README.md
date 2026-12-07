@@ -90,7 +90,8 @@ listed for code changes.
 | 50. TypeScript settings route | Converted the settings action, editable-user payload, session update, and form to strict TSX | `527d9d6` |
 | 51. TypeScript editor route | Converted article create/update state, tags, route loading, and cache handoff to strict TSX | `05c653a` |
 | 52. TypeScript article route | Converted the article view, Markdown rendering, comment queries/caches, route parameters, and mutation callbacks to strict TSX | `faf0227` |
-| 53. TypeScript closure | Removed the last `.jsx` entry point, updated the HTML script reference, and dropped the `allowJs`/`checkJs` transition from `tsconfig.json` | Current milestone |
+| 53. TypeScript closure | Removed the last `.jsx` entry point, updated the HTML script reference, and dropped the `allowJs`/`checkJs` transition from `tsconfig.json` | `e3ce62f` |
+| 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | Current milestone |
 
 The untouched licensed baseline is tagged `v0-original`; the completed migration
 is tagged `v1.0-modernized`.
@@ -202,10 +203,10 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
-- **Lint is intentionally transitional.** ESLint 9 uses flat config and currently
-  checks the remaining `.jsx` files (none after this milestone) with JavaScript
-  and React recommended rules. Full `.ts`/`.tsx` coverage, TypeScript-aware rules,
-  and React Hooks rules are deferred to the dedicated lint milestone.
+- **Lint TypeScript completo.** ESLint 9 flat config now covers `.ts`/`.tsx` with
+  `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
+  rules. Remaining `no-console` and `no-unused-vars` warnings are intentional and
+  do not block the build.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
   was rejected.

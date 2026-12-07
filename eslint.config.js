@@ -1,6 +1,18 @@
 import eslint from '@eslint/js';
 import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from '@typescript-eslint/eslint-plugin';
+import tsparser from '@typescript-eslint/parser';
 import globals from 'globals';
+
+const baseRules = {
+  ...eslint.configs.recommended.rules,
+  ...react.configs.flat.recommended.rules,
+  'react/react-in-jsx-scope': 'off',
+  'react/prop-types': 'off',
+  'no-console': 'warn',
+  'no-unused-vars': 'warn',
+};
 
 export default [
   {
@@ -12,13 +24,41 @@ export default [
       sourceType: 'module',
       globals: globals.browser,
     },
+    rules: baseRules,
+    settings: {
+      react: {
+        version: '19.3.1',
+      },
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ...react.configs.flat.recommended,
+    languageOptions: {
+      ...react.configs.flat.recommended.languageOptions,
+      parser: tsparser,
+      parserOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        project: './tsconfig.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: globals.browser,
+    },
+    plugins: {
+      react,
+      '@typescript-eslint': tseslint,
+      'react-hooks': reactHooks,
+    },
     rules: {
-      ...eslint.configs.recommended.rules,
-      ...react.configs.flat.recommended.rules,
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
-      'no-console': 'warn',
-      'no-unused-vars': 'warn',
+      ...baseRules,
+      ...tseslint.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      '@typescript-eslint/no-unused-vars': 'warn',
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
     },
     settings: {
       react: {
