@@ -1420,4 +1420,25 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including markdown sanitization and comment submission.
 
+## Milestone 53: TypeScript closure
+
+- Removed the last `.jsx` entry point (`src/index.jsx` → `src/index.tsx`) and
+  treated `document.getElementById('root')` as nullable with an explicit guard
+  before `createRoot`.
+- Updated `index.html` to reference `/src/index.tsx`.
+- Removed `allowJs` and `checkJs` from `tsconfig.json`; every source file under
+  `src/` is now strict TypeScript.
+- Reverted the ESLint config to cover only `.jsx` files (none remain); full
+  `.ts`/`.tsx` lint coverage with TypeScript-aware rules is deferred to Milestone
+  54, which requires approval to add `typescript-eslint` and
+  `eslint-plugin-react-hooks`.
+- Decision: close the JSX→TSX migration at the entry point rather than
+  incrementally converting the remaining class components. **Em uma frase:** o
+  ponto de entrada é o último arquivo JSX; tudo o que restar é classe ou config,
+  não lógica de componente nova.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; all 25 Vitest tests passed; the production build
+  passed; and all 11 Playwright scenarios passed. ESLint has no `.jsx` files to
+  check and will be fully configured in Milestone 54.
+
 

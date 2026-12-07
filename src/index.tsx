@@ -19,7 +19,12 @@ const queryClient = new QueryClient({
   }
 });
 
-const root = createRoot(document.getElementById('root'), {
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Unable to mount app: #root element not found');
+}
+
+const root = createRoot(rootElement, {
   onCaughtError: (error, errorInfo) => {
     console.error('[React 19] Error caught by ErrorBoundary:', error, errorInfo);
   },
