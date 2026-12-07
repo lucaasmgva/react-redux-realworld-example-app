@@ -1158,4 +1158,23 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   `no-console` warnings; all 25 Vitest tests passed; the production build passed;
   and all 11 Playwright scenarios passed, including favorite and pagination flows.
 
+## Milestone 41: Convert article metadata and actions to strict TSX
+
+- Renamed `ArticleActions.jsx` and `ArticleMeta.jsx` to `.tsx`, using the existing
+  schema-derived `Article` type for both component boundaries.
+- Typed the ownership flag and delete callback explicitly while preserving the edit
+  link, delete button, author navigation, date rendering, and empty unauthorized
+  action container.
+- Normalized nullable author image data to `undefined` only at the DOM `img.src`
+  boundary, consistent with the article-preview component.
+- Reduced the transitional inventory from 21 to 19 `.jsx` files and increased strict
+  React source from 7 to 9 `.tsx` files; the 10 `.ts` files remain unchanged.
+- Decision: migrate the article display cluster from its leaves inward without
+  coupling it to the comment or route conversion. **Em uma frase:** small typed
+  boundaries keep each migration step independently reviewable.
+- Final local validation: `npm audit` reported zero vulnerabilities;
+  `npm run typecheck` passed; `npm run lint` reported 0 errors and the two retained
+  `no-console` warnings; all 25 Vitest tests passed; the production build passed;
+  and all 11 Playwright scenarios passed.
+
 

@@ -1,12 +1,18 @@
 import ArticleActions from './ArticleActions';
 import { Link } from 'react-router';
+import type { Article } from '../../lib/api-schemas';
 
-const ArticleMeta = props => {
-  const article = props.article;
+interface ArticleMetaProps {
+  article: Article;
+  canModify: boolean;
+  onDelete: () => void;
+}
+
+const ArticleMeta = ({ article, canModify, onDelete }: ArticleMetaProps) => {
   return (
     <div className="article-meta">
       <Link to={`/@${article.author.username}`}>
-        <img src={article.author.image} alt={article.author.username} />
+        <img src={article.author.image ?? undefined} alt={article.author.username} />
       </Link>
 
       <div className="info">
@@ -19,9 +25,9 @@ const ArticleMeta = props => {
       </div>
 
       <ArticleActions
-        canModify={props.canModify}
+        canModify={canModify}
         article={article}
-        onDelete={props.onDelete} />
+        onDelete={onDelete} />
     </div>
   );
 };

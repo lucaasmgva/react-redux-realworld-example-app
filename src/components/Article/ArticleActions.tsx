@@ -1,8 +1,14 @@
 import { Link } from 'react-router';
+import type { Article } from '../../lib/api-schemas';
 
-const ArticleActions = props => {
-  const article = props.article;
-  if (props.canModify) {
+interface ArticleActionsProps {
+  article: Article;
+  canModify: boolean;
+  onDelete: () => void;
+}
+
+const ArticleActions = ({ article, canModify, onDelete }: ArticleActionsProps) => {
+  if (canModify) {
     return (
       <span>
 
@@ -12,7 +18,7 @@ const ArticleActions = props => {
           <i className="ion-edit"></i> Edit Article
         </Link>
 
-        <button className="btn btn-outline-danger btn-sm" onClick={props.onDelete}>
+        <button className="btn btn-outline-danger btn-sm" onClick={onDelete}>
           <i className="ion-trash-a"></i> Delete Article
         </button>
 
