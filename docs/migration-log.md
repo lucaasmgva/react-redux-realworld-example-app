@@ -1934,12 +1934,12 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - `src/lib/api.test.ts`: teste de AbortError específico (`.rejects.toMatchObject({ name: 'AbortError' })`); teste de propagação de signal para fetch; mock de fetch implementado com `mockImplementation` verificando `init.signal.aborted`
 - `scripts/check-bundle-budget.mjs`: `main().catch()` agora define `process.exitCode = 1` em caso de exceção
 - `tsconfig.node.json`: mantido para cobertura de arquivos de configuração
-- Typecheck: 4 projetos aprovados
+- Typecheck: 4 projects passed
 - Lint: 0 erros, 60 avisos (mesmo nível base, predominantly `no-unused-vars` de props de interface)
 - Testes: 56 testes aprovados (36 anteriores + 20 novos de regressão)
 - Build: aprovado
 - Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
-- npm audit: 0 vulnerabilidades
+- npm audit: 0 vulnerabilities
 - React Compiler: `compiler: true` configurado; build aprovado. Transformação específica não comprovada por marcadores nos chunks de produção (ver MARCO 63.6.2)
 - Limitações: E2E requer backend Docker; Lighthouse requer terminal diferente; auditoria manual requer leitores de tela
 
@@ -1951,12 +1951,12 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - `src/routes/Profile.test.tsx`: reescrito com mock de fetch tipado; 6 testes de regressão para Profile (início na primeira página, mudança de usuário, alternância artigos/favoritos, parâmetros inválidos, query keys, tratamento de loading/erro); typecheck aprovado sem erros
 - `src/lib/api.test.ts`: mantidos testes de AbortError e propagação de signal (F06, F07 já cobertos)
 - `scripts/check-bundle-budget.mjs`: mantido com `process.exitCode = 1` em exceções (F12 corrigido)
-- Typecheck: 4 projetos aprovados (0 erros)
+- Typecheck: 4 projects passed (0 erros)
 - Lint: 0 erros, 78 avisos (mesmo nível base, `no-unused-vars` predominante em props de interface e testes)
 - Testes: 62 testes aprovados (9 arquivos de teste)
 - Build: aprovado (388 kB raw / 119 kB gzip)
 - Bundle budget: aprovado (identificação dinâmica de `index-*.js`)
-- npm audit: 0 vulnerabilidades
+- npm audit: 0 vulnerabilities
 - React Compiler: `compiler: true` configurado em `vite.config.ts`; build aprovado. Transformação específica não comprovada por marcadores nos chunks de produção (ver MARCO 63.6.2 - classificado como NÃO COMPROVADO)
 - CI: workflow configurado com actions por SHA, 3 navegadores (chromium, firefox, webkit), `npm ci`, typecheck, lint, teste, cobertura, build, budget, audit
 - Limitações: E2E requer backend Docker local (não disponível neste ambiente); Lighthouse requer terminal separado; auditoria manual de acessibilidade requer leitores de tela/dispositivos físicos
@@ -1975,13 +1975,13 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - `scripts/check-bundle-budget.test.mjs`: 6 testes de código de saída (build válido, build acima do limite, diretório inexistente, entrypoint ausente, hash diferente, exceção)
 - `vitest.config.ts`: configuração multi-projeto (app com jsdom, scripts com node); `include` expandido para `src/routes/**`; thresholds atualizados para refletir novo escopo de coverage
 - `eslint.config.js`: removido `no-unused-vars` do `baseRules` (conflito com regra TypeScript); adicionado `'no-unused-vars': 'off'` no bloco TS/TSX para desabilitar regra base JS
-- Typecheck: 4 projetos aprovados (0 erros)
+- Typecheck: 4 projects passed (0 erros)
 - Lint: 0 erros, 32 warnings (reduzido de 89)
 - Testes: 65 testes aprovados (9 arquivos)
 - Coverage: 31.63% statements / 31.42% branches / 23.71% functions / 32.3% lines (escopo expandido para src/routes/**)
 - Build: aprovado (388 kB raw / 119 kB gzip)
 - Bundle budget: aprovado (6 testes de subprocesso, identificação dinâmica de `index-*.js`)
-- npm audit: 0 vulnerabilidades
+- npm audit: 0 vulnerabilities
 - Limitações: E2E requer backend Docker local; Lighthouse requer terminal separado; auditoria manual requer leitores de tela/dispositivos físicos; React Compiler configurado mas transformação específica não comprovada por marcadores nos chunks
 
 **Em uma frase:** Marco 64 completo — invalidação de sessão centralizada com limpeza de JWT e cache, snapshot autoritativo vigente, política de HTTP 401 por endpoint, testes de concorrência A/B, testes de bundle budget com fixtures isoladas, testes comportamentais do Editor e Profile, coverage expandido para rotas, ESLint warnings reduzidos de 89 para 32, 65 testes totais aprovados, todos os gates aprovados.
@@ -1993,13 +1993,13 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - `src/lib/api.test.ts` + `src/lib/agent-auth-policy.test.ts`: 17 testes verificando propagação de política, headers coerentes, HTTP 401 público não invalida sessão, HTTP 401 autenticado invalida, HTTP 403 não invalida, body e AbortSignal não confundidos
 - `src/hooks/session.tsx`: `shouldRestoreSession` evita chamada redundante `/user` após `setUser`/`updateUser`; `invalidateSession()` centralizada limpa JWT, cache, snapshot e incrementa geração
 - `src/hooks/session.test.tsx`: 5 testes de integração reais (SessionProvider + QueryClient + agent + fetch controlado) cobrindo troca A/B de sessão, rotação de geração com JWT idêntico, logout durante restauração pendente, limpeza de JWT e cache, preservação de sessão vigente
-- Typecheck: 4 projetos aprovados
+- Typecheck: 4 projects passed
 - Lint: 0 erros, 0 warnings
 - Testes: 82 testes aprovados (11 arquivos)
 - Coverage: 41.24% statements / 35.69% branches / 34.02% functions / 42.17% lines
 - Build: aprovado (388 kB raw / 119 kB gzip)
 - Bundle budget: aprovado
-- npm audit: 0 vulnerabilidades
+- npm audit: 0 vulnerabilities
 - CI: workflow aprovado (actions por SHA, 3 navegadores, typecheck, lint, teste, cobertura, build, budget, audit)
 
 **Em uma frase:** Marco 65 completo — política de autenticação propagada do agent ao fetch, HTTP 401 tratado por contexto, 5 testes reais de concorrência A/B exercitando SessionProvider, snapshot autoritativo e geração, todos os gates aprovados.
@@ -2010,35 +2010,57 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - `src/hooks/session.test.tsx`: 2 novos testes — restauração correta sob React StrictMode quando primeira restauração é abortada pelo cleanup; consistência de JWT quando backend retorna token diferente do armazenado (localStorage, estado React, snapshot, Authorization header subsequentes)
 - `README.md`: métricas atualizadas (86 testes unitários, 11 arquivos, coverage 41/36/34/42, 33 E2E cross-browser, 0 ESLint warnings); comando Playwright corrigido para `chromium firefox webkit`; limitações atualizadas
 - `docs/migration-log.md`: adicionados Milestones 65 e 66
-- Typecheck: 4 projetos aprovados
+- Typecheck: 4 projects passed
 - Lint: 0 erros, 0 warnings
 - Testes: 86 testes aprovados (11 arquivos + 2 novos)
 - Coverage: mantida
 - Build: aprovado (388 kB raw / 119 kB gzip)
-- Bundle budget: aprovado (7 cenários isolados com tmpdir)
-- npm audit: 0 vulnerabilidades
+- Bundle budget: passed (7 scenarios with isolated tmpdir)
+- npm audit: 0 vulnerabilities
 - E2E: 33/33 aprovados (Chromium, Firefox, WebKit; acessibilidade automatizada)
 
 **Em uma frase:** Marco 66 completo — restauração de sessão validada em Strict Mode, JWT consistente com resposta do backend, documentação reconciliada com estado real, 86 testes unitários/integração, 33 E2E cross-browser, zero diagnostics ESLint, classificação final PASS.
 
-## Milestone 67: Documentação final, gate zero warnings e encerramento
+## Milestone 67: Final documentation, zero-warnings gate, and closure
 
 - `README.md`: métricas reconciliadas com estado real (82 testes unitários, 11 arquivos de teste, coverage 41.24/35.69/34.02/42.17, 11 cenários E2E × 3 navegadores = 33 execuções, 6 execuções axe); seção Decisions atualizada para refletir lint type-aware já implementado; limitações atualizadas com zero ESLint warnings
-- `package.json`: script `lint` alterado para `eslint src --max-warnings 0` (gate obrigatório)
-- `docs/migration-log.md`: adicionado Milestone 67
+- `package.json`: `lint` script changed to `eslint src --max-warnings 0` (mandatory gate)
+- `docs/migration-log.md`: added Milestone 67
 - Gate ESLint demonstrado experimentalmente: fixture temporária isolada com warning real de `@typescript-eslint/no-unused-vars` (severidade warn) → exit code 1; código válido → exit code 0
-- Typecheck: 4 projetos aprovados
-- Lint: 0 erros, 0 warnings (gate --max-warnings 0 ativo)
-- Testes: 82 testes aprovados (11 arquivos: 9 em src/, 2 em scripts/)
+- Typecheck: 4 projects passed
+- Lint: 0 errors, 0 warnings (gate --max-warnings 0 active)
+- Tests: 82 tests passed (11 files: 10 in src/, 1 in scripts/)
 - Coverage: 41.24% statements / 35.69% branches / 34.02% functions / 42.17% lines
-- Build: aprovado (388.7 kB raw / 119.16 kB gzip)
-- Bundle budget: aprovado (7 cenários isolados com tmpdir)
-- npm audit: 0 vulnerabilidades
+- Build: passed (388.7 kB raw / 119.16 kB gzip)
+- Bundle budget: passed (7 scenarios with isolated tmpdir)
+- npm audit: 0 vulnerabilities
 - E2E: 11 cenários × 3 navegadores = 33 execuções aprovadas; 2 cenários axe × 3 navegadores = 6 execuções aprovadas
-- CI: aguardando aprovação do commit final
+- CI: awaiting final commit approval
 
 **Correction:** Milestone 66 reportou 86 testes; contagem real do runner é 82 (7 testes de session + 9 agent-auth-policy + 16 api + 10 api-schemas + 7 errors + 6 auth-concurrency + 3 ListErrors + 3 ErrorBoundary + 8 Editor + 6 Profile + 7 bundle-budget = 82).
 
 **Em uma frase:** Marco 67 completo — documentação reconciliada com métricas reais, gate zero warnings obrigatório demonstrado experimentalmente, todos os gates locais aprovados, modernização oficialmente encerrada.
 
+## Corrections (Marco 68)
 
+- **Mojibake**: Fixed 12 UTF-8 corruption sequences in README.md introduced at 678bc2d
+  (PowerShell encoding issue). Verified: git show HEAD:README.md | Select-String
+  \"â†|Ã§|Ã£\" → 0 matches.
+- **Tag references**: Replaced informal tag names with git rev-parse
+  \"<tag>^{commit}\" output for v1.0-modernized (ad32424) and v2.0.0 (04652b1).
+- **Test file breakdown**: Corrected \"9 in src/, 2 in scripts/\" → \"10 in src/, 1 in
+  scripts/\" (actual: 10 test files under src/, 1 under scripts/).
+- **Phase table HEAD**: Replaced HEAD with actual commit cee8229 for phase 66.
+- **Code metrics**: Updated from \"45 files / 4,580 lines (36 prod + 9 test)\" to
+  \"48 files / 4,905 lines (37 prod + 11 test)\" using git ls-files src scripts
+  + wc -l methodology. Node 26.14.0 used for coverage and bundle measurements.
+- **TypeScript version**: Documented lockfile 	ypescript@5.9.3 (range ^5.9.3);
+  removed unverified claim of origin from 7.0.2.
+- **Lint phrasing**: Changed \"
+pm run lint --max-warnings 0\" to \"
+pm run lint (the
+  script runs eslint src --max-warnings 0)\".
+- **Language**: Translated phases 57, 58, 59, 60, 61, 63, 64, 65, 66 and Milestone 67
+  to English.
+- **TypeScript completeness note**: Added clarification that 1 .js test file
+  (src/lib/auth-concurrency.test.js) remains and will be converted in Marco 69.

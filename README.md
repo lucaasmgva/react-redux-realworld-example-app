@@ -1,4 +1,4 @@
-﻿# Conduit modernized
+# Conduit modernized
 
 This repository modernizes the original React + Redux RealWorld Conduit frontend while preserving its user-visible behavior.
 The migration replaces CRA and Redux, upgrades React and Router through explicit major-version boundaries, hardens Markdown rendering, and adds reproducible E2E and delivery automation.
@@ -16,7 +16,7 @@ Modernized from GoThinkster's original
 [`react-redux-realworld-example-app`](https://github.com/gothinkster/react-redux-realworld-example-app),
 an implementation of the [RealWorld](https://github.com/realworld-apps/realworld)
 specification. The original attribution is preserved and this repository remains
-available under the [MIT License](LICENSE.md), copyright Â© 2020 GoThinkster.
+available under the [MIT License](LICENSE.md), copyright © 2020 GoThinkster.
 
 ## Before and after
 
@@ -31,15 +31,15 @@ application JavaScript artifact.
 | Main JS, raw | 318,311 B | 388,033 B |
 | Main JS, gzip | 88,904 B | 119,072 B |
 | Direct dependencies | 16 | 7 |
-| Dev dependencies | â€” | 25 |
+| Dev dependencies | — | 25 |
 | Installed dependencies | 1,448 | 388 |
-| Source under `src/` | 38 files / 2,378 lines | 45 files / 4,580 lines (36 prod + 9 test) |
+| Source under `src/` + `scripts/` | 38 files / 2,378 lines | 48 files / 4,905 lines (37 prod + 11 test) |
 | Redux reducers / actions | 8 application reducers, 9 store slices / 36 action types | None / none |
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
 | React Router | 4.3.1 | 8.5.3 |
 | Unit tests | — | 82 |
-| Test files | — | 11 (9 in src/, 2 in scripts/) |
+| Test files | — | 11 (10 in src/, 1 in scripts/) |
 | Coverage (statements/branches/functions/lines) | — | 41.24% / 35.69% / 34.02% / 42.17% |
 
 The final JavaScript bundle is larger mainly because the application now includes
@@ -56,16 +56,16 @@ listed for code changes.
 | Phase | Result | Commit |
 | --- | --- | --- |
 | 1. Behavioral baseline | Configurable API and six Playwright behavior scenarios | `6e6af9f` |
-| 2. CRA â†’ Vite | Replaced CRA with Vite and measured Rspack experimentally | `9d74353` |
+| 2. CRA → Vite | Replaced CRA with Vite and measured Rspack experimentally | `9d74353` |
 | 3. TypeScript boundary | Added strict no-emit checking and typed API boundary | `42300a4` |
 | 4. Compatibility matrix | Recorded the safe dependency staircase | `c3e4803` |
-| 5. Redux â†’ TanStack Query | Removed Redux and moved session state to context | `abcd30c` |
-| 6. Router 4 â†’ 5 | Adopted Router 5 APIs as a compatibility bridge | `df07ea2` |
-| 7. Router 5 â†’ 6 | Migrated routes, navigation, and `@username` matching | `eb7d181` |
-| 8. React 16 â†’ 17 | Completed the compatibility-step runtime upgrade | `0bc3135` |
-| 9. React 17 â†’ 18 | Adopted `createRoot` | `e14cf6a` |
-| 10. TanStack Query 4 â†’ 5 | Updated query and mutation semantics | `24a3124` |
-| 11. Router 6 â†’ 7 | Removed `react-router-dom` and simplified imports | `e1d6086` |
+| 5. Redux → TanStack Query | Removed Redux and moved session state to context | `abcd30c` |
+| 6. Router 4 → 5 | Adopted Router 5 APIs as a compatibility bridge | `df07ea2` |
+| 7. Router 5 → 6 | Migrated routes, navigation, and `@username` matching | `eb7d181` |
+| 8. React 16 → 17 | Completed the compatibility-step runtime upgrade | `0bc3135` |
+| 9. React 17 → 18 | Adopted `createRoot` | `e14cf6a` |
+| 10. TanStack Query 4 → 5 | Updated query and mutation semantics | `24a3124` |
+| 11. Router 6 → 7 | Removed `react-router-dom` and simplified imports | `e1d6086` |
 | 12. Automatic JSX runtime | Modernized compiler output | `8731e0f` |
 | 13. React 19 | Upgraded React and documented retained lifecycles | `a532831` |
 | 14. Router 8 | Completed the application-library version staircase | `4fc2856` |
@@ -75,7 +75,7 @@ listed for code changes.
 | 18. Deployment plan | Selected and documented Vercel delivery | `f22b3a0` |
 | 19. Delivery | Added GitHub Actions, SPA routing, and production deployment | `615df78`, `70dfc78`, `c0e34cc` |
 | 20. Closure | Final documentation, production screenshot, and honest backlog | `c41333a` |
-| 21â€“34. Application hardening | Added strict TypeScript foundations, Strict Mode, function components, typed API schemas, error handling, unit tests, code splitting, React Compiler, and action forms | See migration log |
+| 21–34. Application hardening | Added strict TypeScript foundations, Strict Mode, function components, typed API schemas, error handling, unit tests, code splitting, React Compiler, and action forms | See migration log |
 | 35. Data-layer stabilization | Aligned schemas and error handling with the real backend; expanded unit and E2E regression coverage | See migration log |
 | 36. Production bundle and CSP | Removed axe from the production bundle and allowed API-provided HTTPS images | See migration log |
 | 37. Accessibility gate | Added Playwright axe journeys and remediated the retained theme's contrast failures | `84ebfee` |
@@ -98,18 +98,19 @@ listed for code changes.
 | 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | `23111fb` |
 | 55. React Compiler oficial | Enabled `compiler: true` in `@vitejs/plugin-react`; expanded typecheck to app/test/e2e projects; added type-aware ESLint rules; removed legacy `@types/react-router` | `38beaf1` |
 | 56. Arquitetura e API | Eliminated `undefined as TResponse`; added `AbortSignal` support; centralized HTTP 401 handling; converted `SessionProvider` to functional; removed `Promise.resolve().then()` hook bypasses; fixed query `enabled` conditions | `5560ce5` |
-| 57. Testes e seguranÃ§a | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
-| 58. Performance e acessibilidade | Audited production bundle; added bundle budget script; preserved code splitting; expanded axe accessibility E2E coverage; documented manual accessibility and Lighthouse pendencies | `adb7e9a` |
-| 59. ConsolidaÃ§Ã£o e release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | `383a85c` |
-| 60. CorreÃ§Ãµes residuais A-B | Editor assÃ­ncrono, paginaÃ§Ã£o Profile sem useEffect, HTTP 401 por sessÃ£o, JWT sincronizado, AbortSignal end-to-end, JSON vs body vazio | `3116edc` |
-| 61. CorreÃ§Ãµes residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | `383a85c` |
-| 63. Testes de regressão finais | Editor (8 testes), Profile (6 testes), API concorrência (6 testes), bundle budget (6 testes), tipo check 4 projetos, lint 0 erros | `cee8229` |
-| 64. Correções residuais e encerramento | Invalidação de sessão centralizada, snapshot autoritativo, política 401 por endpoint, concorrência A/B, testes de bundle budget, cobertura expandida, ESLint warnings reduzidos, 65 testes aprovados | `354583c` |
-| 65. AuthPolicy propagação + concorrência real | Política de autenticação por endpoint propagada; 5 testes A/B de concorrência de sessão; snapshot autoritativo; rotação de geração | `c8a893c` |
-| 66. Strict Mode restauração + docs | Restauração de sessão verificada em Strict Mode; consistência de JWT do backend; 0 ESLint warnings; 86 testes unitários; 33 E2E cross-browser | `HEAD` |
+| 57. Tests and security | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
+| 58. Performance and accessibility | Audited production bundle; added bundle budget script; preserved code splitting; expanded axe accessibility E2E coverage; documented manual accessibility and Lighthouse pendencies | `adb7e9a` |
+| 59. Consolidation and release | Final clean-install audit; benchmarks; README reconciliation; architectural documentation; migration log completion; identity and versioning review; deployment validation; pending-items classification | `383a85c` |
+| 60. Residual corrections A-B | Async editor, Profile pagination without useEffect, HTTP 401 by session, JWT synchronized, AbortSignal end-to-end, JSON vs empty body | `3116edc` |
+| 61. Residual corrections C-E | tsconfig.node.json, CI 3 browsers, bundle budget in CI, full CSP, budget script without fixed hash | `383a85c` |
+| 63. Final regression tests | Editor (8 tests), Profile (6 tests), API concurrency (6 tests), bundle budget (6 tests), typecheck 4 projects, lint 0 errors | `cee8229` |
+| 64. Residual corrections and closure | Centralized session invalidation, authoritative snapshot, 401 policy by endpoint, A/B concurrency, bundle budget tests, expanded coverage, ESLint warnings reduced, 65 tests passing | `354583c` |
+| 65. AuthPolicy propagation + real concurrency | Per-endpoint authentication policy propagated; 5 A/B session concurrency tests; authoritative snapshot; generation rotation | `c8a893c` |
+| 66. Strict Mode restoration + docs | Session restoration verified in Strict Mode; JWT consistency from backend; 0 ESLint warnings; 82 unit tests; 33 E2E cross-browser | `cee8229` |
 
-The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
-licensed baseline remains tagged `v0-original`.
+The migration is tagged `v1.0-modernized` (commit `ad32424`, via `git rev-parse "v1.0-modernized^{commit}"`);
+the final release is tagged `v2.0.0` (commit `04652b1`, via `git rev-parse "v2.0.0^{commit}"`);
+the untouched licensed baseline remains tagged `v0-original` (commit `30e5fe8`).
 
 ## Decisions
 
@@ -119,7 +120,7 @@ licensed baseline remains tagged `v0-original`.
   authenticated pages against a disposable local backend.
 - **Keep legacy-theme accessibility fixes scoped to affected surfaces.** Contrast
   overrides target article previews and home-page tags without changing the same
-  metadata classes on dark article banners. **Em uma frase:** accessibility fixes
+  metadata classes on dark article banners. **In one sentence:** accessibility fixes
   override the smallest legacy-theme surface that proves the cross-browser issue.
 - **Change one axis at a time.** State, build tooling, Router majors, React majors,
   Query, JSX output, transport, security, assets, and delivery were separate
@@ -129,7 +130,7 @@ licensed baseline remains tagged `v0-original`.
 - **Keep session mutation callbacks stable across generation changes.** Session
   actions read the authoritative authentication snapshot when invoked instead of
   capturing the rendered generation, preventing completed authentication effects
-  from repeatedly replacing browser history. **Em uma frase:** session callbacks
+  from repeatedly replacing browser history. **In one sentence:** session callbacks
   stay stable while generation changes remain monotonic and authoritative.
 - **Preserve public behavior and URLs.** The original UI, English copy, RealWorld API
   shapes, JWT storage behavior, and routes such as `/@username` remain compatible.
@@ -145,7 +146,7 @@ licensed baseline remains tagged `v0-original`.
 - **Keep static analysis incremental during the TypeScript migration.** CI runs the
   existing strict TypeScript boundary, JSX lint, and unit suite now; TypeScript-aware
   lint and hooks rules were introduced in Milestone 54 and are enforced on `.ts`/`.tsx`
-  via ESLint flat config with `typescript-eslint` type-aware rules and `eslint-plugin-react-hooks`. **Em uma frase:** first enforce every stable check, then widen each check in a reviewable milestone.
+  via ESLint flat config with `typescript-eslint` type-aware rules and `eslint-plugin-react-hooks`. **In one sentence:** first enforce every stable check, then widen each check in a reviewable milestone.
 
 ## Running locally
 
@@ -221,8 +222,10 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
 - **The source migration to TypeScript is complete.** There are 0 `.jsx` files,
-  10 `.ts` files, and 28 `.tsx` files under `src/`. The `allowJs`/`checkJs`
-  transition was removed from `tsconfig.json`, so every source file is now
+  13 `.ts` files, and 33 `.tsx` files under `src/`, plus 1 `.js` test file
+  (`src/lib/auth-concurrency.test.js`, 6 tests) that will be converted in the
+  follow-up cleanup milestone (Marco 69). The `allowJs`/`checkJs` transition
+  was removed from `tsconfig.json`, so every production source file is now
   strict TypeScript.
 - **Session provider.** `SessionProvider` is a functional component (`useState`/`useEffect`/`useCallback`).
   It distinguishes HTTP 401 from transient failures using a monotonic session generation
@@ -233,7 +236,11 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   reflow, cognitive-accessibility, or other manual testing.
 - **Lint TypeScript completo.** ESLint 9 flat config covers `.ts`/`.tsx` with
   `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
-  rules. The gate enforces `npm run lint --max-warnings 0` (0 errors, 0 warnings).
+  rules. The gate enforces `npm run lint` (the script runs `eslint src --max-warnings 0`)
+  (0 errors, 0 warnings).
+- **TypeScript version.** The lockfile resolves `typescript@5.9.3` (range `^5.9.3`).
+  Milestone 54 upgraded the toolchain to the 5.x series; there is no evidence of a
+  prior 7.0.2 dependency in this repository's history.
 - **React Compiler.** The production build uses the official `@vitejs/plugin-react` `compiler: true` option. React Compiler is configured but specific transformation markers were not found in production chunks (verified via static analysis); classified as configured but not independently verified in this environment. No manual `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
