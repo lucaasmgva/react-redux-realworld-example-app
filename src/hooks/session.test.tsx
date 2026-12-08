@@ -68,7 +68,7 @@ function createQueryClient(): QueryClient {
 
 function renderSession(
   queryClient: QueryClient,
-  options?: { wrapper?: React.ComponentType<{ children: React.ReactNode }> }
+  options?: { wrapper?: React.ComponentType<{ children: React.ReactNode }>; strictMode?: boolean }
 ): () => SessionValue {
   let currentSession: SessionValue | null = null;
 
@@ -79,15 +79,17 @@ function renderSession(
 
   const Wrapper = options?.wrapper ?? (({ children }) => children);
 
-  render(
+  const tree = (
     <QueryClientProvider client={queryClient}>
       <SessionProvider queryClient={queryClient}>
         <Wrapper>
           <Consumer />
         </Wrapper>
       </SessionProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+
+  render(options?.strictMode ? <StrictMode>{tree}</StrictMode> : tree);
 
   return () => {
     if (!currentSession) {
@@ -314,18 +316,32 @@ describe('SessionProvider', () => {
 
   it('restores session correctly under React StrictMode when first restoration is aborted', async () => {
     const queryClient = createQueryClient();
-    const restoration = deferredResponse();
+    const firstRestoration = deferredResponse();
+    const secondRestoration = deferredResponse();
+    let callCount = 0;
+    globalThis.fetch = vi.fn(async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        return firstRestoration.promise;
+      }
+      return secondRestoration.promise;
+    });
     window.localStorage.setItem('jwt', userA.token);
-    globalThis.fetch = vi.fn(() => restoration.promise);
 
-    const getSession = renderSession(queryClient, { wrapper: StrictMode });
+    // StrictMode at the root (like src/index.tsx), wrapping SessionProvider
+    // In StrictMode, both mount effects run before test continues
+    const getSession = renderSession(queryClient, { strictMode: true });
 
+    // Both effects run synchronously in StrictMode: first starts restoration,
+    // cleanup aborts it, second starts new restoration
     await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
       expect(getSession().token).toBe(userA.token);
     });
 
-    restoration.resolve(response(200, { user: userA }));
+    // Resolve both pending requests
+    firstRestoration.resolve(response(200, { user: userA }));
+    secondRestoration.resolve(response(200, { user: userA }));
 
     await waitFor(() => {
       expect(getSession().appLoaded).toBe(true);

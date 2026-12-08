@@ -33,6 +33,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     return { appLoaded: false, currentUser: null, token, generation: 0 };
   });
   const shouldRestoreSession = useRef(Boolean(state.token));
+  const isRestoring = useRef(false);
 
   const setUser = useCallback(
     (user: User) => {
@@ -131,10 +132,10 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
       return;
     }
 
-    if (!shouldRestoreSession.current) {
+    if (!shouldRestoreSession.current || isRestoring.current) {
       return;
     }
-    shouldRestoreSession.current = false;
+    isRestoring.current = true;
 
     const controller = new AbortController();
 
@@ -143,15 +144,26 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
         if (!controller.signal.aborted) {
           handleSessionRestored(payload);
         }
+        isRestoring.current = false;
+        shouldRestoreSession.current = false;
       },
       () => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          isRestoring.current = false;
+          return;
+        }
         handleSessionError();
+        isRestoring.current = false;
+        shouldRestoreSession.current = false;
       }
     );
 
     return () => {
       controller.abort();
+      // Reset synchronously so StrictMode remount can start a new attempt.
+      // The rejection handler also resets this, but runs as a microtask;
+      // the second effect runs before that microtask in StrictMode.
+      isRestoring.current = false;
     };
   }, [state.token, handleSessionRestored, handleSessionError]);
 
