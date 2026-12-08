@@ -1458,10 +1458,11 @@ were run on Windows with Node.js 26.14.0 and npm 11.21.3.
   passed; and all 11 Playwright scenarios passed. ESLint has no `.jsx` files to
   check and will be fully configured in Milestone 54.
 
-## Milestone 54: Lint TypeScript completo
+## Milestone 54: Complete TypeScript lint
 
-- Updated `typescript` from `7.0.2` (exercise placeholder) to `^5.8.2`, a real
-  release compatible with `typescript-eslint`.
+- Updated the declared `typescript` dependency directly from `7.0.2`, introduced in
+  commit `42300a4`, to `^5.9.3` in commit `23111fb`; `npm ls typescript` resolves it
+  as `typescript@5.9.3`.
 - Installed `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser`, and
   `eslint-plugin-react-hooks` as devDependencies.
 - Extended `eslint.config.js` to cover `.ts`/`.tsx` with the TypeScript parser,
@@ -2035,7 +2036,8 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - Bundle budget: passed (7 scenarios with isolated tmpdir)
 - npm audit: 0 vulnerabilities
 - E2E: 11 scenarios × 3 browsers = 33 successful executions; 2 axe scenarios × 3 browsers = 6 successful executions
-- CI: the resulting `v2.0.0` commit `04652b1` passed GitHub Actions CI #25 on December 8, 2026
+- CI: the resulting `v2.0.0` commit `04652b1` passed GitHub Actions CI #25 on
+  December 8, 2026 UTC (`2026-12-08T01:30:49Z`)
 
 **Correction:** Milestone 66 reported 86 tests; the actual runner count is 82 (7 session + 9 agent-auth-policy + 16 api + 10 api-schemas + 7 errors + 6 auth-concurrency + 3 ListErrors + 3 ErrorBoundary + 8 Editor + 6 Profile + 7 bundle-budget = 82).
 
@@ -2043,27 +2045,29 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 ## Corrections (Marco 68)
 
-- **Mojibake**: Fixed 12 UTF-8 corruption sequences in README.md introduced at 678bc2d
-  (PowerShell encoding issue). Verified: git show HEAD:README.md | Select-String
-  \"â†|Ã§|Ã£\" → 0 matches.
-- **Tag references**: Replaced informal tag names with git rev-parse
-  \"<tag>^{commit}\" output for v1.0-modernized (ad32424) and v2.0.0 (04652b1).
-- **Test file breakdown**: Corrected \"9 in src/, 2 in scripts/\" → \"10 in src/, 1 in
-  scripts/\" (actual: 10 test files under src/, 1 under scripts/).
-- **Phase table HEAD**: Replaced HEAD with actual commit cee8229 for phase 66.
-- **Code metrics**: Updated from \"45 files / 4,580 lines (36 prod + 9 test)\" to
-  \"48 files / 4,905 lines (37 prod + 11 test)\" using git ls-files src scripts
-  + wc -l methodology. Node 26.14.0 used for coverage and bundle measurements.
-- **TypeScript version**: Documented `typescript@5.9.3` (range `^5.9.3`) and the
-  `npm ls typescript` verification; removed the unverified claim of origin from 7.0.2.
-- **Lint phrasing**: Changed \"
-pm run lint --max-warnings 0\" to \"
-pm run lint (the
-  script runs eslint src --max-warnings 0)\".
-- **Language**: Translated phases 57, 58, 59, 60, 61, 63, 64, 65, 66 and Milestone 67
-  to English.
-- **TypeScript completeness note**: Added clarification that 1 .js test file
-  (src/lib/auth-concurrency.test.js) remains and will be converted in Marco 69.
+- **Mojibake:** Repaired 12 UTF-8 corruption sequences in `README.md` introduced by
+  commit `678bc2d` during a PowerShell write. The verification search for
+  `â†|Ã§|Ã£` returned no matches.
+- **Tag references:** Replaced informal references with dereferenced commit output
+  from `git rev-parse "<tag>^{commit}"` for `v1.0-modernized` (`ad32424`) and
+  `v2.0.0` (`04652b1`).
+- **Test-file breakdown:** Corrected "9 in src/, 2 in scripts/" to "10 in src/, 1 in
+  scripts/", matching the 11 files executed by Vitest at that snapshot.
+- **Phase-table reference:** Replaced an unresolved `HEAD` placeholder with the
+  historical commit then recorded for phase 66. Marco 71 later reconstructed phases
+  59-66 from commit subjects and diffs and supersedes that incomplete correction.
+- **Code metrics:** Recorded the then-current `48 files / 4,905 lines` snapshot using
+  tracked files under `src/` and `scripts/`, with Node.js 26.14.0 used for coverage
+  and bundle measurements. Marco 71 updates the snapshot and documents the exact
+  PowerShell counting command.
+- **TypeScript version:** Recorded the current `typescript@5.9.3` resolution and
+  declared range `^5.9.3`. The statement that the earlier `7.0.2` dependency was
+  unverified was incorrect and is corrected in Marco 71.
+- **Lint phrasing:** Corrected the broken command text to `npm run lint` and clarified
+  that the package script executes `eslint src --max-warnings 0`.
+- **Language:** Translated the README phase labels and Milestone 67 entry to English.
+- **TypeScript completeness note:** Recorded the one remaining JavaScript test before
+  `src/lib/auth-concurrency.test.js` was converted in Marco 69.
 
 ## Milestone 70: Documentation and AbortError contract correction
 
@@ -2079,3 +2083,38 @@ pm run lint (the
 
 **In one sentence:** Preserve cancellation as an exception contract and record
 documentation corrections explicitly rather than leaving verified claims incomplete.
+
+## Milestone 71: Historical and measurement documentation audit
+
+- Limited the change to `README.md` and `docs/migration-log.md`; no application,
+  dependency, workflow, or tag changes were made.
+- Corrected the TypeScript history: commit `42300a4` introduced the declared
+  `typescript@7.0.2`, and commit `23111fb` changed it directly to `^5.9.3`, resolved
+  as `typescript@5.9.3` by `npm ls typescript --depth=0`.
+- Corrected the annotated `v0-original` tag reference: `30e5fe8` is the tag object,
+  while `git rev-parse "v0-original^{commit}"` resolves to commit `ee72eba`.
+- Reconstructed README phases 59-66 from commit subjects and diffs, added the missing
+  phase 62, removed duplicate hashes, and recorded split implementation/documentation
+  commits where one hash would omit part of the stated result.
+- Replaced mutable, unlabeled README metrics with a December 8, 2026 snapshot of
+  commit `7ae3203`, measured on Node.js 26.14.0: 82 tests in 11 files; coverage
+  41.41%/36.05%/34.02%/42.27%; main JavaScript 388,708 B raw and 118,007 B from
+  Node `gzipSync`; 49 tracked files and 4,972 lines under `src/` + `scripts/`
+  (38 production/config files and 11 test files).
+- Reproduction commands:
+
+  ```powershell
+  npm run test:coverage
+  npm run build
+  node --input-type=module -e "import { readdirSync, readFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; const name=readdirSync('dist/assets').find((file)=>/^index-.*\.js$/.test(file)); if (!name) throw new Error('entry not found'); const b=readFileSync('dist/assets/'+name); console.log(b.length, gzipSync(b).length)"
+  $files = @(git ls-files src scripts)
+  ($files | ForEach-Object { [System.IO.File]::ReadAllLines((Join-Path (Get-Location) $_)).Length } | Measure-Object -Sum).Sum
+  ```
+
+- Translated the remaining Portuguese README labels, rewrote the malformed Marco 68
+  correction text without literal escape artifacts, and fixed the broken lint command.
+- Clarified that GitHub Actions CI #25 started at `2026-12-08T01:30:49Z`: December 8
+  in UTC and December 7 in UTC-03:00.
+
+**In one sentence:** Historical claims and mutable metrics now identify the exact
+commit, snapshot, timezone, and reproduction method needed to verify them.
