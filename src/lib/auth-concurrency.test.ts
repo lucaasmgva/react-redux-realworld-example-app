@@ -1,35 +1,42 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { SessionProvider } from '../hooks/session';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { QueryClient } from '@tanstack/react-query';
+import type { Mock } from 'vitest';
 import api, { setUnauthorizedHandler, setAuthSnapshot, getSessionGeneration } from './api';
 import { UserSchema } from './api-schemas';
 
 const API_ROOT = 'http://127.0.0.1:8000/api';
 const originalFetch = globalThis.fetch;
 
-function createFetchMock() {
-  let pendingResolve = null;
-  let pendingReject = null;
-  const mockFetch = vi.fn((url, init) => {
-    return new Promise((resolve, reject) => {
+interface FetchMock {
+  mockFetch: Mock<(url: RequestInfo | URL, init?: RequestInit) => Promise<Response>>;
+  resolve: (response: Partial<Response>) => void;
+  isPending: () => boolean;
+}
+
+function createFetchMock(): FetchMock {
+  let pendingResolve: ((value: Response) => void) | null = null;
+  const mockFetch = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+    return new Promise<Response>((resolve) => {
       if (init?.signal) {
-        init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-        if (init.signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; }
+        init.signal.addEventListener('abort', () => resolve(new Response(null, { status: 0, statusText: 'Aborted' })));
+        if (init.signal.aborted) { resolve(new Response(null, { status: 0, statusText: 'Aborted' })); return; }
       }
       pendingResolve = resolve;
-      pendingReject = reject;
     });
   });
   return {
     mockFetch,
-    resolve: (response) => { if (pendingResolve) { pendingResolve(response); pendingResolve = null; pendingReject = null; } },
+    resolve: (response: Partial<Response>) => { if (pendingResolve) { pendingResolve(response as Response); pendingResolve = null; } },
     isPending: () => pendingResolve !== null
   };
 }
 
+interface UnauthorizedContext {
+  token: string | null;
+  generation: number;
+}
+
 describe('Authentication concurrency (A/B race condition)', () => {
-  let fetchMock;
+  let fetchMock: FetchMock;
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -49,8 +56,8 @@ describe('Authentication concurrency (A/B race condition)', () => {
   });
 
   it('M63-05: Session B remains valid after stale HTTP 401 from session A', async () => {
-    let unauthorizedContext = null;
-    setUnauthorizedHandler((context) => { unauthorizedContext = context; });
+    let unauthorizedContext: UnauthorizedContext | null = null;
+    setUnauthorizedHandler((context: { token: string | null; generation: number } | null) => { if (context) unauthorizedContext = context; });
     setAuthSnapshot('token-A', 1);
     api.setToken('token-A');
     expect(getSessionGeneration()).toBe(1);
@@ -65,12 +72,13 @@ describe('Authentication concurrency (A/B race condition)', () => {
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/user',
       text: async () => JSON.stringify({ errors: { token: ['invalid'] } }),
       json: async () => ({ errors: { token: ['invalid'] } })
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(getSessionGeneration()).toBe(3);
     if (unauthorizedContext) {
-      expect(unauthorizedContext.token).not.toBe('token-B');
-      expect(unauthorizedContext.generation).not.toBe(3);
+      const ctx = unauthorizedContext as UnauthorizedContext;
+      expect(ctx.token).not.toBe('token-B');
+      expect(ctx.generation).not.toBe(3);
     }
   });
 
@@ -86,7 +94,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/user',
       text: async () => '', json: async () => ({})
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(invalidated).toBe(true);
   });
@@ -101,7 +109,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/user',
       text: async () => '', json: async () => ({})
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(getSessionGeneration()).toBe(2);
   });
@@ -116,7 +124,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/users',
       text: async () => '', json: async () => ({})
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(getSessionGeneration()).toBe(1);
   });
@@ -128,7 +136,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     fetchMock.resolve({
       ok: false, status: 403, statusText: 'Forbidden', url: API_ROOT + '/user',
       text: async () => '', json: async () => ({})
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(getSessionGeneration()).toBe(1);
   });
@@ -143,7 +151,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/user',
       text: async () => '', json: async () => ({})
-    });
+    } as Partial<Response>);
     await expect(requestPromise).rejects.toThrow();
     expect(getSessionGeneration()).toBe(2);
   });
