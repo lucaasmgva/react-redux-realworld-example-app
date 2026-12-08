@@ -95,7 +95,7 @@ listed for code changes.
 | 51. TypeScript editor route | Converted article create/update state, tags, route loading, and cache handoff to strict TSX | `05c653a` |
 | 52. TypeScript article route | Converted the article view, Markdown rendering, comment queries/caches, route parameters, and mutation callbacks to strict TSX | `faf0227` |
 | 53. TypeScript closure | Removed the last `.jsx` entry point, updated the HTML script reference, and dropped the `allowJs`/`checkJs` transition from `tsconfig.json` | `e3ce62f` |
-| 54. Lint TypeScript completo | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; updated TypeScript to 5.x | `23111fb` |
+| 54. Complete TypeScript lint | Enabled ESLint flat config with `@typescript-eslint`, `eslint-plugin-react`, and `eslint-plugin-react-hooks` for `.ts`/`.tsx`; set TypeScript to `^5.9.3`, resolved as `typescript@5.9.3` by `npm ls typescript` | `23111fb` |
 | 55. React Compiler oficial | Enabled `compiler: true` in `@vitejs/plugin-react`; expanded typecheck to app/test/e2e projects; added type-aware ESLint rules; removed legacy `@types/react-router` | `38beaf1` |
 | 56. Arquitetura e API | Eliminated `undefined as TResponse`; added `AbortSignal` support; centralized HTTP 401 handling; converted `SessionProvider` to functional; removed `Promise.resolve().then()` hook bypasses; fixed query `enabled` conditions | `5560ce5` |
 | 57. Tests and security | Expanded unit tests (+10), added component tests (ListErrors, ErrorBoundary), configured coverage thresholds, added cross-browser Playwright (Firefox, WebKit), added `Permissions-Policy` header, added Dependabot, pinned GitHub Actions by SHA | `19b873f` |
@@ -104,12 +104,13 @@ listed for code changes.
 | 60. Residual corrections A-B | Async editor, Profile pagination without useEffect, HTTP 401 by session, JWT synchronized, AbortSignal end-to-end, JSON vs empty body | `3116edc` |
 | 61. Residual corrections C-E | tsconfig.node.json, CI 3 browsers, bundle budget in CI, full CSP, budget script without fixed hash | `383a85c` |
 | 63. Final regression tests | Editor (8 tests), Profile (6 tests), API concurrency (6 tests), bundle budget (6 tests), typecheck 4 projects, lint 0 errors | `cee8229` |
-| 64. Residual corrections and closure | Centralized session invalidation, authoritative snapshot, 401 policy by endpoint, A/B concurrency, bundle budget tests, expanded coverage, ESLint warnings reduced, 65 tests passing | `354583c` |
+| 64. Residual corrections and closure | Centralized session invalidation, authoritative snapshot, 401 policy by endpoint, A/B concurrency, bundle budget tests, expanded coverage, ESLint warnings reduced; final reconciled runner count: 82 tests in 11 files | `354583c` |
 | 65. AuthPolicy propagation + real concurrency | Per-endpoint authentication policy propagated; 5 A/B session concurrency tests; authoritative snapshot; generation rotation | `c8a893c` |
 | 66. Strict Mode restoration + docs | Session restoration verified in Strict Mode; JWT consistency from backend; 0 ESLint warnings; 82 unit tests; 33 E2E cross-browser | `cee8229` |
 
 The migration is tagged `v1.0-modernized` (commit `ad32424`, via `git rev-parse "v1.0-modernized^{commit}"`);
-the final release is tagged `v2.0.0` (commit `04652b1`, via `git rev-parse "v2.0.0^{commit}"`);
+the final release is tagged `v2.0.0` (commit `04652b1`, via `git rev-parse "v2.0.0^{commit}"`),
+whose GitHub Actions CI #25 completed successfully on December 8, 2026;
 the untouched licensed baseline remains tagged `v0-original` (commit `30e5fe8`).
 
 ## Decisions
@@ -147,6 +148,9 @@ the untouched licensed baseline remains tagged `v0-original` (commit `30e5fe8`).
   existing strict TypeScript boundary, JSX lint, and unit suite now; TypeScript-aware
   lint and hooks rules were introduced in Milestone 54 and are enforced on `.ts`/`.tsx`
   via ESLint flat config with `typescript-eslint` type-aware rules and `eslint-plugin-react-hooks`. **In one sentence:** first enforce every stable check, then widen each check in a reviewable milestone.
+- **Model fetch cancellation as a rejected `AbortError`.** Test doubles preserve the
+  Fetch API cancellation contract instead of synthesizing an invalid HTTP response.
+  **In one sentence:** cancellation is an exception path, not an HTTP status.
 
 ## Running locally
 
@@ -221,12 +225,11 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
 - **The demo depends on a public third-party API.** It may be slow or unavailable.
   Treat submitted data as public and outside this repository's control even though
   visibility and persistence semantics are not verified.
-- **The source migration to TypeScript is complete.** There are 0 `.jsx` files,
-  13 `.ts` files, and 33 `.tsx` files under `src/`, plus 1 `.js` test file
-  (`src/lib/auth-concurrency.test.js`, 6 tests) that will be converted in the
-  follow-up cleanup milestone (Marco 69). The `allowJs`/`checkJs` transition
-  was removed from `tsconfig.json`, so every production source file is now
-  strict TypeScript.
+- **The source migration to TypeScript is complete.** There are 0 `.js`/`.jsx`
+  files, 14 `.ts` files, and 33 `.tsx` files under `src/`. Marco 69 converted
+  `src/lib/auth-concurrency.test.js` to TypeScript. The `allowJs`/`checkJs`
+  transition was removed from `tsconfig.json`, so every source and test file
+  under `src/` is now strict TypeScript.
 - **Session provider.** `SessionProvider` is a functional component (`useState`/`useEffect`/`useCallback`).
   It distinguishes HTTP 401 from transient failures using a monotonic session generation
   and an `AbortController` for session restoration cancellation.
@@ -238,9 +241,9 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
   rules. The gate enforces `npm run lint` (the script runs `eslint src --max-warnings 0`)
   (0 errors, 0 warnings).
-- **TypeScript version.** The lockfile resolves `typescript@5.9.3` (range `^5.9.3`).
-  Milestone 54 upgraded the toolchain to the 5.x series; there is no evidence of a
-  prior 7.0.2 dependency in this repository's history.
+- **TypeScript version.** `npm ls typescript` resolves `typescript@5.9.3` from the
+  declared range `^5.9.3`. Milestone 54 upgraded the toolchain to the 5.x series;
+  there is no evidence of a prior 7.0.2 dependency in this repository's history.
 - **React Compiler.** The production build uses the official `@vitejs/plugin-react` `compiler: true` option. React Compiler is configured but specific transformation markers were not found in production chunks (verified via static analysis); classified as configured but not independently verified in this environment. No manual `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity

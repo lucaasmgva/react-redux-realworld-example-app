@@ -1,4 +1,4 @@
-﻿# Migration log
+# Migration log
 
 This log records comparable measurements for each migration phase. Commands
 were run on Windows with Node.js 26.14.0 and npm 11.21.3.
@@ -2023,10 +2023,10 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 ## Milestone 67: Final documentation, zero-warnings gate, and closure
 
-- `README.md`: métricas reconciliadas com estado real (82 testes unitários, 11 arquivos de teste, coverage 41.24/35.69/34.02/42.17, 11 cenários E2E × 3 navegadores = 33 execuções, 6 execuções axe); seção Decisions atualizada para refletir lint type-aware já implementado; limitações atualizadas com zero ESLint warnings
+- `README.md`: reconciled metrics with the actual state (82 unit tests, 11 test files, coverage 41.24/35.69/34.02/42.17, 11 E2E scenarios × 3 browsers = 33 executions, 6 axe executions); updated Decisions to reflect the implemented type-aware lint; updated limitations with zero ESLint warnings
 - `package.json`: `lint` script changed to `eslint src --max-warnings 0` (mandatory gate)
 - `docs/migration-log.md`: added Milestone 67
-- Gate ESLint demonstrado experimentalmente: fixture temporária isolada com warning real de `@typescript-eslint/no-unused-vars` (severidade warn) → exit code 1; código válido → exit code 0
+- ESLint gate demonstrated experimentally: isolated temporary fixture with a real `@typescript-eslint/no-unused-vars` warning (warning severity) → exit code 1; valid code → exit code 0
 - Typecheck: 4 projects passed
 - Lint: 0 errors, 0 warnings (gate --max-warnings 0 active)
 - Tests: 82 tests passed (11 files: 10 in src/, 1 in scripts/)
@@ -2034,12 +2034,12 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - Build: passed (388.7 kB raw / 119.16 kB gzip)
 - Bundle budget: passed (7 scenarios with isolated tmpdir)
 - npm audit: 0 vulnerabilities
-- E2E: 11 cenários × 3 navegadores = 33 execuções aprovadas; 2 cenários axe × 3 navegadores = 6 execuções aprovadas
-- CI: awaiting final commit approval
+- E2E: 11 scenarios × 3 browsers = 33 successful executions; 2 axe scenarios × 3 browsers = 6 successful executions
+- CI: the resulting `v2.0.0` commit `04652b1` passed GitHub Actions CI #25 on December 8, 2026
 
-**Correction:** Milestone 66 reportou 86 testes; contagem real do runner é 82 (7 testes de session + 9 agent-auth-policy + 16 api + 10 api-schemas + 7 errors + 6 auth-concurrency + 3 ListErrors + 3 ErrorBoundary + 8 Editor + 6 Profile + 7 bundle-budget = 82).
+**Correction:** Milestone 66 reported 86 tests; the actual runner count is 82 (7 session + 9 agent-auth-policy + 16 api + 10 api-schemas + 7 errors + 6 auth-concurrency + 3 ListErrors + 3 ErrorBoundary + 8 Editor + 6 Profile + 7 bundle-budget = 82).
 
-**Em uma frase:** Marco 67 completo — documentação reconciliada com métricas reais, gate zero warnings obrigatório demonstrado experimentalmente, todos os gates locais aprovados, modernização oficialmente encerrada.
+**In one sentence:** Milestone 67 completed the documentation reconciliation, experimentally demonstrated the mandatory zero-warning gate, passed every local gate, and officially closed the modernization.
 
 ## Corrections (Marco 68)
 
@@ -2054,8 +2054,8 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 - **Code metrics**: Updated from \"45 files / 4,580 lines (36 prod + 9 test)\" to
   \"48 files / 4,905 lines (37 prod + 11 test)\" using git ls-files src scripts
   + wc -l methodology. Node 26.14.0 used for coverage and bundle measurements.
-- **TypeScript version**: Documented lockfile 	ypescript@5.9.3 (range ^5.9.3);
-  removed unverified claim of origin from 7.0.2.
+- **TypeScript version**: Documented `typescript@5.9.3` (range `^5.9.3`) and the
+  `npm ls typescript` verification; removed the unverified claim of origin from 7.0.2.
 - **Lint phrasing**: Changed \"
 pm run lint --max-warnings 0\" to \"
 pm run lint (the
@@ -2064,3 +2064,18 @@ pm run lint (the
   to English.
 - **TypeScript completeness note**: Added clarification that 1 .js test file
   (src/lib/auth-concurrency.test.js) remains and will be converted in Marco 69.
+
+## Milestone 70: Documentation and AbortError contract correction
+
+- Corrected the remaining Milestone 68 documentation gaps: the phase 64 runner count,
+  the complete English Milestone 67 entry, the exact TypeScript range and
+  `npm ls typescript` methodology, and CI-backed wording for `v2.0.0`.
+- Updated the TypeScript completeness note for the post-Marco-69 state: 14 `.ts`,
+  33 `.tsx`, and no `.js`/`.jsx` files under `src/`.
+- Restored the fetch mock's cancellation behavior to reject with
+  `DOMException('Aborted', 'AbortError')` instead of constructing an invalid status-0
+  `Response`, and covered that contract inside the existing six-test concurrency suite.
+- Encoding: `README.md` and `docs/migration-log.md` are UTF-8 without BOM.
+
+**In one sentence:** Preserve cancellation as an exception contract and record
+documentation corrections explicitly rather than leaving verified claims incomplete.

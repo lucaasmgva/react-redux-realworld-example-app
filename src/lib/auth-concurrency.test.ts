@@ -15,10 +15,10 @@ interface FetchMock {
 function createFetchMock(): FetchMock {
   let pendingResolve: ((value: Response) => void) | null = null;
   const mockFetch = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-    return new Promise<Response>((resolve) => {
+    return new Promise<Response>((resolve, reject) => {
       if (init?.signal) {
-        init.signal.addEventListener('abort', () => resolve(new Response(null, { status: 0, statusText: 'Aborted' })));
-        if (init.signal.aborted) { resolve(new Response(null, { status: 0, statusText: 'Aborted' })); return; }
+        init.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        if (init.signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; }
       }
       pendingResolve = resolve;
     });
@@ -80,6 +80,14 @@ describe('Authentication concurrency (A/B race condition)', () => {
       expect(ctx.token).not.toBe('token-B');
       expect(ctx.generation).not.toBe(3);
     }
+
+    const abortController = new AbortController();
+    const abortedRequest = api.get('/user', UserSchema, {
+      authPolicy: 'authenticated',
+      signal: abortController.signal
+    });
+    abortController.abort();
+    await expect(abortedRequest).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('M63-06: HTTP 401 from current session invalidates the session', async () => {
