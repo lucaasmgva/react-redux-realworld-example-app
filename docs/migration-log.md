@@ -2021,4 +2021,24 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 **Em uma frase:** Marco 66 completo — restauração de sessão validada em Strict Mode, JWT consistente com resposta do backend, documentação reconciliada com estado real, 86 testes unitários/integração, 33 E2E cross-browser, zero diagnostics ESLint, classificação final PASS.
 
+## Milestone 67: Documentação final, gate zero warnings e encerramento
+
+- `README.md`: métricas reconciliadas com estado real (82 testes unitários, 11 arquivos de teste, coverage 41.24/35.69/34.02/42.17, 11 cenários E2E × 3 navegadores = 33 execuções, 6 execuções axe); seção Decisions atualizada para refletir lint type-aware já implementado; limitações atualizadas com zero ESLint warnings
+- `package.json`: script `lint` alterado para `eslint src --max-warnings 0` (gate obrigatório)
+- `docs/migration-log.md`: adicionado Milestone 67
+- Gate ESLint demonstrado experimentalmente: fixture temporária isolada com warning real de `@typescript-eslint/no-unused-vars` (severidade warn) → exit code 1; código válido → exit code 0
+- Typecheck: 4 projetos aprovados
+- Lint: 0 erros, 0 warnings (gate --max-warnings 0 ativo)
+- Testes: 82 testes aprovados (11 arquivos: 9 em src/, 2 em scripts/)
+- Coverage: 41.24% statements / 35.69% branches / 34.02% functions / 42.17% lines
+- Build: aprovado (388.7 kB raw / 119.16 kB gzip)
+- Bundle budget: aprovado (7 cenários isolados com tmpdir)
+- npm audit: 0 vulnerabilidades
+- E2E: 11 cenários × 3 navegadores = 33 execuções aprovadas; 2 cenários axe × 3 navegadores = 6 execuções aprovadas
+- CI: aguardando aprovação do commit final
+
+**Correction:** Milestone 66 reportou 86 testes; contagem real do runner é 82 (7 testes de session + 9 agent-auth-policy + 16 api + 10 api-schemas + 7 errors + 6 auth-concurrency + 3 ListErrors + 3 ErrorBoundary + 8 Editor + 6 Profile + 7 bundle-budget = 82).
+
+**Em uma frase:** Marco 67 completo — documentação reconciliada com métricas reais, gate zero warnings obrigatório demonstrado experimentalmente, todos os gates locais aprovados, modernização oficialmente encerrada.
+
 

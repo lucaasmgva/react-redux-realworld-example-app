@@ -33,14 +33,14 @@ application JavaScript artifact.
 | Direct dependencies | 16 | 7 |
 | Dev dependencies | â€” | 25 |
 | Installed dependencies | 1,448 | 388 |
-| Source under `src/` | 38 files / 2,378 lines | 38 files / 2,500+ lines |
+| Source under `src/` | 38 files / 2,378 lines | 45 files / 4,580 lines (36 prod + 9 test) |
 | Redux reducers / actions | 8 application reducers, 9 store slices / 36 action types | None / none |
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
 | React Router | 4.3.1 | 8.5.3 |
-| Unit tests | — | 86 |
-| Test files | — | 11 |
-| Coverage (statements/branches/functions/lines) | — | 41% / 36% / 34% / 42% |
+| Unit tests | — | 82 |
+| Test files | — | 11 (9 in src/, 2 in scripts/) |
+| Coverage (statements/branches/functions/lines) | — | 41.24% / 35.69% / 34.02% / 42.17% |
 
 The final JavaScript bundle is larger mainly because the application now includes
 modern React/Router runtimes, current Marked, and safe Markdown rendering. Runtime
@@ -144,9 +144,8 @@ licensed baseline remains tagged `v0-original`.
   login; production validation uses the public production alias after CI passes.
 - **Keep static analysis incremental during the TypeScript migration.** CI runs the
   existing strict TypeScript boundary, JSX lint, and unit suite now; TypeScript-aware
-  lint and hooks rules will be introduced with the dedicated lint milestone rather
-  than mixed into this documentation and CI change. **Em uma frase:** first enforce
-  every stable check, then widen each check in a reviewable milestone.
+  lint and hooks rules were introduced in Milestone 54 and are enforced on `.ts`/`.tsx`
+  via ESLint flat config with `typescript-eslint` type-aware rules and `eslint-plugin-react-hooks`. **Em uma frase:** first enforce every stable check, then widen each check in a reviewable milestone.
 
 ## Running locally
 
@@ -232,24 +231,23 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   supported WCAG 2.0, 2.1, and 2.2 A/AA rules on representative public and
   authenticated pages. This does not replace keyboard, screen-reader, zoom,
   reflow, cognitive-accessibility, or other manual testing.
-- **Lint TypeScript completo.** ESLint 9 flat config now covers `.ts`/`.tsx` with
+- **Lint TypeScript completo.** ESLint 9 flat config covers `.ts`/`.tsx` with
   `@typescript-eslint` type-aware rules and `eslint-plugin-react-hooks` React Hooks
-  rules. Remaining `no-console` and `no-unused-vars` warnings are intentional and
-  do not block the build.
+  rules. The gate enforces `npm run lint --max-warnings 0` (0 errors, 0 warnings).
 - **React Compiler.** The production build uses the official `@vitejs/plugin-react` `compiler: true` option. React Compiler is configured but specific transformation markers were not found in production chunks (verified via static analysis); classified as configured but not independently verified in this environment. No manual `useMemo`/`useCallback`/`React.memo` was added beyond existing legitimate uses.
 - **Rspack is not installed.** It was benchmarked in a disposable worktree, where
   Vite was faster and produced less raw output, so permanent dual-build complexity
   was rejected.
 - **JWT remains in `localStorage`.** This preserves the RealWorld contract but keeps
   the known security trade-off of browser-readable tokens.
-- **Unit coverage is focused on dense boundary logic.** The 65 Vitest tests cover API
-  transport, response schemas, error mapping, and components (ListErrors, ErrorBoundary);
-  user flows remain covered by the nine behavioral and two accessibility Playwright
-  scenarios.
+- **Unit coverage is focused on dense boundary logic.** The 82 Vitest tests cover API
+  transport, response schemas, error mapping, session concurrency, bundle budget,
+  and components (ListErrors, ErrorBoundary); user flows remain covered by the
+  11 behavioral and accessibility Playwright scenarios.
 
-- **Cross-browser E2E validated.** 33 Playwright tests pass across Chromium, Firefox,
-  and WebKit against a disposable local backend. Automated accessibility (axe) journeys
-  cover public and authenticated pages.
+- **Cross-browser E2E validated.** 11 Playwright scenarios × 3 browsers = 33 executions
+  pass (Chromium, Firefox, WebKit). Two automated accessibility (axe) scenarios
+  run in each browser (6 executions total), covering public and authenticated pages.
 - **Lighthouse not executed locally.** Production performance was not measured with
   Lighthouse due to terminal environment constraints; bundle budget provides a
   deterministic performance gate instead.
