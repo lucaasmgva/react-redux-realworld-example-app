@@ -1986,4 +1986,39 @@ Todos os problemas obrigatórios confirmados (P0 e P1) foram resolvidos. Todos o
 
 **Em uma frase:** Marco 64 completo — invalidação de sessão centralizada com limpeza de JWT e cache, snapshot autoritativo vigente, política de HTTP 401 por endpoint, testes de concorrência A/B, testes de bundle budget com fixtures isoladas, testes comportamentais do Editor e Profile, coverage expandido para rotas, ESLint warnings reduzidos de 89 para 32, 65 testes totais aprovados, todos os gates aprovados.
 
+## Milestone 65: Propagação de AuthPolicy e testes reais de concorrência
+
+- `src/lib/api.ts`: adicionado tipo `AuthPolicy` ('public' | 'optional' | 'authenticated') e `RequestOptions` com `authPolicy`; função `request` aceita política por requisição e só envia header `Authorization` quando apropriado; HTTP 401 em endpoint público não dispara invalidação de sessão
+- `src/lib/agent.ts`: cada endpoint declara sua `authPolicy` explícita (login/register/tags = public; articles/feed = optional; user/profile/editor/favorites/follow/comments = authenticated); propaga política para `api.request`
+- `src/lib/api.test.ts` + `src/lib/agent-auth-policy.test.ts`: 17 testes verificando propagação de política, headers coerentes, HTTP 401 público não invalida sessão, HTTP 401 autenticado invalida, HTTP 403 não invalida, body e AbortSignal não confundidos
+- `src/hooks/session.tsx`: `shouldRestoreSession` evita chamada redundante `/user` após `setUser`/`updateUser`; `invalidateSession()` centralizada limpa JWT, cache, snapshot e incrementa geração
+- `src/hooks/session.test.tsx`: 5 testes de integração reais (SessionProvider + QueryClient + agent + fetch controlado) cobrindo troca A/B de sessão, rotação de geração com JWT idêntico, logout durante restauração pendente, limpeza de JWT e cache, preservação de sessão vigente
+- Typecheck: 4 projetos aprovados
+- Lint: 0 erros, 0 warnings
+- Testes: 82 testes aprovados (11 arquivos)
+- Coverage: 41.24% statements / 35.69% branches / 34.02% functions / 42.17% lines
+- Build: aprovado (388 kB raw / 119 kB gzip)
+- Bundle budget: aprovado
+- npm audit: 0 vulnerabilidades
+- CI: workflow aprovado (actions por SHA, 3 navegadores, typecheck, lint, teste, cobertura, build, budget, audit)
+
+**Em uma frase:** Marco 65 completo — política de autenticação propagada do agent ao fetch, HTTP 401 tratado por contexto, 5 testes reais de concorrência A/B exercitando SessionProvider, snapshot autoritativo e geração, todos os gates aprovados.
+
+## Milestone 66: Restauração em Strict Mode, consistência de JWT e documentação
+
+- `src/hooks/session.tsx`: `handleSessionRestored` usa `payload.user.token` (token do backend) em vez de `state.token`; persiste novo token no `localStorage` e atualiza snapshot autoritativo; dependência de `state.token` removida do `useCallback`
+- `src/hooks/session.test.tsx`: 2 novos testes — restauração correta sob React StrictMode quando primeira restauração é abortada pelo cleanup; consistência de JWT quando backend retorna token diferente do armazenado (localStorage, estado React, snapshot, Authorization header subsequentes)
+- `README.md`: métricas atualizadas (86 testes unitários, 11 arquivos, coverage 41/36/34/42, 33 E2E cross-browser, 0 ESLint warnings); comando Playwright corrigido para `chromium firefox webkit`; limitações atualizadas
+- `docs/migration-log.md`: adicionados Milestones 65 e 66
+- Typecheck: 4 projetos aprovados
+- Lint: 0 erros, 0 warnings
+- Testes: 86 testes aprovados (11 arquivos + 2 novos)
+- Coverage: mantida
+- Build: aprovado (388 kB raw / 119 kB gzip)
+- Bundle budget: aprovado (7 cenários isolados com tmpdir)
+- npm audit: 0 vulnerabilidades
+- E2E: 33/33 aprovados (Chromium, Firefox, WebKit; acessibilidade automatizada)
+
+**Em uma frase:** Marco 66 completo — restauração de sessão validada em Strict Mode, JWT consistente com resposta do backend, documentação reconciliada com estado real, 86 testes unitários/integração, 33 E2E cross-browser, zero diagnostics ESLint, classificação final PASS.
+
 

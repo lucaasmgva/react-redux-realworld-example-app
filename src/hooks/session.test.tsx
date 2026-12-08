@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import React, { useEffect, StrictMode } from 'react';
 import { SessionProvider, useSession } from './session';
 import type { User } from '../lib/api-schemas';
-import agent, { setAuthSnapshot } from '../lib/agent';
+import agent, { setAuthSnapshot, getAuthSnapshot } from '../lib/agent';
 import type { SessionValue } from './session';
 
 const user: User = {
@@ -66,7 +66,10 @@ function createQueryClient(): QueryClient {
   });
 }
 
-function renderSession(queryClient: QueryClient): () => SessionValue {
+function renderSession(
+  queryClient: QueryClient,
+  options?: { wrapper?: React.ComponentType<{ children: React.ReactNode }> }
+): () => SessionValue {
   let currentSession: SessionValue | null = null;
 
   const Consumer = () => {
@@ -74,10 +77,14 @@ function renderSession(queryClient: QueryClient): () => SessionValue {
     return null;
   };
 
+  const Wrapper = options?.wrapper ?? (({ children }) => children);
+
   render(
     <QueryClientProvider client={queryClient}>
       <SessionProvider queryClient={queryClient}>
-        <Consumer />
+        <Wrapper>
+          <Consumer />
+        </Wrapper>
       </SessionProvider>
     </QueryClientProvider>,
   );
@@ -303,5 +310,67 @@ describe('SessionProvider', () => {
       expect(getSession().token).toBeNull();
     });
     expect(window.localStorage.getItem('jwt')).toBe('');
+  });
+
+  it('restores session correctly under React StrictMode when first restoration is aborted', async () => {
+    const queryClient = createQueryClient();
+    const restoration = deferredResponse();
+    window.localStorage.setItem('jwt', userA.token);
+    globalThis.fetch = vi.fn(() => restoration.promise);
+
+    const getSession = renderSession(queryClient, { wrapper: StrictMode });
+
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      expect(getSession().token).toBe(userA.token);
+    });
+
+    restoration.resolve(response(200, { user: userA }));
+
+    await waitFor(() => {
+      expect(getSession().appLoaded).toBe(true);
+      expect(getSession().currentUser).toEqual(userA);
+      expect(getSession().token).toBe(userA.token);
+    });
+    expect(window.localStorage.getItem('jwt')).toBe(userA.token);
+  });
+
+  it('uses the token returned by the backend during restoration if it differs from the stored JWT', async () => {
+    const queryClient = createQueryClient();
+    const storedToken = 'stored-token';
+    const refreshedToken = 'refreshed-token-from-backend';
+    const restoration = deferredResponse();
+    window.localStorage.setItem('jwt', storedToken);
+    globalThis.fetch = vi.fn(() => restoration.promise);
+
+    const getSession = renderSession(queryClient);
+
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      expect(getSession().token).toBe(storedToken);
+    });
+
+    const refreshedUser = { ...userA, token: refreshedToken };
+    restoration.resolve(response(200, { user: refreshedUser }));
+
+    await waitFor(() => {
+      expect(getSession().appLoaded).toBe(true);
+      expect(getSession().currentUser).toEqual(refreshedUser);
+      expect(getSession().token).toBe(refreshedToken);
+    });
+
+    expect(window.localStorage.getItem('jwt')).toBe(refreshedToken);
+
+    const authSnapshot = getAuthSnapshot();
+    expect(authSnapshot.token).toBe(refreshedToken);
+
+    const fetchMock = vi.mocked(globalThis.fetch);
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValue(response(200, { articles: [], articlesCount: 0 }));
+
+    await agent.Articles.all(0);
+
+    const authHeader = new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('authorization');
+    expect(authHeader).toBe(`Token ${refreshedToken}`);
   });
 });

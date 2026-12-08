@@ -106,10 +106,12 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
 
   const handleSessionRestored = useCallback(
     (payload: { user: User }) => {
-      agent.setAuthSnapshot(payload.user.token, state.generation);
-      setState({ appLoaded: true, currentUser: payload.user, token: state.token, generation: state.generation });
+      const nextToken = payload.user.token;
+      window.localStorage.setItem('jwt', nextToken);
+      agent.setAuthSnapshot(nextToken, state.generation);
+      setState({ appLoaded: true, currentUser: payload.user, token: nextToken, generation: state.generation });
     },
-    [state.token, state.generation]
+    [state.generation]
   );
 
   const handleSessionError = useCallback(

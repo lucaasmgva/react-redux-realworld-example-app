@@ -38,9 +38,9 @@ application JavaScript artifact.
 | `npm audit` findings | 3: 1 moderate, 1 high, 1 critical | 0 |
 | React | 16.14.0 | 19.3.1 |
 | React Router | 4.3.1 | 8.5.3 |
-| Unit tests | â€” | 56 |
-| Test files | â€” | 7 |
-| Coverage (statements/branches/functions/lines) | â€” | 26% / 34% / 15% / 27% |
+| Unit tests | — | 86 |
+| Test files | — | 11 |
+| Coverage (statements/branches/functions/lines) | — | 41% / 36% / 34% / 42% |
 
 The final JavaScript bundle is larger mainly because the application now includes
 modern React/Router runtimes, current Marked, and safe Markdown rendering. Runtime
@@ -105,6 +105,8 @@ listed for code changes.
 | 61. CorreÃ§Ãµes residuais C-E | tsconfig.node.json, CI 3 navegadores, bundle budget no CI, CSP completa, script budget sem hash fixo | `383a85c` |
 | 63. Testes de regressão finais | Editor (8 testes), Profile (6 testes), API concorrência (6 testes), bundle budget (6 testes), tipo check 4 projetos, lint 0 erros | `cee8229` |
 | 64. Correções residuais e encerramento | Invalidação de sessão centralizada, snapshot autoritativo, política 401 por endpoint, concorrência A/B, testes de bundle budget, cobertura expandida, ESLint warnings reduzidos, 65 testes aprovados | `354583c` |
+| 65. AuthPolicy propagação + concorrência real | Política de autenticação por endpoint propagada; 5 testes A/B de concorrência de sessão; snapshot autoritativo; rotação de geração | `c8a893c` |
+| 66. Strict Mode restauração + docs | Restauração de sessão verificada em Strict Mode; consistência de JWT do backend; 0 ESLint warnings; 86 testes unitários; 33 E2E cross-browser | `HEAD` |
 
 The migration is tagged `v1.0-modernized` at commit `23111fb`; the untouched
 licensed baseline remains tagged `v0-original`.
@@ -198,7 +200,7 @@ docker compose --file e2e/docker-compose.yml down --volumes --remove-orphans
 For the complete reproducible behavior suite:
 
 ```bash
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run e2e
 ```
 
@@ -245,12 +247,13 @@ volume even after failure. Use `npm run e2e:headed` for a visible browser.
   user flows remain covered by the nine behavioral and two accessibility Playwright
   scenarios.
 
-- **Cross-browser E2E not executed locally.** Playwright is configured for Chromium,
-  Firefox, and WebKit, but local E2E execution requires a disposable Docker backend
-  (docker compose in `e2e/`), which was not available in this environment.
+- **Cross-browser E2E validated.** 33 Playwright tests pass across Chromium, Firefox,
+  and WebKit against a disposable local backend. Automated accessibility (axe) journeys
+  cover public and authenticated pages.
 - **Lighthouse not executed locally.** Production performance was not measured with
   Lighthouse due to terminal environment constraints; bundle budget provides a
   deterministic performance gate instead.
+- **Zero ESLint diagnostics.** `npm run lint` reports 0 errors and 0 warnings.
 
 Detailed evidence, measurements, deployment history, and per-milestone rationale
 remain in [`docs/migration-log.md`](docs/migration-log.md),
