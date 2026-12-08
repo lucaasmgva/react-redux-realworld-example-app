@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import agent, { setUnauthorizedHandler, setAuthSnapshot, getAuthSnapshot } from '../lib/agent';
+import agent, { setUnauthorizedHandler, getAuthSnapshot } from '../lib/agent';
 import type { User } from '../lib/api-schemas';
 
 interface SessionState {
@@ -32,6 +32,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     }
     return { appLoaded: false, currentUser: null, token, generation: 0 };
   });
+  const shouldRestoreSession = useRef(Boolean(state.token));
 
   const setUser = useCallback(
     (user: User) => {
@@ -112,7 +113,7 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
   );
 
   const handleSessionError = useCallback(
-    (error: unknown) => {
+    () => {
       // Restauração de sessão: a invalidação por HTTP 401 é de responsabilidade
       // exclusiva do handler setUnauthorizedHandler, que verifica token e geração.
       // Aqui apenas marcamos a sessão como carregada, independentemente do resultado.
@@ -128,6 +129,11 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
       return;
     }
 
+    if (!shouldRestoreSession.current) {
+      return;
+    }
+    shouldRestoreSession.current = false;
+
     const controller = new AbortController();
 
     agent.Auth.current(controller.signal).then(
@@ -136,9 +142,9 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
           handleSessionRestored(payload);
         }
       },
-      error => {
+      () => {
         if (controller.signal.aborted) return;
-        handleSessionError(error);
+        handleSessionError();
       }
     );
 

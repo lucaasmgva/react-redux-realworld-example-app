@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent, cleanup, waitFor, screen } from '@testing-library/react';
+import { render, cleanup, waitFor, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import React from 'react';
 import Profile from './Profile';
-import { useSession } from '../hooks/session';
 import type { Profile as ProfileData, User } from '../lib/api-schemas';
 
 const queryClient = new QueryClient({
@@ -96,12 +95,6 @@ function setFetchMock(fetchMock: FetchMockReturn) {
   (globalThis.fetch as unknown) = fetchMock.mockFetch as unknown as typeof globalThis.fetch;
 }
 
-const getByPlaceholder = (container: HTMLElement, placeholder: string) => {
-  const el = container.querySelector(`[placeholder="${placeholder}"]`);
-  if (!el) throw new Error(`Element with placeholder "${placeholder}" not found`);
-  return el as HTMLInputElement;
-};
-
 vi.mock('../hooks/session', () => ({
   useSession: () => ({
     currentUser: testUser,
@@ -121,7 +114,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   queryClient.clear();
-  setToken(null);
   globalThis.fetch = originalFetch;
 });
 
@@ -200,7 +192,7 @@ describe('Profile pagination', () => {
     });
 
     // Renderizar artigos
-    const { container, rerender } = renderProfile('testuser', false);
+    const { rerender } = renderProfile('testuser', false);
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'testuser' })).toBeInTheDocument();
@@ -251,8 +243,3 @@ describe('Profile pagination', () => {
     });
   });
 });
-
-function setToken(token: string | null) {
-  // Minimal helper to avoid import issues
-  (globalThis as any)._mockToken = token;
-}

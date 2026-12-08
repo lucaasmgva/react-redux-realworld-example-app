@@ -54,7 +54,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     setAuthSnapshot('token-A', 1);
     api.setToken('token-A');
     expect(getSessionGeneration()).toBe(1);
-    const requestPromise = api.get('/user', UserSchema);
+    const requestPromise = api.get('/user', UserSchema, { authPolicy: 'authenticated' });
     expect(fetchMock.isPending()).toBe(true);
     setAuthSnapshot(null, 2);
     api.setToken(null);
@@ -81,7 +81,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
     });
     setAuthSnapshot('token-current', 1);
     api.setToken('token-current');
-    const requestPromise = api.get('/user', UserSchema);
+    const requestPromise = api.get('/user', UserSchema, { authPolicy: 'authenticated' });
     expect(fetchMock.isPending()).toBe(true);
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/user',
@@ -94,7 +94,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
   it('M63-07: HTTP 401 from old session does not invalidate current session', async () => {
     setAuthSnapshot('token-A', 1);
     api.setToken('token-A');
-    const requestPromise = api.get('/user', UserSchema);
+    const requestPromise = api.get('/user', UserSchema, { authPolicy: 'authenticated' });
     expect(fetchMock.isPending()).toBe(true);
     setAuthSnapshot('token-B', 2);
     api.setToken('token-B');
@@ -109,7 +109,10 @@ describe('Authentication concurrency (A/B race condition)', () => {
   it('M63-08: Public endpoint 401 does not invalidate session', async () => {
     setAuthSnapshot('token-current', 1);
     api.setToken('token-current');
-    const requestPromise = api.post('/users', UserSchema, { user: { username: 'x', email: 'x@e.com', password: 'p' } });
+    const requestPromise = api.post('/users', UserSchema, {
+      authPolicy: 'public',
+      body: { user: { username: 'x', email: 'x@e.com', password: 'p' } }
+    });
     fetchMock.resolve({
       ok: false, status: 401, statusText: 'Unauthorized', url: API_ROOT + '/users',
       text: async () => '', json: async () => ({})
@@ -121,7 +124,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
   it('M63-09: HTTP 403 does not invalidate session', async () => {
     setAuthSnapshot('token-current', 1);
     api.setToken('token-current');
-    const requestPromise = api.get('/user', UserSchema);
+    const requestPromise = api.get('/user', UserSchema, { authPolicy: 'authenticated' });
     fetchMock.resolve({
       ok: false, status: 403, statusText: 'Forbidden', url: API_ROOT + '/user',
       text: async () => '', json: async () => ({})
@@ -133,7 +136,7 @@ describe('Authentication concurrency (A/B race condition)', () => {
   it('M63-10: Token rotation protects against stale responses', async () => {
     setAuthSnapshot('token-v1', 1);
     api.setToken('token-v1');
-    const requestPromise = api.get('/user', UserSchema);
+    const requestPromise = api.get('/user', UserSchema, { authPolicy: 'authenticated' });
     expect(fetchMock.isPending()).toBe(true);
     setAuthSnapshot('token-v2', 2);
     api.setToken('token-v2');

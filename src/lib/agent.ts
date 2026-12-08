@@ -14,7 +14,6 @@ import {
   ArticleSchema,
   CommentSchema,
   EmptyResponseSchema,
-  HttpErrorBodySchema,
   ProfileSchema,
   TagsResponseSchema,
   UserSchema
@@ -30,83 +29,110 @@ type ArticleUpdate = ArticleInput & Pick<Article, 'slug'>;
 
 const Auth = {
   current: (signal?: AbortSignal) =>
-    api.get<{ user: User }>('/user', z.object({ user: UserSchema }), undefined, signal),
+    api.get<{ user: User }>('/user', z.object({ user: UserSchema }), {
+      authPolicy: 'authenticated',
+      signal
+    }),
   login: (email: string, password: string, signal?: AbortSignal) =>
     api.post<{ user: User }>('/users/login', z.object({ user: UserSchema }), {
-      user: { email, password }
-    }, signal),
+      authPolicy: 'public',
+      body: { user: { email, password } },
+      signal
+    }),
   register: (username: string, email: string, password: string, signal?: AbortSignal) =>
     api.post<{ user: User }>('/users', z.object({ user: UserSchema }), {
-      user: { username, email, password }
-    }, signal),
+      authPolicy: 'public',
+      body: { user: { username, email, password } },
+      signal
+    }),
   save: (user: UserUpdate, signal?: AbortSignal) =>
-    api.put<{ user: User }>('/user', z.object({ user: UserSchema }), { user }, signal)
+    api.put<{ user: User }>('/user', z.object({ user: UserSchema }), {
+      authPolicy: 'authenticated',
+      body: { user },
+      signal
+    })
 };
 
 const Tags = {
-  getAll: (signal?: AbortSignal) => api.get<TagsResponse>('/tags', TagsResponseSchema, undefined, signal)
+  getAll: (signal?: AbortSignal) => api.get<TagsResponse>('/tags', TagsResponseSchema, {
+    authPolicy: 'public',
+    signal
+  })
 };
 
 const limit = (count: number, p: number | undefined) =>
   `limit=${count}&offset=${p ? p * count : 0}`;
 
-const omitSlug = ({ slug: _slug, ...article }: ArticleUpdate): ArticleInput => article;
+const omitSlug = (article: ArticleUpdate): ArticleInput => {
+  const { slug, ...articleInput } = article;
+  void slug;
+  return articleInput;
+};
 
 const Articles = {
   all: (page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
       `/articles?${limit(10, page)}`,
       ArticleListResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'optional', signal }
     ),
   byAuthor: (author: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
       `/articles?author=${encode(author)}&${limit(5, page)}`,
       ArticleListResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'optional', signal }
     ),
   byTag: (tag: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
       `/articles?tag=${encode(tag)}&${limit(10, page)}`,
       ArticleListResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'optional', signal }
     ),
-  del: (slug: string, signal?: AbortSignal) => api.del<void>(`/articles/${slug}`, EmptyResponseSchema, undefined, signal),
+  del: (slug: string, signal?: AbortSignal) => api.del<void>(`/articles/${slug}`, EmptyResponseSchema, {
+    authPolicy: 'authenticated',
+    signal
+  }),
   favorite: (slug: string, signal?: AbortSignal) =>
-    api.post<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), undefined, signal),
+    api.post<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), {
+      authPolicy: 'authenticated',
+      signal
+    }),
   favoritedBy: (author: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
       `/articles?favorited=${encode(author)}&${limit(5, page)}`,
       ArticleListResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'optional', signal }
     ),
   feed: (signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
       '/articles/feed?limit=10&offset=0',
       ArticleListResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'authenticated', signal }
     ),
-  get: (slug: string, signal?: AbortSignal) => api.get<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema }), undefined, signal),
+  get: (slug: string, signal?: AbortSignal) => api.get<{ article: Article }>(`/articles/${slug}`, z.object({ article: ArticleSchema }), {
+    authPolicy: 'optional',
+    signal
+  }),
   unfavorite: (slug: string, signal?: AbortSignal) =>
-    api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), undefined, signal),
+    api.del<{ article: Article }>(`/articles/${slug}/favorite`, z.object({ article: ArticleSchema }), {
+      authPolicy: 'authenticated',
+      signal
+    }),
   update: (article: ArticleUpdate, signal?: AbortSignal) =>
     api.put<{ article: Article }>(
       `/articles/${article.slug}`,
       z.object({ article: ArticleSchema }),
-      { article: omitSlug(article) },
-      signal
+      {
+        authPolicy: 'authenticated',
+        body: { article: omitSlug(article) },
+        signal
+      }
     ),
   create: (article: ArticleInput, signal?: AbortSignal) =>
     api.post<{ article: Article }>(
       '/articles',
       z.object({ article: ArticleSchema }),
-      { article },
-      signal
+      { authPolicy: 'authenticated', body: { article }, signal }
     )
 };
 
@@ -115,32 +141,38 @@ const Comments = {
     api.post<{ comment: Comment }>(
       `/articles/${slug}/comments`,
       z.object({ comment: CommentSchema }),
-      { comment },
-      signal
+      { authPolicy: 'authenticated', body: { comment }, signal }
     ),
   delete: (slug: string, commentId: number, signal?: AbortSignal) =>
     api.del<void>(
       `/articles/${slug}/comments/${commentId}`,
       EmptyResponseSchema,
-      undefined,
-      signal
+      { authPolicy: 'authenticated', signal }
     ),
   forArticle: (slug: string, signal?: AbortSignal) =>
     api.get<{ comments: Comment[] }>(
       `/articles/${slug}/comments`,
       z.object({ comments: z.array(CommentSchema) }),
-      undefined,
-      signal
+      { authPolicy: 'optional', signal }
     )
 };
 
 const Profiles = {
   follow: (username: string, signal?: AbortSignal) =>
-    api.post<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), undefined, signal),
+    api.post<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), {
+      authPolicy: 'authenticated',
+      signal
+    }),
   get: (username: string, signal?: AbortSignal) =>
-    api.get<{ profile: Profile }>(`/profiles/${username}`, z.object({ profile: ProfileSchema }), undefined, signal),
+    api.get<{ profile: Profile }>(`/profiles/${username}`, z.object({ profile: ProfileSchema }), {
+      authPolicy: 'optional',
+      signal
+    }),
   unfollow: (username: string, signal?: AbortSignal) =>
-    api.del<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), undefined, signal)
+    api.del<{ profile: Profile }>(`/profiles/${username}/follow`, z.object({ profile: ProfileSchema }), {
+      authPolicy: 'authenticated',
+      signal
+    })
 };
 
 export default {

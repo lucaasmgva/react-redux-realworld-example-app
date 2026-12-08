@@ -1,3 +1,5 @@
+/* eslint-disable no-console -- This development-only utility intentionally reports axe diagnostics in DevTools. */
+
 interface AxeViolation {
   id: string;
   help: string;

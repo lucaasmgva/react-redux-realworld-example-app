@@ -24,6 +24,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     this.setState({ errorInfo });
     this.props.onError?.(error, errorInfo);
+    // eslint-disable-next-line no-console -- Error boundaries must retain a diagnostic when no external reporter is provided.
     console.error('ErrorBoundary caught an error:', error, errorInfo);
   }
 

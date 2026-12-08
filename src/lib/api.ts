@@ -1,15 +1,10 @@
 import { z } from 'zod';
-import {
-  ArticleListResponseSchema,
-  ArticleSchema,
-  CommentSchema,
-  HttpErrorBodySchema,
-  ProfileSchema,
-  TagsResponseSchema,
-  UserSchema
-} from './api-schemas';
+import { HttpErrorBodySchema } from './api-schemas';
 
-const API_ROOT = import.meta.env.VITE_API_URL || 'https://api.realworld.show/api';
+const configuredApiRoot: unknown = import.meta.env.VITE_API_URL;
+const API_ROOT = typeof configuredApiRoot === 'string'
+  ? configuredApiRoot
+  : 'https://api.realworld.show/api';
 
 let token: string | null = null;
 let onUnauthorized: ((context: { token: string | null; generation: number } | null) => void) | null = null;
@@ -37,6 +32,14 @@ export const getSessionGeneration = (): number => sessionGeneration;
 
 interface HttpErrorResponse {
   body: unknown;
+}
+
+type AuthPolicy = 'public' | 'optional' | 'authenticated';
+
+interface RequestOptions {
+  authPolicy: AuthPolicy;
+  body?: unknown;
+  signal?: AbortSignal;
 }
 
 class HttpError extends Error {
@@ -74,9 +77,7 @@ const request = async <TResponse>(
   method: string,
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown,
-  signal?: AbortSignal,
-  authPolicy: 'public' | 'authenticated' | 'optional' = 'authenticated'
+  options: RequestOptions
 ): Promise<TResponse> => {
   // Captura o contexto de autenticação ANTES de enviar a requisição.
   // Isso garante que o token e a geração usados nesta requisição sejam
@@ -87,26 +88,26 @@ const request = async <TResponse>(
 
   const headers = new Headers();
 
-  if (requestToken) {
+  if (options.authPolicy !== 'public' && requestToken) {
     headers.set('authorization', `Token ${requestToken}`);
   }
 
-  if (body !== undefined) {
+  if (options.body !== undefined) {
     headers.set('content-type', 'application/json');
   }
 
   const response = await fetch(`${API_ROOT}${url}`, {
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
     headers,
     method,
-    signal
+    signal: options.signal
   });
 
   if (!response.ok) {
     const parsedBody = await parseBody(response);
     const errorBody = parsedBody.type === 'json' ? parsedBody.value : parsedBody.type === 'invalid-json' ? parsedBody.text : undefined;
     const parsedError = HttpErrorBodySchema.safeParse(errorBody);
-    if (response.status === 401 && authPolicy === 'authenticated' && requestToken) {
+    if (response.status === 401 && options.authPolicy === 'authenticated' && requestToken) {
       onUnauthorized?.({ token: requestToken, generation: requestGeneration });
     }
     throw new HttpError(response, parsedError.success ? parsedError.data : errorBody);
@@ -136,25 +137,23 @@ const request = async <TResponse>(
   }
 };
 
-const del = <TResponse>(url: string, schema: z.ZodType<TResponse>, body?: unknown, signal?: AbortSignal): Promise<TResponse> =>
-  request<TResponse>('DELETE', url, schema, body, signal);
+const del = <TResponse>(url: string, schema: z.ZodType<TResponse>, options: RequestOptions): Promise<TResponse> =>
+  request<TResponse>('DELETE', url, schema, options);
 
-const get = <TResponse>(url: string, schema: z.ZodType<TResponse>, body?: unknown, signal?: AbortSignal): Promise<TResponse> =>
-  request<TResponse>('GET', url, schema, body, signal);
+const get = <TResponse>(url: string, schema: z.ZodType<TResponse>, options: RequestOptions): Promise<TResponse> =>
+  request<TResponse>('GET', url, schema, options);
 
 const post = <TResponse>(
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown,
-  signal?: AbortSignal
-): Promise<TResponse> => request<TResponse>('POST', url, schema, body, signal);
+  options: RequestOptions
+): Promise<TResponse> => request<TResponse>('POST', url, schema, options);
 
 const put = <TResponse>(
   url: string,
   schema: z.ZodType<TResponse>,
-  body?: unknown,
-  signal?: AbortSignal
-): Promise<TResponse> => request<TResponse>('PUT', url, schema, body, signal);
+  options: RequestOptions
+): Promise<TResponse> => request<TResponse>('PUT', url, schema, options);
 
 const setToken = (nextToken: string | null) => {
   token = nextToken;
@@ -162,3 +161,4 @@ const setToken = (nextToken: string | null) => {
 
 export { setToken };
 export default { del, get, post, put, setToken };
+export type { AuthPolicy, RequestOptions };

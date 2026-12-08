@@ -1,90 +1,127 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { execSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
+// @vitest-environment node
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const SCRIPT = path.resolve('scripts/check-bundle-budget.mjs');
-const DIST_DIR = path.resolve('dist/assets');
+const scriptPath = resolve('scripts/check-bundle-budget.mjs');
 
-function runScript(env = {}) {
-  return execSync(`node "${SCRIPT}"`, {
+function deterministicBytes(length) {
+  const chunks = [];
+  let size = 0;
+  let counter = 0;
+
+  while (size < length) {
+    const chunk = createHash('sha256').update(`bundle-budget-${counter}`).digest();
+    chunks.push(chunk);
+    size += chunk.length;
+    counter += 1;
+  }
+
+  return Buffer.concat(chunks).subarray(0, length);
+}
+
+function createAssetsDirectory(cwd) {
+  const assetsDirectory = join(cwd, 'dist', 'assets');
+  mkdirSync(assetsDirectory, { recursive: true });
+  return assetsDirectory;
+}
+
+function writeEntrypoint(cwd, name, content) {
+  const assetsDirectory = createAssetsDirectory(cwd);
+  writeFileSync(join(assetsDirectory, name), content);
+}
+
+function runBudget(cwd) {
+  const result = spawnSync(process.execPath, [scriptPath], {
+    cwd,
     encoding: 'utf8',
-    env: { ...process.env, ...env },
-    timeout: 30000,
   });
+
+  return {
+    exitCode: result.status,
+    output: `${result.stdout}${result.stderr}`,
+  };
 }
 
 describe('check-bundle-budget', () => {
+  let fixtureDirectory;
+
   beforeEach(() => {
-    vi.restoreAllMocks();
+    fixtureDirectory = mkdtempSync(join(tmpdir(), 'bundle-budget-'));
   });
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    rmSync(fixtureDirectory, { recursive: true, force: true });
   });
 
-  it('build válido abaixo do limite retorna código de saída 0', async () => {
-    // O build atual já está abaixo do limite
-    const result = runScript();
-    expect(result).toContain('dentro do budget');
+  it('returns exit code 0 for a valid entrypoint below both limits', () => {
+    writeEntrypoint(fixtureDirectory, 'index-valid.js', 'export const value = 1;');
+
+    const result = runBudget(fixtureDirectory);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.output).toContain('index-valid.js');
+    expect(result.output).toContain('dentro do budget');
   });
 
-  it('diretório inexistente retorna código diferente de zero', async () => {
-    const originalDist = path.resolve('dist');
-    // Temporariamente renomeia dist para forçar erro
-    try {
-      fs.renameSync(originalDist, originalDist + '.bak');
-    } catch {
-      // dist pode não existir
-    }
+  it('returns a non-zero exit code when the raw limit is exceeded', () => {
+    writeEntrypoint(fixtureDirectory, 'index-raw.js', 'x'.repeat(407_000));
 
-    try {
-      await expect(async () => {
-        runScript();
-      }).rejects.toThrow();
-    } finally {
-      try {
-        fs.renameSync(originalDist + '.bak', originalDist);
-      } catch {
-        // Ignora se não conseguir restaurar
-      }
-    }
+    const result = runBudget(fixtureDirectory);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('index-raw.js');
+    expect(result.output).toContain('raw 407000B');
   });
 
-  it('entrypoint inexistente retorna código diferente de zero', async () => {
-    // Cria um dist vazio sem index-*.js
-    const tempDist = path.resolve('dist-test-empty');
-    fs.mkdirSync(tempDist, { recursive: true });
-    const assetsDir = path.join(tempDist, 'assets');
-    fs.mkdirSync(assetsDir, { recursive: true });
+  it('returns a non-zero exit code when only the gzip limit is exceeded', () => {
+    writeEntrypoint(fixtureDirectory, 'index-gzip.js', deterministicBytes(130_000));
 
-    // Sobrescreve temporariamente a referência do script não é possível,
-    // então testamos indiretamente verificando que o script falha sem dist
-    expect(fs.existsSync(path.join(assetsDir, 'index-x.js'))).toBe(false);
+    const result = runBudget(fixtureDirectory);
 
-    fs.rmSync(tempDist, { recursive: true, force: true });
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('index-gzip.js');
+    expect(result.output).toContain('raw 130000B');
+    expect(result.output).toMatch(/gzip 1[2-3]\d{4,5}B/);
   });
 
-  it('exceção durante medição retorna código diferente de zero', async () => {
-    // Mock de fs.readFileSync para lançar erro
-    const originalReadFileSync = fs.readFileSync;
-    fs.readFileSync = vi.fn(() => {
-      throw new Error('Erro simulado de leitura');
-    });
+  it('returns a non-zero exit code when the build directory does not exist', () => {
+    const result = runBudget(fixtureDirectory);
 
-    try {
-      await expect(async () => {
-        runScript();
-      }).rejects.toThrow();
-    } finally {
-      fs.readFileSync = originalReadFileSync;
-    }
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('ENOENT');
+    expect(result.output).toContain('dist');
   });
 
-  it('entrypoint com hash diferente retorna 0 se respeitar o budget', async () => {
-    // O build atual tem hash diferente do baseline, mas respeita o budget
-    const result = runScript();
-    expect(result).toContain('dentro do budget');
-    expect(result).toContain('Todos os budgets de bundle atendidos');
+  it('returns a non-zero exit code when no entrypoint exists', () => {
+    const assetsDirectory = createAssetsDirectory(fixtureDirectory);
+    writeFileSync(join(assetsDirectory, 'other-file.js'), 'export {};');
+
+    const result = runBudget(fixtureDirectory);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('Nenhum arquivo entrypoint index-*.js encontrado');
+  });
+
+  it('accepts a valid entrypoint with a different hash', () => {
+    writeEntrypoint(fixtureDirectory, 'index-XYZ789.js', 'export const hash = "XYZ789";');
+
+    const result = runBudget(fixtureDirectory);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.output).toContain('index-XYZ789.js');
+  });
+
+  it('returns a non-zero exit code when the entrypoint cannot be read', () => {
+    const assetsDirectory = createAssetsDirectory(fixtureDirectory);
+    mkdirSync(join(assetsDirectory, 'index-unreadable.js'));
+
+    const result = runBudget(fixtureDirectory);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain('EISDIR');
   });
 });

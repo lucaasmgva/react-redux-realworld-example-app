@@ -6,6 +6,9 @@ import { EmptyResponseSchema } from './api-schemas';
 const API_ROOT = 'https://api.realworld.show/api';
 
 const originalFetch = globalThis.fetch;
+const authenticated = { authPolicy: 'authenticated' } as const;
+const optional = { authPolicy: 'optional' } as const;
+const publicRequest = { authPolicy: 'public' } as const;
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -39,25 +42,28 @@ describe('api.request success paths', () => {
     const user = { username: 'testuser', email: 't@e.com', token: 'tok', bio: null as string | null, image: null as string | null };
     mockFetch(200, { user });
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
-    const result = await api.get<{ user: typeof user }>('/user', z.object({ user: userSchema }));
+    const result = await api.get<{ user: typeof user }>('/user', z.object({ user: userSchema }), authenticated);
     expect(result).toEqual({ user });
   });
 
   it('POST returns parsed success body with envelope { article }', async () => {
     mockFetch(201, { article: { slug: 't', title: 'T' } });
-    const result = await api.post<{ article: { slug: string; title: string } }>('/articles', z.object({ article: z.object({ slug: z.string(), title: z.string() }) }), { article: { slug: 't', title: 'T' } });
+    const result = await api.post<{ article: { slug: string; title: string } }>('/articles', z.object({ article: z.object({ slug: z.string(), title: z.string() }) }), {
+      ...authenticated,
+      body: { article: { slug: 't', title: 'T' } }
+    });
     expect(result).toEqual({ article: { slug: 't', title: 'T' } });
   });
 
   it('DELETE with empty body (204) returns undefined', async () => {
     mockFetch(204, undefined, true);
-    const result = await api.del<undefined>('/articles/t', EmptyResponseSchema);
+    const result = await api.del<undefined>('/articles/t', EmptyResponseSchema, authenticated);
     expect(result).toBeUndefined();
   });
 
   it('GET list returns { articles, articlesCount }', async () => {
     mockFetch(200, { articles: [], articlesCount: 0 });
-    const result = await api.get<{ articles: unknown[]; articlesCount: number }>('/articles', z.object({ articles: z.array(z.any()), articlesCount: z.number() }));
+    const result = await api.get<{ articles: unknown[]; articlesCount: number }>('/articles', z.object({ articles: z.array(z.any()), articlesCount: z.number() }), optional);
     expect(result).toEqual({ articles: [], articlesCount: 0 });
   });
 });
@@ -69,7 +75,7 @@ describe('api.request error paths', () => {
       await api.get('/user', (() => {
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
-      })());
+      })(), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'response' in error) {
@@ -88,7 +94,10 @@ describe('api.request error paths', () => {
       await api.post('/users', (() => {
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
-      })(), { user: { username: 'x', email: 'x@e.com', password: 'p' } });
+      })(), {
+        ...publicRequest,
+        body: { user: { username: 'x', email: 'x@e.com', password: 'p' } }
+      });
       expect.fail('should have thrown');
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'response' in error) {
@@ -114,7 +123,7 @@ describe('api.request error paths', () => {
       await api.get('/user', (() => {
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
-      })());
+      })(), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'response' in error) {
@@ -135,7 +144,7 @@ describe('ResponseValidationError', () => {
       await api.get<{ user: unknown }>('/user', (() => {
         const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
         return z.object({ user: userSchema });
-      })());
+      })(), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(ResponseValidationError);
@@ -148,7 +157,7 @@ describe('api.request edge cases', () => {
   it('unexpected empty body (200) without schema accepting undefined throws', async () => {
     mockFetch(200, undefined, true);
     try {
-      await api.get<{ user: unknown }>('/user', z.object({ user: z.object({}) }));
+      await api.get<{ user: unknown }>('/user', z.object({ user: z.object({}) }), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(ResponseValidationError);
@@ -162,14 +171,16 @@ describe('api.request edge cases', () => {
     (globalThis.fetch as unknown) = fetchMock;
     fetchMock.mockRejectedValueOnce(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
-    await expect(api.get('/user', z.object({ user: userSchema }), undefined, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(api.get('/user', z.object({ user: userSchema }), {
+      ...authenticated,
+      signal: controller.signal
+    })).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   it('aborting a pending request rejects with AbortError', async () => {
     const controller = new AbortController();
-    let pendingResolve: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      return new Promise((resolve, reject) => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
         if (init?.signal) {
           init.signal.addEventListener('abort', () => {
             reject(new DOMException('Aborted', 'AbortError'));
@@ -179,13 +190,15 @@ describe('api.request edge cases', () => {
             return;
           }
         }
-        pendingResolve = resolve as (response: Response) => void;
       });
     });
     (globalThis.fetch as unknown) = fetchMock;
 
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
-    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+    const promise = api.get('/user', z.object({ user: userSchema }), {
+      ...authenticated,
+      signal: controller.signal
+    });
 
     // Confirmar que a requisição está pendente
     expect(fetchMock).toHaveBeenCalledWith(
@@ -202,15 +215,18 @@ describe('api.request edge cases', () => {
   it('non-aborted pending request resolves normally', async () => {
     const controller = new AbortController();
     let pendingResolve: ((response: Response) => void) | null = null;
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      return new Promise((resolve, reject) => {
-        pendingResolve = resolve as (response: Response) => void;
+    const fetchMock = vi.fn(async () => {
+      return new Promise<Response>((resolve) => {
+        pendingResolve = resolve;
       });
     });
     (globalThis.fetch as unknown) = fetchMock;
 
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
-    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+    const promise = api.get('/user', z.object({ user: userSchema }), {
+      ...authenticated,
+      signal: controller.signal
+    });
 
     // Resolver normalmente sem cancelar
     pendingResolve!({
@@ -239,7 +255,10 @@ describe('api.request edge cases', () => {
       json: async () => ({ user: { username: 'test', email: 't@e.com', token: 'tok', bio: null, image: null } })
     } as Response);
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
-    await api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+    await api.get('/user', z.object({ user: userSchema }), {
+      ...authenticated,
+      signal: controller.signal
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining(API_ROOT),
       expect.objectContaining({ signal: controller.signal })
@@ -249,7 +268,7 @@ describe('api.request edge cases', () => {
   it('network failure throws TypeError', async () => {
     (globalThis.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new TypeError('Failed to fetch'));
     try {
-      await api.get('/user', z.object({ user: z.any() }));
+      await api.get('/user', z.object({ user: z.any() }), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       expect(error).toBeInstanceOf(TypeError);
@@ -266,7 +285,7 @@ describe('api.request edge cases', () => {
       json: async () => { throw new Error('not json'); },
     } as unknown as Response);
     try {
-      await api.get('/user', z.object({ user: z.any() }));
+      await api.get('/user', z.object({ user: z.any() }), authenticated);
       expect.fail('should have thrown');
     } catch (error: unknown) {
       if (error && typeof error === 'object' && 'response' in error) {
@@ -302,7 +321,10 @@ describe('AbortSignal integration with TanStack Query', () => {
     const userSchema = z.object({ username: z.string(), email: z.string(), token: z.string(), bio: z.string().nullable(), image: z.string().nullable() });
 
     // Start a request that will be cancelled
-    const promise = api.get('/user', z.object({ user: userSchema }), undefined, controller.signal);
+    const promise = api.get('/user', z.object({ user: userSchema }), {
+      ...authenticated,
+      signal: controller.signal
+    });
 
     // Confirm signal was propagated to fetch
     expect(fetchMock).toHaveBeenCalledWith(

@@ -24,6 +24,7 @@ const Profile = lazy(() => import('./Profile'));
 const ProfileFavorites = lazy(() => import('./ProfileFavorites'));
 
 const handleError = (error: Error, errorInfo: React.ErrorInfo) => {
+  // eslint-disable-next-line no-console -- Route boundary diagnostics are intentional until an external reporter is configured.
   console.error('[App] ErrorBoundary caught:', error, errorInfo);
 };
 
