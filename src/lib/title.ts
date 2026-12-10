@@ -8,11 +8,6 @@ const PAGE_TITLES: Record<string, string> = {
   '/settings': 'Settings - Conduit',
 };
 
-export const setPageTitle = (path: string) => {
-  const title = PAGE_TITLES[path] || 'Article - Conduit';
-  document.title = title;
-};
-
 export const PageTitle: React.FC<{ path?: string; title?: string }> = ({
   path,
   title: customTitle
@@ -21,5 +16,3 @@ export const PageTitle: React.FC<{ path?: string; title?: string }> = ({
   document.title = title;
   return null;
 };
-
-export default { setPageTitle, PageTitle };
