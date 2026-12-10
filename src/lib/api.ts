@@ -26,10 +26,6 @@ export const getAuthSnapshot = (): { token: string | null; generation: number } 
 
 export const getSessionGeneration = (): number => sessionGeneration;
 
-// Capture authentication context BEFORE sending the request.
-// This ensures the token and generation used in this request are
-// the same ones used to evaluate a potential HTTP 401, even if the
-// global token has changed while the request was pending.
 interface HttpErrorResponse {
   body: unknown;
 }

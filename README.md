@@ -37,8 +37,8 @@ copyright © 2020 GoThinkster.
 | Source files (src + scripts) | 38 / 2,378 lines | 49 / 4,972 lines |
 | Redux reducers / actions | 8 / 36 | 0 / 0 |
 | `npm audit` findings | 3 (mod/high/crit) | 0 |
-| Unit tests | 0 | 92 (97 total, 5 known test-env failures) |
-| Line coverage | — | ~42% |
+| Unit tests | 0 | 102 |
+| Line coverage | — | 74.08% |
 
 Bundle growth comes from modern React/Router runtimes, Marked 18, and DOMPurify.
 Runtime CSS/fonts/icons are self-hosted and measured separately.
@@ -78,7 +78,7 @@ npx playwright install chromium firefox webkit && npm run e2e
 - Automated axe covers WCAG 2.0/2.1/2.2 A/AA only — no substitute for manual keyboard/screen-reader testing.
 - React Compiler configured but not independently verified in this environment.
 - Lighthouse not run locally; bundle budget is the deterministic performance gate.
-- 5 unit tests fail due to React Query test-environment limitations (Article/Home), not code bugs.
+
 
 Detailed evidence, measurements, and rationale in [`docs/migration-log.md`](docs/migration-log.md),
 [`docs/compat-matrix.md`](docs/compat-matrix.md), [`docs/deployment-plan.md`](docs/deployment-plan.md).
