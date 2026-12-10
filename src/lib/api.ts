@@ -24,12 +24,12 @@ export const getAuthSnapshot = (): { token: string | null; generation: number } 
   generation: sessionGeneration
 });
 
-export const setSessionGeneration = (generation: number) => {
-  sessionGeneration = generation;
-};
-
 export const getSessionGeneration = (): number => sessionGeneration;
 
+// Capture authentication context BEFORE sending the request.
+// This ensures the token and generation used in this request are
+// the same ones used to evaluate a potential HTTP 401, even if the
+// global token has changed while the request was pending.
 interface HttpErrorResponse {
   body: unknown;
 }
@@ -79,10 +79,10 @@ const request = async <TResponse>(
   schema: z.ZodType<TResponse>,
   options: RequestOptions
 ): Promise<TResponse> => {
-  // Captura o contexto de autenticação ANTES de enviar a requisição.
-  // Isso garante que o token e a geração usados nesta requisição sejam
-  // os mesmos usados para avaliar um eventual HTTP 401, mesmo que o
-  // token global tenha sido alterado enquanto a requisição estava pendente.
+  // Capture authentication context BEFORE sending the request.
+  // This ensures the token and generation used in this request are
+  // the same ones used to evaluate a potential HTTP 401, even if the
+  // global token has changed while the request was pending.
   const requestToken = token;
   const requestGeneration = sessionGeneration;
 

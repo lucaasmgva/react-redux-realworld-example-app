@@ -47,23 +47,23 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
     [queryClient]
   );
 
-  // Centraliza a invalidação de sessão para ser usada por logout, HTTP 401
-  // e restauração inválida. Garante que JWT, cache e estado React sejam
-  // limpos de forma coerente e idempotente.
+  // Centralizes session invalidation for logout, HTTP 401,
+  // and invalid restoration. Ensures JWT, cache, and React state
+  // are cleared coherently and idempotently.
   const invalidateSession = useCallback(() => {
     const current = getAuthSnapshot();
     const nextGeneration = current.generation + 1;
 
-    // 1. Invalidar snapshot de autenticação
+    // 1. Invalidate auth snapshot
     agent.setAuthSnapshot(null, nextGeneration);
 
-    // 2. Remover JWT persistido
+    // 2. Remove persisted JWT
     window.localStorage.setItem('jwt', '');
 
-    // 3. Limpar dados privados do cache da sessão anterior
+    // 3. Clear private data from previous session's cache
     queryClient.clear();
 
-    // 4. Atualizar estado React
+    // 4. Update React state
     setState({ currentUser: null, token: null, appLoaded: true, generation: nextGeneration });
   }, [queryClient]);
 
@@ -87,12 +87,12 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
         return;
       }
 
-      // Consultar snapshot autoritativo vigente, não closure de render anterior
+      // Query the current authoritative snapshot, not a stale render closure
       const currentAuth = getAuthSnapshot();
 
-      // Somente invalida se token e geração da requisição 401 corresponderem
-      // à sessão vigente. Respostas atrasadas de sessões anteriores não
-      // deslogam o usuário atual.
+      // Only invalidate if the 401 request's token and generation match
+      // the current session. Delayed responses from previous sessions
+      // must not log out the current user.
       if (context.token !== currentAuth.token || context.generation !== currentAuth.generation) {
         return;
       }
@@ -117,9 +117,10 @@ const SessionProvider = ({ children, queryClient }: SessionProviderProps) => {
 
   const handleSessionError = useCallback(
     () => {
-      // Restauração de sessão: a invalidação por HTTP 401 é de responsabilidade
-      // exclusiva do handler setUnauthorizedHandler, que verifica token e geração.
-      // Aqui apenas marcamos a sessão como carregada, independentemente do resultado.
+      // Session restoration: HTTP 401 invalidation is the exclusive
+      // responsibility of the setUnauthorizedHandler, which verifies token
+      // and generation. Here we only mark the session as loaded regardless
+      // of the outcome.
       setState(prev => ({ ...prev, appLoaded: true }));
     },
     []
