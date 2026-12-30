@@ -1,18 +1,11 @@
 import Header from '../components/Header';
 import ErrorBoundary from '../components/ErrorBoundary';
 import AccessibilityAudit from '../components/AccessibilityAudit';
-import React, { Suspense, lazy, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router';
+import React, { Suspense, lazy } from 'react';
+import { Route, Routes } from 'react-router';
+import { NotFound } from '../components/QueryStatus';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
-
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'Conduit',
-  '/login': 'Sign In - Conduit',
-  '/register': 'Sign Up - Conduit',
-  '/editor': 'New Article - Conduit',
-  '/settings': 'Settings - Conduit',
-};
 
 const Home = lazy(() => import('./Home'));
 const Article = lazy(() => import('./Article'));
@@ -57,12 +50,6 @@ const SettingsRoute = () => {
 
 const App = () => {
   const session = useSession();
-  const location = useLocation();
-
-  useEffect(() => {
-    const title = PAGE_TITLES[location.pathname] || 'Article - Conduit';
-    document.title = title;
-  }, [location.pathname]);
 
   if (session.appLoaded) {
     return (
@@ -85,6 +72,7 @@ const App = () => {
                 path="/:profileHandle/favorites"
                 element={<ProfileFavorites />} />
               <Route path="/:profileHandle" element={<Profile />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
           </AccessibilityAudit>

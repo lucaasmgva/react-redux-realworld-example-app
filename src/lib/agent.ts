@@ -60,8 +60,10 @@ const Tags = {
   })
 };
 
-const limit = (count: number, p: number | undefined) =>
-  `limit=${count}&offset=${p ? p * count : 0}`;
+export const pageSize = { home: 10, profile: 5 } as const;
+
+const limit = (count: number, page: number) =>
+  `limit=${count}&offset=${page * count}`;
 
 const omitSlug = (article: ArticleUpdate): ArticleInput => {
   const { slug, ...articleInput } = article;
@@ -72,19 +74,19 @@ const omitSlug = (article: ArticleUpdate): ArticleInput => {
 const Articles = {
   all: (page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
-      `/articles?${limit(10, page)}`,
+      `/articles?${limit(pageSize.home, page)}`,
       ArticleListResponseSchema,
       { authPolicy: 'optional', signal }
     ),
   byAuthor: (author: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
-      `/articles?author=${encode(author)}&${limit(5, page)}`,
+      `/articles?author=${encode(author)}&${limit(pageSize.profile, page)}`,
       ArticleListResponseSchema,
       { authPolicy: 'optional', signal }
     ),
   byTag: (tag: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
-      `/articles?tag=${encode(tag)}&${limit(10, page)}`,
+      `/articles?tag=${encode(tag)}&${limit(pageSize.home, page)}`,
       ArticleListResponseSchema,
       { authPolicy: 'optional', signal }
     ),
@@ -99,13 +101,13 @@ const Articles = {
     }),
   favoritedBy: (author: string, page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
-      `/articles?favorited=${encode(author)}&${limit(5, page)}`,
+      `/articles?favorited=${encode(author)}&${limit(pageSize.profile, page)}`,
       ArticleListResponseSchema,
       { authPolicy: 'optional', signal }
     ),
-  feed: (signal?: AbortSignal) =>
+  feed: (page: number, signal?: AbortSignal) =>
     api.get<ArticleListResponse>(
-      '/articles/feed?limit=10&offset=0',
+      `/articles/feed?${limit(pageSize.home, page)}`,
       ArticleListResponseSchema,
       { authPolicy: 'authenticated', signal }
     ),

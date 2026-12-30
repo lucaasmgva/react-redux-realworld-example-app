@@ -38,7 +38,7 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-class HttpError extends Error {
+export class HttpError extends Error {
   response: HttpErrorResponse;
   status: number;
 

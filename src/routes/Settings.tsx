@@ -66,6 +66,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
 
   return (
     <form action={formAction}>
+      {state.errors && <div role="alert" className="sr-only">Could not update settings. Check the highlighted fields.</div>}
       <fieldset>
 
         <fieldset className="form-group">
@@ -73,6 +74,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
             name="image"
             className={`form-control ${state.errors?.image ? 'is-invalid' : ''}`}
             type="text"
+            aria-label="URL of profile picture" aria-invalid={Boolean(state.errors?.image)}
             placeholder="URL of profile picture"
             defaultValue={currentUser ? currentUser.image || '' : ''} />
           {state.errors?.image && (
@@ -85,6 +87,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
             name="username"
             className={`form-control form-control-lg ${state.errors?.username ? 'is-invalid' : ''}`}
             type="text"
+            aria-label="Username" aria-invalid={Boolean(state.errors?.username)}
             placeholder="Username"
             defaultValue={currentUser ? currentUser.username : ''} />
           {state.errors?.username && (
@@ -97,6 +100,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
             name="bio"
             className={`form-control form-control-lg ${state.errors?.bio ? 'is-invalid' : ''}`}
             rows={8}
+            aria-label="Short bio about you" aria-invalid={Boolean(state.errors?.bio)}
             placeholder="Short bio about you"
             defaultValue={currentUser ? currentUser.bio || '' : ''}>
           </textarea>
@@ -110,6 +114,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
             name="email"
             className={`form-control form-control-lg ${state.errors?.email ? 'is-invalid' : ''}`}
             type="email"
+            aria-label="Email" aria-invalid={Boolean(state.errors?.email)}
             placeholder="Email"
             defaultValue={currentUser ? currentUser.email : ''} />
           {state.errors?.email && (
@@ -122,6 +127,7 @@ const SettingsForm = ({ currentUser, session }: SettingsFormProps) => {
             name="password"
             className={`form-control form-control-lg ${state.errors?.password ? 'is-invalid' : ''}`}
             type="password"
+            aria-label="New Password" aria-invalid={Boolean(state.errors?.password)}
             placeholder="New Password" />
           {state.errors?.password && (
             <div className="invalid-feedback">{state.errors.password.join(', ')}</div>

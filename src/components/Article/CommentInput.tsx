@@ -24,6 +24,7 @@ const CommentInput = ({ currentUser, onSubmit }: CommentInputProps) => {
     <form className="card comment-form" onSubmit={createComment}>
       <div className="card-block">
         <textarea className="form-control"
+          aria-label="Write a comment"
           placeholder="Write a comment..."
           value={body}
           onChange={changeBody}

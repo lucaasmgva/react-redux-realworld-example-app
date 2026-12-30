@@ -1,8 +1,9 @@
 import ArticleMeta from '../../components/Article/ArticleMeta';
+import { isMissing, NotFound, QueryStatus } from '../../components/QueryStatus';
 import CommentContainer from '../../components/Article/CommentContainer';
 import { useEffect, useState } from 'react';
 import agent from '../../lib/agent';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 import { articleKeys, commentKeys } from '../../lib/queries';
 import { apiErrors } from '../../lib/errors';
@@ -17,7 +18,7 @@ interface ArticleBodyProps {
 interface ArticleViewProps {
   article?: Article;
   commentErrors: ReturnType<typeof apiErrors>;
-  comments?: Comment[];
+  commentsQuery: UseQueryResult<CommentsPayload>;
   currentUser: User | null;
   onAddComment: (body: string) => void;
   onDeleteArticle: () => void;
@@ -53,7 +54,7 @@ const ArticleBody = ({ body }: ArticleBodyProps) => {
 const ArticleView = ({
   article,
   commentErrors,
-  comments,
+  commentsQuery,
   currentUser,
   onAddComment,
   onDeleteArticle,
@@ -94,9 +95,10 @@ const ArticleView = ({
 
         <hr />
         <div className="article-actions"></div>
+        <QueryStatus query={commentsQuery} resource="comments" />
         <div className="row">
           <CommentContainer
-            comments={comments || []}
+            comments={commentsQuery.data?.comments ?? []}
             currentUser={currentUser}
             errors={commentErrors}
             onDelete={onDeleteComment}
@@ -176,14 +178,16 @@ const ArticleRoute = () => {
   });
 
   const article = articleQuery.data?.article;
+  if (isMissing(articleQuery.error)) return <NotFound resource="Article" />;
 
   return (
     <>
-      {article && <PageTitle title={article.title} />}
+      <PageTitle title={article?.title ?? 'Article - Conduit'} />
+      <QueryStatus query={articleQuery} resource="article" />
       <ArticleView
       article={article}
       commentErrors={apiErrors(addComment.error)}
-      comments={commentsQuery.data?.comments}
+      commentsQuery={commentsQuery}
       currentUser={session.currentUser}
       onAddComment={(body: string) => addComment.mutate(body)}
       onDeleteArticle={() => deleteArticle.mutate()}

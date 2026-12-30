@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import agent from '../lib/agent';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateArticleCaches } from '../lib/queries';
-import type { MouseEvent } from 'react';
+import { useId } from 'react';
+import { useSession } from '../hooks/session';
 import type { ArticleListItem } from '../lib/api-schemas';
 
 const FAVORITED_CLASS = 'btn btn-sm btn-primary';
@@ -14,6 +15,8 @@ interface ArticlePreviewProps {
 
 const ArticlePreview = ({ article }: ArticlePreviewProps) => {
   const queryClient = useQueryClient();
+  const { token } = useSession();
+  const countId = useId();
   const favoriteMutation = useMutation({
     mutationFn: () => article.favorited ?
       agent.Articles.unfavorite(article.slug) :
@@ -24,10 +27,7 @@ const ArticlePreview = ({ article }: ArticlePreviewProps) => {
     FAVORITED_CLASS :
     NOT_FAVORITED_CLASS;
 
-  const handleClick = (ev: MouseEvent<HTMLButtonElement>) => {
-    ev.preventDefault();
-    favoriteMutation.mutate();
-  };
+  const heart = <i className="ion-heart" aria-hidden="true"></i>;
 
   return (
     <div className="article-preview">
@@ -45,12 +45,26 @@ const ArticlePreview = ({ article }: ArticlePreviewProps) => {
           </span>
         </div>
 
-        <div className="pull-xs-right">
-          <button className={favoriteButtonClass} onClick={handleClick}>
-            <i className="ion-heart"></i> {article.favoritesCount}
-          </button>
+        <div className="pull-xs-right favorite-control">
+          {token ? (
+            <button type="button" className={favoriteButtonClass}
+              aria-label={`Favorite: ${article.title}`} aria-describedby={countId}
+              aria-pressed={article.favorited} aria-disabled={favoriteMutation.isPending}
+              onClick={() => { if (!favoriteMutation.isPending) favoriteMutation.mutate(); }}>
+              {heart}
+            </button>
+          ) : (
+            <Link to="/login" className={NOT_FAVORITED_CLASS}
+              aria-label={`Sign in to favorite: ${article.title}`} aria-describedby={countId}>
+              {heart}
+            </Link>
+          )}
+          <span id={countId} className="favorite-count">
+            {article.favoritesCount}<span className="sr-only"> {article.favoritesCount === 1 ? 'favorite' : 'favorites'}</span>
+          </span>
         </div>
       </div>
+      {favoriteMutation.isError && <p role="alert">Could not update favorite. Try again.</p>}
 
       <Link to={`/article/${article.slug}`} className="preview-link">
         <h1>{article.title}</h1>

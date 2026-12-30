@@ -64,6 +64,7 @@ const Login = () => {
                     name="email"
                     className={`form-control form-control-lg ${state.errors?.email ? 'is-invalid' : ''}`}
                     type="email"
+                    aria-label="Email" aria-invalid={Boolean(state.errors?.email)}
                     placeholder="Email"
                     required />
                   {state.errors?.email && (
@@ -75,6 +76,7 @@ const Login = () => {
                     name="password"
                     className={`form-control form-control-lg ${state.errors?.password ? 'is-invalid' : ''}`}
                     type="password"
+                    aria-label="Password" aria-invalid={Boolean(state.errors?.password)}
                     placeholder="Password"
                     required />
                   {state.errors?.password && (

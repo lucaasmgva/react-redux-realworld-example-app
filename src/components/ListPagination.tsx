@@ -1,49 +1,29 @@
-import type { MouseEvent } from 'react';
-
 interface ListPaginationProps {
   articlesCount: number;
+  pageSize: number;
   currentPage: number;
   onSetPage: (page: number) => void;
 }
 
-const ListPagination = ({ articlesCount, currentPage, onSetPage }: ListPaginationProps) => {
-  if (articlesCount <= 10) {
+const ListPagination = ({ articlesCount, pageSize, currentPage, onSetPage }: ListPaginationProps) => {
+  if (articlesCount <= pageSize) {
     return null;
   }
 
-  const range: number[] = [];
-  for (let i = 0; i < Math.ceil(articlesCount / 10); ++i) {
-    range.push(i);
-  }
-
-  const setPage = (page: number) => {
-    onSetPage(page);
-  };
+  const pages = Math.ceil(articlesCount / pageSize);
 
   return (
-    <nav>
+    <nav aria-label="Article pages">
       <ul className="pagination">
-
-        {
-          range.map(v => {
-            const isCurrent = v === currentPage;
-            const onClick = (ev: MouseEvent<HTMLLIElement>) => {
-              ev.preventDefault();
-              setPage(v);
-            };
-            return (
-              <li
-                className={ isCurrent ? 'page-item active' : 'page-item' }
-                onClick={onClick}
-                key={v.toString()}>
-
-                <a className="page-link" href="">{v + 1}</a>
-
-              </li>
-            );
-          })
-        }
-
+        {Array.from({ length: pages }, (_, page) => (
+          <li key={page} className={page === currentPage ? 'page-item active' : 'page-item'}>
+            <button type="button" className="page-link" aria-label={`Page ${page + 1}`}
+              aria-current={page === currentPage ? 'page' : undefined}
+              onClick={() => onSetPage(page)}>
+              {page + 1}
+            </button>
+          </li>
+        ))}
       </ul>
     </nav>
   );

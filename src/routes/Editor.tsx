@@ -1,4 +1,5 @@
 import ListErrors from '../components/ListErrors';
+import { isMissing, NotFound, QueryStatus } from '../components/QueryStatus';
 import { useActionState, useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import agent from '../lib/agent';
@@ -112,6 +113,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
                     name="title"
                     className={`form-control form-control-lg ${state.errors?.title ? 'is-invalid' : ''}`}
                     type="text"
+                    aria-label="Article Title" aria-invalid={Boolean(state.errors?.title)}
                     placeholder="Article Title"
                     value={title}
                     onChange={changeTitle} />
@@ -124,6 +126,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
                     name="description"
                     className={`form-control ${state.errors?.description ? 'is-invalid' : ''}`}
                     type="text"
+                    aria-label="What's this article about?" aria-invalid={Boolean(state.errors?.description)}
                     placeholder="What's this article about?"
                     value={description}
                     onChange={changeDescription} />
@@ -136,6 +139,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
                     name="body"
                     className={`form-control ${state.errors?.body ? 'is-invalid' : ''}`}
                     rows={8}
+                    aria-label="Write your article (in markdown)" aria-invalid={Boolean(state.errors?.body)}
                     placeholder="Write your article (in markdown)"
                     value={body}
                     onChange={changeBody}>
@@ -156,6 +160,7 @@ const EditorView = ({ article, onPublish }: EditorViewProps) => {
                   <input
                     className="form-control"
                     type="text"
+                    aria-label="Enter tags"
                     placeholder="Enter tags"
                     value={tagInput}
                     onChange={changeTagInput}
@@ -206,13 +211,13 @@ const Editor = () => {
   }, [navigate, queryClient]);
 
   const article = articleQuery.data?.article;
-  const isLoading = articleQuery.isPending;
-
   const isNewArticle = !slug;
+  if (slug && !article && isMissing(articleQuery.error)) return <NotFound resource="Article" />;
 
   return (
     <>
-      <PageTitle title={isNewArticle ? 'New Article - Conduit' : (article ? article.title : 'Loading...')} />
+      <PageTitle title={isNewArticle ? 'New Article - Conduit' : (article?.title ?? 'Edit Article - Conduit')} />
+      {!isNewArticle && <div className="container"><QueryStatus query={articleQuery} resource="article" /></div>}
 
       {isNewArticle ? (
         <EditorView
@@ -229,31 +234,11 @@ const Editor = () => {
             favoritesCount: 0
           }}
           onPublish={onPublish} />
-      ) : isLoading ? (
-        <div className="editor-page">
-          <div className="container page">
-            <div className="row">
-              <div className="col-md-10 offset-md-1 col-xs-12">
-                <p>Loading article...</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : article ? (
+      ) : article && (
         <EditorView
           key={slug}
           article={article}
           onPublish={onPublish} />
-      ) : (
-        <div className="editor-page">
-          <div className="container page">
-            <div className="row">
-              <div className="col-md-10 offset-md-1 col-xs-12">
-                <p>Error loading article.</p>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </>
   );

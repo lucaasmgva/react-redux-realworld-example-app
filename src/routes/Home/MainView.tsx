@@ -1,6 +1,7 @@
 import ArticleList from '../../components/ArticleList';
-import type { MouseEvent } from 'react';
-import type { ArticleListItem } from '../../lib/api-schemas';
+import type { ArticleListResponse } from '../../lib/api-schemas';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { pageSize } from '../../lib/agent';
 
 type FeedTab = 'feed' | 'all';
 
@@ -18,26 +19,20 @@ interface TagFilterTabProps {
 }
 
 interface MainViewProps extends YourFeedTabProps, TagFilterTabProps {
-  articles?: ArticleListItem[];
-  articlesCount?: number;
+  articlesQuery: UseQueryResult<ArticleListResponse>;
   currentPage: number;
   onSetPage: (page: number) => void;
 }
 
 const YourFeedTab = ({ onTabClick, tab, token }: YourFeedTabProps) => {
   if (token) {
-    const clickHandler = (ev: MouseEvent<HTMLAnchorElement>) => {
-      ev.preventDefault();
-      onTabClick('feed');
-    };
-
     return (
       <li className="nav-item">
-        <a  href=""
+        <button type="button" aria-pressed={tab === 'feed'}
             className={ tab === 'feed' ? 'nav-link active' : 'nav-link' }
-            onClick={clickHandler}>
+            onClick={() => onTabClick('feed')}>
           Your Feed
-        </a>
+        </button>
       </li>
     );
   }
@@ -45,18 +40,13 @@ const YourFeedTab = ({ onTabClick, tab, token }: YourFeedTabProps) => {
 };
 
 const GlobalFeedTab = ({ onTabClick, tab }: FeedTabProps) => {
-  const clickHandler = (ev: MouseEvent<HTMLAnchorElement>) => {
-    ev.preventDefault();
-    onTabClick('all');
-  };
   return (
     <li className="nav-item">
-      <a
-        href=""
+      <button type="button" aria-pressed={tab === 'all'}
         className={ tab === 'all' ? 'nav-link active' : 'nav-link' }
-        onClick={clickHandler}>
+        onClick={() => onTabClick('all')}>
         Global Feed
-      </a>
+      </button>
     </li>
   );
 };
@@ -68,16 +58,15 @@ const TagFilterTab = ({ tag }: TagFilterTabProps) => {
 
   return (
     <li className="nav-item">
-      <a href="" className="nav-link active">
-        <i className="ion-pound"></i> {tag}
-      </a>
+      <span className="nav-link active" aria-current="true">
+        <i className="ion-pound" aria-hidden="true"></i> {tag}
+      </span>
     </li>
   );
 };
 
 const MainView = ({
-  articles,
-  articlesCount,
+  articlesQuery,
   currentPage,
   onSetPage,
   onTabClick,
@@ -103,8 +92,8 @@ const MainView = ({
       </div>
 
       <ArticleList
-        articles={articles}
-        articlesCount={articlesCount}
+        query={articlesQuery}
+        pageSize={pageSize.home}
         currentPage={currentPage}
         onSetPage={onSetPage} />
     </div>

@@ -1,9 +1,10 @@
 import ArticleList from '../components/ArticleList';
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import agent from '../lib/agent';
+import agent, { pageSize } from '../lib/agent';
+import { isMissing, NotFound, QueryStatus } from '../components/QueryStatus';
 import {
-  keepPreviousData,
+  type UseQueryResult,
   useMutation,
   useQuery,
   useQueryClient
@@ -11,7 +12,7 @@ import {
 import { articleKeys, profileKeys } from '../lib/queries';
 import { PageTitle } from '../lib/title';
 import { useSession } from '../hooks/session';
-import type { ArticleListItem, Profile as ProfileData, User } from '../lib/api-schemas';
+import type { ArticleListResponse, Profile as ProfileData, User } from '../lib/api-schemas';
 
 interface EditProfileSettingsProps {
   isUser: boolean;
@@ -25,8 +26,7 @@ interface FollowUserButtonProps {
 }
 
 interface ProfileViewProps {
-  articles?: ArticleListItem[];
-  articlesCount?: number;
+  articlesQuery: UseQueryResult<ArticleListResponse>;
   currentPage: number;
   currentUser: User | null;
   favorites: boolean;
@@ -75,8 +75,7 @@ const FollowUserButton = ({
 };
 
 const ProfileView = ({
-  articles,
-  articlesCount,
+  articlesQuery,
   currentPage,
   currentUser,
   favorites,
@@ -133,8 +132,8 @@ const ProfileView = ({
               </ul>
             </div>
             <ArticleList
-              articles={articles}
-              articlesCount={articlesCount}
+              query={articlesQuery}
+              pageSize={pageSize.profile}
               currentPage={currentPage}
               onSetPage={onSetPage} />
           </div>
@@ -159,7 +158,7 @@ const ProfileArticles = ({
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(username),
     queryFn: ({ signal }) => agent.Profiles.get(username, signal),
-    retry: 3,
+    retry: false,
     enabled: Boolean(username)
   });
   const articlesQuery = useQuery({
@@ -170,7 +169,6 @@ const ProfileArticles = ({
         : agent.Articles.byAuthor(username, page, signal);
     },
     retry: false,
-    placeholderData: keepPreviousData,
     enabled: Boolean(username)
   });
   const followMutation = useMutation({
@@ -189,12 +187,14 @@ const ProfileArticles = ({
 
   const profile = profileQuery.data?.profile;
 
+  if (isMissing(profileQuery.error)) return <NotFound resource="Profile" />;
+
   return (
     <>
-      {profile && <PageTitle title={`${profile.username} - Conduit`} />}
+      <PageTitle title={`${username} - Conduit`} />
+      <QueryStatus query={profileQuery} resource="profile" />
       <ProfileView
-        articles={articlesQuery.data?.articles}
-        articlesCount={articlesQuery.data?.articlesCount}
+        articlesQuery={articlesQuery}
         currentPage={page}
         currentUser={currentUser}
         favorites={favorites}
@@ -213,16 +213,13 @@ const Profile = ({ favorites = false }: ProfileProps) => {
     : null;
   const session = useSession();
 
+  if (!username || username.includes('/')) return <NotFound />;
   return (
-    <>
-      {username && (
-        <ProfileArticles
-          key={`${username}-${favorites}`}
-          username={username}
-          favorites={favorites}
-          currentUser={session.currentUser} />
-      )}
-    </>
+    <ProfileArticles
+      key={`${session.generation}-${username}-${favorites}`}
+      username={username}
+      favorites={favorites}
+      currentUser={session.currentUser} />
   );
 };
 

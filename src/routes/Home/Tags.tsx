@@ -1,37 +1,23 @@
-import type { MouseEvent } from 'react';
-
 interface TagsProps {
   onClickTag: (tag: string) => void;
-  tags?: string[];
+  tags: string[];
 }
 
 const Tags = ({ onClickTag, tags }: TagsProps) => {
-  if (tags) {
+  if (tags.length) {
     return (
       <div className="tag-list">
-        {
-          tags.map(tag => {
-            const handleClick = (ev: MouseEvent<HTMLAnchorElement>) => {
-              ev.preventDefault();
-              onClickTag(tag);
-            };
-
-            return (
-              <a
-                href=""
-                className="tag-default tag-pill"
-                key={tag}
-                onClick={handleClick}>
-                {tag}
-              </a>
-            );
-          })
-        }
+        {tags.map(tag => (
+          <button type="button" className="tag-default tag-pill" key={tag}
+            onClick={() => onClickTag(tag)}>
+            {tag}
+          </button>
+        ))}
       </div>
     );
   } else {
     return (
-      <div>Loading Tags...</div>
+      <div>No tags available.</div>
     );
   }
 };

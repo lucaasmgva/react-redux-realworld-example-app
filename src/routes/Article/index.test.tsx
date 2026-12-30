@@ -71,12 +71,12 @@ describe('Article route', () => {
     expect(screen.getByText('react')).toBeInTheDocument();
   });
 
-  it('renders no article when the request fails', async () => {
+  it('shows a missing article instead of a blank page on 404', async () => {
     respond(() => Promise.resolve(json({ errors: { article: ['not found'] } }, 404)));
     const client = renderRoute();
     await vi.waitFor(() =>
       expect(client.getQueryState(['article', 'test-article'])?.status).toBe('error'));
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Article not found' })).toBeInTheDocument();
   });
 
   it('lets the author edit and delete', async () => {
