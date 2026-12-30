@@ -26,6 +26,7 @@ Open <http://127.0.0.1:4100> or the address printed by Vite. For a production pr
 - **[Migrate incrementally](docs/migration-log.md).** Instead of rewriting the app, the fork changed state management, routing and rendering in separate steps. In one sentence: smaller upgrades made regressions easier to trace.
 - **[Isolate sessions](docs/ARCHITECTURE.md#why-a-late-401-cannot-log-out-a-new-session).** Context owns identity; TanStack Query caches server data. In one sentence: a failed request can invalidate only the session that sent it.
 - **[Test what readers see](src/routes/queries.test.tsx).** A highlighted page alone can hide a repeated request. In one sentence: tests check the requested offset, the selected page and the articles on screen.
+- **[Distinguish sign-in links](e2e/conduit.spec.ts).** The feed can add several “Sign in to favorite” links after logout. In one sentence: the login test matches the exact link name in navigation instead of clicking the first partial match.
 - **[Separate build checks from deployment](docs/deployment-plan.md#verify-a-release).** A passing workflow does not identify the code served by the demo. In one sentence: verify the deployed revision and its assets independently.
 
 ## Verify the changes

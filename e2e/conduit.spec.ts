@@ -49,9 +49,10 @@ test('registers and signs back in', async ({ page }, testInfo) => {
   await registerThroughUi(page, user);
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Or click here to logout.' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  const signInLink = page.locator('nav').getByRole('link', { name: 'Sign in', exact: true });
+  await expect(signInLink).toBeVisible();
 
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await signInLink.click();
   await page.getByPlaceholder('Email').fill(user.email);
   await page.getByPlaceholder('Password').fill(user.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
