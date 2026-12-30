@@ -2,14 +2,14 @@ import { readFileSync, readdirSync } from 'fs';
 import { gzipSync } from 'zlib';
 import path from 'path';
 
-// Baseline medido no Marco 58 (build de produção)
-// Valores medidos para o entrypoint principal
+// Fixed production entry baseline in bytes, raw and compressed with Node gzipSync.
+// Lazy chunks and static assets are outside this budget.
 const BASELINE = {
   raw: 386_870,
   gzip: 118_720,
 };
 
-// Margem de tolerância aceitável (5% de crescimento)
+// Apply the same growth allowance to both measurements.
 const TOLERANCE = 0.05;
 
 async function main() {
@@ -17,7 +17,6 @@ async function main() {
   const entries = readdirSync(distDir)
     .filter(f => f.match(/index-.*\.js$/));
 
-  // Encontrar o entrypoint principal (arquivo index-*.js)
   const entryFile = entries.find(f => f.startsWith('index-') && f.endsWith('.js'));
 
   if (!entryFile) {

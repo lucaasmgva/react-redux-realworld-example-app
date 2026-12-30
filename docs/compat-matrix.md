@@ -1,17 +1,13 @@
-# Compatibility matrix
+# Historical compatibility matrix — December 5, 2026
 
-This document is the approval gate between the typed API milestone and any
-application-library migration. It records package metadata and official upgrade
-guidance checked on December 5, 2026. No package was changed while producing
-this matrix.
-
-**Status:** all ten approved staircase steps are complete. The inventory below
-remains the pre-migration evidence used for those decisions; class modernization,
-Strict Mode, HTTP cleanup, and security work remain separately gated.
+This is the pre-upgrade inventory, not an installation guide. The versions,
+source counts and proposed changes below reflect the original assessment.
+See the [migration notes](migration-log.md) for outcomes and the
+[package manifest](../package.json) for current requirements.
 
 ## Method
 
-- Current installed versions come from `npm ls --depth=0`.
+- Installed versions were recorded with `npm ls --depth=0`.
 - Compatibility ranges and engine requirements come from
   `npm view <package>@<version> peerDependencies engines deprecated`.
 - Major-version API changes come from the official React, React Router,
@@ -55,7 +51,7 @@ Strict Mode, HTTP cleanup, and security work remain separately gated.
 ## Source impact inventory
 
 The package ranges alone do not describe the work required by the API changes.
-The current source contains:
+The source at the time contained:
 
 - 15 `connect(...)` wrappers;
 - eight application reducers, nine store slices, and 36 action constants;
@@ -72,11 +68,10 @@ Router 6 no longer injects `match`, `history`, and `location` through the v4
 components. Those adapters can call `useParams` and `useNavigate` without
 prematurely rewriting component internals.
 
-## Proposed staircase for approval
+## Upgrade sequence
 
-Each numbered item is a separate validation and commit boundary. Every boundary
-keeps `e2e/conduit.spec.ts` unchanged and runs clean install, typecheck, build,
-and all six scenarios.
+The original plan used the same six browser scenarios across successive
+upgrades so application changes could be evaluated against a stable baseline.
 
 1. **State:** replace Redux server-state caching with exact TanStack Query
    `4.44.0`; move the logged-in user to React context; remove `react-redux`,
@@ -102,9 +97,6 @@ and all six scenarios.
 10. **Router major:** Router `7.18.7 → 8.5.3`. Keep the app in declarative SPA
     mode and move any DOM-only imports to `react-router/dom` if introduced before
     this step. React 19.3.1 and Node 26 satisfy the published minimums.
-
-Steps 1–10 are complete. Any further architectural, transport, or security
-change requires a separately approved milestone.
 
 ## Rejected orders
 

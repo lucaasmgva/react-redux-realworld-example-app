@@ -1,143 +1,49 @@
-# Arquitetura — Conduit Modernized
+# How Conduit handles requests
 
-## Visão geral
-
-Aplicação SPA client-side construída com Vite, React 19, TypeScript strict, TanStack Query 5, React Router 8 e Zod. Substitui a arquitetura original baseada em CRA + Redux por ferramentas modernas, mantendo o comportamento visível ao usuário e a compatibilidade com a API RealWorld.
+[React Router](../src/routes/App.tsx) selects a route in the browser. The [application root](../src/index.tsx) provides one QueryClient and a session provider. Identity and server data have different lifetimes: signing out clears cached data, but a failed tags request should not affect the reader’s session or the article list.
 
 ```mermaid
-graph TD
-    Browser[Browser / Usuário] -->|HTTP| Router[React Router 8]
-    Router -->|Rotas| Home[Home / Feed]
-    Router -->|Rotas| Article[Artigo]
-    Router -->|Rotas| Editor[Editor]
-    Router -->|Rotas| Profile[Perfil]
-    Router -->|Rotas| Settings[Configurações]
-    Router -->|Rotas| Login[Login]
-    Router -->|Rotas| Register[Cadastro]
-
-    Home --> Query[useQuery @ TanStack Query]
-    Article --> Query
-    Editor --> Mutation[useMutation @ TanStack Query]
-    Profile --> Query
-    Settings --> Mutation
-    Login --> Mutation
-    Register --> Mutation
-
-    Query --> Agent[agent.ts / api.ts]
-    Mutation --> Agent
-
-    Agent -->|Fetch nativo| API[(API RealWorld https://api.realworld.show/api)]
-    Agent -->|Validação| Zod[Zod schemas]
-
-    Session[SessionProvider Context] -->|JWT| LocalStorage[(localStorage)]
-    Session -->|401 handler| Agent
-    Session -->|Token| Query
-    Session -->|Token| Mutation
-
-    Query --> Cache[QueryClient Cache]
-    Mutation --> Cache
-
-    style API fill:#f9f,stroke:#333
-    style LocalStorage fill:#bbf,stroke:#333
+flowchart TD
+    Root[Application root] --> Session[SessionProvider]
+    Root --> Cache[QueryClient]
+    Session --> Storage[localStorage]
+    Session --> Routes[Route components]
+    Routes --> Queries[Queries and mutations]
+    Queries --> Cache
+    Queries --> Agent[Endpoint adapter]
+    Routes --> Forms[Form actions]
+    Forms --> Agent
+    Session -->|Restore user| Agent
+    Agent --> Client[HTTP client]
+    Client -->|fetch| Server[RealWorld API]
+    Server -->|Response| Client
+    Client --> Validation[Zod validation]
+    Client -->|Authenticated 401 with request snapshot| Session
 ```
 
-## Organização do projeto
+## Why a late 401 cannot log out a new session
 
-```
-src/
-  components/      Componentes de UI reutilizáveis (sem lógica de rota)
-  hooks/           Hooks customizados (ex: useSession)
-  lib/             Camada de API, schemas Zod, queries, utilitários
-  routes/          Páginas/rotas da aplicação (Home, Article, Editor, etc.)
-  test/            Setup e utilitários de teste Vitest
-```
+1. [SessionProvider](../src/hooks/session.tsx) initializes the client snapshot from the stored JWT, if present. Restoration calls `Auth.current` with an abort signal. Cleanup resets the in-flight guard synchronously so a Strict Mode remount can start before the old rejection handler runs.
+2. The [endpoint adapter](../src/lib/agent.ts) specifies a schema and an authentication policy. The [HTTP client](../src/lib/api.ts) captures **both token and generation before `fetch`**. It uses that token for the header, not a later value read after the network response.
+3. Only an authenticated request sent with a token reports HTTP 401 to the session handler. It passes the captured pair. The handler compares both fields with `getAuthSnapshot()` at response time, not with an earlier React render.
+4. Suppose a request starts in generation 4. The reader signs out and signs in again. Even if the server issues the same token, the generation has changed. The old request still rejects, but its 401 cannot clear the new session. A matching 401 invalidates the snapshot, clears the persisted JWT and QueryClient, and updates React state.
 
-## Responsabilidades por camada
+| Policy | Examples | Sends an available JWT | Can trigger invalidation |
+| --- | --- | --- | --- |
+| Public | Login, registration, tags | No | No |
+| Optional | Global articles, profiles, comments list | Yes | No |
+| Authenticated | Current user, personal feed, article writes | Yes | Only on a matching 401 |
 
-| Camada | Responsabilidade | Arquivos-chave |
-|--------|-----------------|----------------|
-| `lib/api.ts` | Camada HTTP nativa `fetch`, validação Zod de resposta, `AbortSignal`, handler de 401 | `src/lib/api.ts` |
-| `lib/agent.ts` | Facade tipada sobre `api.ts` (Articles, Comments, Tags, Profile, User) | `src/lib/agent.ts` |
-| `lib/queries.ts` | Chaves de query do TanStack Query (articleKeys, commentKeys, tagKeys) | `src/lib/queries.ts` |
-| `lib/errors.ts` | Mapeamento de erros de API para formulários | `src/lib/errors.ts` |
-| `hooks/session.tsx` | Gerenciamento de sessão JWT via Context API + localStorage | `src/hooks/session.tsx` |
-| `routes/*` | Páginas por rota, composição de componentes, queries/mutations locais | `src/routes/` |
-| `components/*` | Componentes de UI puros, sem dependência de rota | `src/components/` |
+A failed restoration marks startup complete; a network error is not proof of an expired token. See [session restoration and invalidation](../src/hooks/session.test.tsx), [endpoint policy tests](../src/lib/agent-auth-policy.test.ts) and [concurrent requests](../src/lib/auth-concurrency.test.ts).
 
-## Fluxo de requisições
+## Cache and navigation
 
-1. Componente chama `useQuery` ou `useMutation` com chave e função do `agent.ts`.
-2. `agent.ts` delega para `api.ts`, que executa `fetch` com:
-   - Header `Authorization: Token <jwt>` quando presente.
-   - `AbortSignal` opcional para cancelamento.
-   - Validação do corpo da resposta contra schema Zod via `safeParse`.
-3. Em caso de 401, `api.ts` chama o handler registrado pelo `SessionProvider`, que invalida a sessão.
-4. TanStack Query armazena o resultado no cache e notifica os componentes inscritos.
+[Query keys](../src/lib/queries.ts) distinguish article lists by scope, filter or user, and zero-based page. The [Home route](../src/routes/Home/index.tsx) resets the page when filters change. [Profiles](../src/routes/Profile.tsx) remount their list when the author, tab or session generation changes. Requests and controls share page sizes: ten for feeds and tags, five for author and favorites. The offset is the page index times that size, even when the last response is short.
 
-## Validação Zod
+Queries pass `AbortSignal` through the adapter to `fetch`. A new list key does not show the previous page as current. A refresh of the same key can retain data; [query feedback](../src/components/QueryStatus.tsx) identifies stale results and retries only the affected query. A missing article or profile is distinct from a transient failure. The [editor](../src/routes/Editor.tsx) keeps draft fields separate from refetched article data.
 
-Todos os schemas de resposta estão em `src/lib/api-schemas.ts`. Endpoints com corpo vazio (ex: DELETE 204) validam contra `EmptyResponseSchema`. Nenhuma resposta é tratada como `undefined as T`.
+## Data and rendering boundaries
 
-## Tratamento de erros
-
-- Erros de validação Zod lançam `ResponseValidationError`.
-- Erros de rede são capturados e exibidos via `ListErrors` nos formulários.
-- `ErrorBoundary` captura erros de renderização de componentes filhos.
-
-## Autenticação
-
-JWT armazenado em `localStorage` (contrato RealWorld). Token enviado no header `Authorization` de requisições autenticadas. HTTP 401 invalida a sessão globalmente.
-
-## Cache
-
-TanStack Query `QueryClient` com `staleTime` padrão. Invalidação seletiva após mutations (ex: publicar artigo invalida `articleKeys.all`). Logout limpa todo o cache (`queryClient.clear()`).
-
-## Testes
-
-- **Unitários (Vitest):** `src/lib/api.test.ts`, `src/lib/api-schemas.test.ts`, `src/lib/errors.test.ts`.
-- **Componentes (Vitest + Testing Library):** `src/components/ListErrors.test.tsx`, `src/components/ErrorBoundary.test.tsx`.
-- **E2E (Playwright):** 9 cenários comportamentais + 2 de acessibilidade (axe).
-
-## CI/CD
-
-GitHub Actions executa: `npm ci`, `typecheck`, `lint`, `test`, `test:coverage`, `build`, `audit` e E2E com Chromium. GitHub Actions e Dependabot estão configurados.
-
-## Segurança
-
-- CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy via `vercel.json`.
-- DOMPurify sanitiza HTML gerado pelo Marked.
-- Ações do GitHub pinadas por SHA.
-- Nenhum segredo no bundle de produção.
-- JWT em `localStorage` (limitação conhecida do contrato RealWorld).
-
-## Performance
-
-- Code splitting por rota via `React.lazy` + `Suspense`.
-- Importações dinâmicas para `marked` e `dompurify` (somente em `ArticleBody`).
-- React Compiler habilitado (`compiler: true`).
-- Script de budget de bundle (`scripts/check-bundle-budget.mjs`).
-
-## Acessibilidade
-
-- Testes E2E com axe-core (WCAG 2.2 A/AA) em Home, Login, Register, Artigos, Perfil, Editor, Configurações.
-- HTML semântico preferido sobre ARIA.
-- Limitações de auditoria manual documentadas.
-
-## Decisões arquiteturais
-
-| Decisão | Justificativa |
-|---------|--------------|
-| Remoção do Redux | Estado de sessão pequeno não justificava store global; Context API + TanStack Query são suficientes |
-| TanStack Query | Gerenciamento maduro de server state com cache, revalidação e devtools |
-| Fetch nativo | Substitui SuperAgent; reduz dependências; integrada com `AbortSignal` |
-| Validação Zod em runtime | Garante contratos de API mesmo com respostas inesperadas |
-| Preservação da SPA | Mantém comportamento de navegador e URLs do RealWorld |
-| JWT em `localStorage` | Preserva contrato RealWorld; trade-off documentado |
-| Migração incremental | Cada marco foi revisável e gated por comportamento; sem reescrita de big bang |
-
-## Limitações
-
-- JWT visível via JavaScript (`localStorage`).
-- Não há testes E2E em ambiente local sem Docker.
-- Lighthouse não executado neste ambiente (limitação do terminal).
-- Auditoria manual de acessibilidade não executada (requer leitores de tela/dispositivos físicos).
+- [Zod schemas](../src/lib/api-schemas.ts) validate successful responses at runtime. An empty body must be accepted by the endpoint schema; malformed JSON is not an empty body. HTTP failures retain their status for route handling. See [transport tests](../src/lib/api.test.ts).
+- A valid string can still contain unsafe markup. The [article view](../src/routes/Article/index.tsx) parses Markdown with Marked, sanitizes the resulting HTML with DOMPurify, then inserts it into the page. Cleanup ignores obsolete parsing results. The [browser suite](../e2e/conduit.spec.ts) exercises scripts, event handlers and unsafe links.
+- [Hosting headers](../vercel.json) restrict script sources. They do not make a JWT in local storage inaccessible to same-origin scripts.
